@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const S=4,WH=2.0,D4=[[1,0],[-1,0],[0,1],[0,-1]],TR=0.15;
+const S=4,WH=4.0,D4=[[1,0],[-1,0],[0,1],[0,-1]],TR=0.15;
 const $=id=>document.getElementById(id);
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -130,12 +130,12 @@ function newLevel(){
  const rm=LOCATIONS_ENGINE.generateRoomsMap(cells);
  L={g:rm.g,n:rm.n,rooms:rm.rooms,cells:cells,loc:loc,first:first,safe:safe,t:0,ev:{},evList:[],coinsGot:0,unease:0,blackout:0,redOn:false,rlT:9,mwT:10,unkT:15,dblT:18,strT:-1,coinTotal:0,safeT:0,fl:rnd(20,40),shown:{},visit:null,explored:null,wallMat:null};
  L.visit=new Int16Array(L.n*L.n);L.explored=new Uint8Array(L.n*L.n);
- L.wallMat=CARTOON.toonMat(0xffffff,0,{map:CARTOON.makeWallTex(loc.id,loc.wall)});
+ L.wallMat=CARTOON.realMat(0xffffff,0,{map:CARTOON.makeWallTex(loc.id,loc.wall)});
  calcOpen();
  const spR=L.rooms[0]||{cx:1,cy:1};const d0=bfs(spR.cx,spR.cy);L.d0=d0;
  let ex=L.open[0],bd=-1;for(const t of L.open){const v=d0[t.i+t.j*L.n];if(v>bd){bd=v;ex=t;}}L.exit=ex;
  // floor
- const fl=new THREE.Mesh(new THREE.PlaneGeometry(L.n*S,L.n*S),CARTOON.toonMat(0xffffff,0,{map:CARTOON.makeFloorTex(loc.id,L.n)}));fl.rotation.x=-Math.PI/2;fl.position.set((L.n-1)/2*S,0,(L.n-1)/2*S);world.add(fl);
+ const fl=new THREE.Mesh(new THREE.PlaneGeometry(L.n*S,L.n*S),CARTOON.realMat(0xffffff,0,{map:CARTOON.makeFloorTex(loc.id,L.n)}));fl.rotation.x=-Math.PI/2;fl.position.set((L.n-1)/2*S,0,(L.n-1)/2*S);world.add(fl);
  buildWalls();
  L.locProps=LOCATIONS_ENGINE.buildLocationInteriors(world,L,S,WH,d0,L.open,pick);
  scene.background=new THREE.Color(loc.fog);scene.fog=new THREE.Fog(loc.fog,32,78);
