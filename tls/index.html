@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>THE LAST SHADOW</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="game">
+  <canvas id="arrows"></canvas>
+  <canvas id="mini" width="150" height="150"></canvas>
+  <div id="hud"><span id="hCoins"></span><span id="hDepth"></span><span id="hLoc"></span><span id="hScore"></span><button id="bJ">JOURNAL (J)</button></div>
+  <div id="events"></div>
+  <div id="hint"></div>
+  <div id="msg"></div>
+  <div id="big"></div>
+  <div id="prompt"></div>
+  <div id="redv"></div>
+  <div id="fade"></div>
+  <div id="touch">
+    <div id="stick"><div id="knob"></div></div>
+    <button id="bHide">HIDE</button>
+    <button id="bRun">RUN</button>
+  </div>
+  <div id="title" class="ov">
+    <div class="box">
+      <h1>THE LAST SHADOW</h1>
+      <div class="sub">Endless Mystery · Survival · Horror · Stealth · 3D Top-Down</div>
+      <div id="introText"></div>
+      <button id="bStart">START</button>
+      <div class="ctrl">WASD / Arrow = chalo · SHIFT = daudo (awaaz karta hai) · E = chhupo / bahar · J = journal<br>Mobile: left joystick, RUN, HIDE buttons</div>
+      <div class="hook">"Aakhir meri shadow mujhse kya chhupa rahi hai?"</div>
+    </div>
+  </div>
+  <div id="shop" class="ov hidden"></div>
+  <div id="journal" class="ov hidden"></div>
+</div>
+<script src="js/three.min.js"></script>
+<script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
+<script src="js/story.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
