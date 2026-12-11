@@ -28,7 +28,8 @@ monsters:{
  crawler:{name:'The Crawler',desc:'Chhoti jagahon se nikal sakta hai. Normal hiding spots mein bhi ghus jaata hai.'},
  copy:{name:'The Copy',desc:'Tumhara duplicate. Tumhari purani movements copy karta hai aur kabhi raasta block kar deta hai.'},
  collector:{name:'The Collector',desc:'Coins ki taraf attract hota hai. Jitne zyada coins loge, utna iska attention badhega.'},
- sleeper:{name:'The Sleeper',desc:'Shuru mein inactive. Galat action (daudna, coin lena) ise jaga sakta hai.'}
+ sleeper:{name:'The Sleeper',desc:'Shuru mein inactive. Galat action (daudna, coin lena) ise jaga sakta hai.'},
+ titan:{name:'The Hollow Titan',desc:'Bada bhayanak monster — lambe haath aur baal. Ise marne par Diamond milta hai.'}
 },
 events:[
 {id:'wrongdoor',name:'The Wrong Door',desc:'Darwaza kholne par location badal jaati hai'},

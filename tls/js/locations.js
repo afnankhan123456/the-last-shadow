@@ -62,7 +62,7 @@
   /* ---------- REALISTIC ROOM INTERIORS ---------- */
   function buildLocationInteriors(worldGroup, L, S, WH, d0, openTiles, pickFn) {
     const locId = L.loc.id;
-    const props = { train: null, rides: [], lights: [] };
+    const props = { train: null, rides: [], lights: [], weaponSpots: [] };
     const rm = window.CARTOON.realMat;
     const box = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); return m; };
     const cyl = (rt, rb, h, mat, x, y, z, seg) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg || 12), mat); m.position.set(x, y, z); return m; };
@@ -82,6 +82,7 @@
     rooms.forEach((r, idx) => {
       const wx = r.cx * S;
       const wz = r.cy * S;
+      if (idx > 0) props.weaponSpots.push({ x: wx, z: wz });
       const glowColor = locId === 'carnival' ? (idx % 2 === 0 ? 0xff7a9a : 0xffc65a)
         : locId === 'hospital' ? 0xd8f0ff
         : locId === 'drowned' ? 0x7fc4e0

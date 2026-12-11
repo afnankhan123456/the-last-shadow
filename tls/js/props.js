@@ -397,5 +397,28 @@
     return g;
   };
 
+  
+  /* ============================ WEAPON CRATE, DIAMOND & POWER ORB ============================ */
+  PROPS.weaponCrate = function () {
+    const g = new THREE.Group();
+    part(g, BX(1.05, 0.95, 1.05), tm(0x0284c7, 0x0369a1), [0, 0.52, 0], { out: true });
+    part(g, BX(1.12, 0.14, 1.12), tm(0x38bdf8, 0x0ea5e9), [0, 0.85, 0]);
+    part(g, new THREE.RingGeometry(0.85, 1.2, 20), MB(0x38bdf8, { transparent: true, opacity: 0.65, side: THREE.DoubleSide }), [0, 0.05, 0], { rot: [-Math.PI / 2, 0, 0] });
+    return g;
+  };
+
+  PROPS.diamond = function () {
+    const g = new THREE.Group();
+    part(g, new THREE.OctahedronGeometry(0.48, 0), tm(0x38bdf8, 0x0284c7), [0, 0.95, 0], { out: true });
+    return g;
+  };
+
+  PROPS.powerOrb = function () {
+    const g = new THREE.Group();
+    part(g, new THREE.TorusGeometry(0.42, 0.11, 8, 16), tm(0x22c55e, 0x15803d), [0, 0.95, 0], { out: true });
+    return g;
+  };
+
   window.PROPS = PROPS;
 })();
+

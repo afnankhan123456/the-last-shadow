@@ -548,9 +548,225 @@
     }
   }
 
-  C.mkCartoonPlayer = mkCartoonPlayer;
-  C.mkCartoonShadow = mkCartoonShadow;
-  C.mkCartoonMonster = mkCartoonMonster;
-  C.mkCartoonHuman = mkCartoonHuman;
-  C.animateAll = animateAll;
+  
+  /* ---------- REALISTIC HERO PLAYER (Proportions, Jacket, Hair, Boots, Weapon) ---------- */
+  function buildRealisticHero() {
+    const g = new THREE.Group();
+    const rig = new THREE.Group();
+    g.add(rig);
+
+    const stdM = (c, r, m, e) => new THREE.MeshStandardMaterial({
+      color: c, roughness: r || 0.65, metalness: m || 0.1,
+      emissive: e || 0x000000, emissiveIntensity: e ? 0.35 : 0
+    });
+    const skin = stdM(0xd8a382, 0.6, 0.05);
+    const jacket = stdM(0x1d4ed8, 0.5, 0.2, 0x0c4a6e);
+    const armor = stdM(0x38bdf8, 0.35, 0.35, 0x0284c7);
+    const pants = stdM(0x1e293b, 0.75, 0.1);
+    const boots = stdM(0x0f172a, 0.4, 0.3);
+    const hairM = stdM(0x1c1410, 0.85, 0.0);
+
+    // Articulated Legs + Boots
+    const legs = [];
+    for (const s of [-1, 1]) {
+      const p = new THREE.Group();
+      p.position.set(s * 0.16, 0.86, 0);
+      rig.add(p);
+      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.09, 0.42, 10), pants);
+      thigh.position.y = -0.21;
+      const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.075, 0.38, 10), pants);
+      shin.position.y = -0.58;
+      const boot = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.14, 0.31), boots);
+      boot.position.set(0, -0.8, 0.05);
+      p.add(thigh, shin, boot);
+      legs.push(p);
+    }
+
+    // Athletic Torso + Tactical Chest Plate + Belt
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.21, 0.66, 12), jacket);
+    torso.position.y = 1.2; torso.scale.set(1.15, 1, 0.75);
+    const chest = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.3, 0.26), armor);
+    chest.position.set(0, 1.3, 0.04);
+    const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.08, 12), boots);
+    belt.position.y = 0.9; belt.scale.set(1.15, 1, 0.78);
+    rig.add(torso, chest, belt);
+
+    // Realistic Proportioned Head + Styled Hair + Eyes
+    const head = new THREE.Group();
+    head.position.y = 1.72;
+    rig.add(head);
+    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.21, 16, 14), skin);
+    skull.scale.set(0.94, 1.08, 0.98);
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 12, 0, TAU, 0, Math.PI * 0.58), hairM);
+    hair.position.set(0, 0.03, -0.02); hair.rotation.x = -0.25;
+    head.add(skull, hair);
+
+    const eyes = new THREE.Group();
+    eyes.position.set(0, 0.02, 0.185);
+    head.add(eyes);
+    for (const s of [-1, 1]) {
+      const ew = new THREE.Mesh(new THREE.SphereGeometry(0.034, 8, 6), MB(0xffffff));
+      ew.position.set(s * 0.075, 0, 0);
+      const ep = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 6), MB(0x0f172a));
+      ep.position.set(s * 0.075, 0, 0.024);
+      eyes.add(ew, ep);
+    }
+
+    // Arms + Right-Hand Weapon
+    const arms = [];
+    for (const s of [-1, 1]) {
+      const p = new THREE.Group();
+      p.position.set(s * 0.31, 1.46, 0);
+      rig.add(p);
+      const uArm = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.065, 0.34, 10), jacket);
+      uArm.position.y = -0.17;
+      const fArm = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.055, 0.32, 10), skin);
+      fArm.position.y = -0.46;
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), skin);
+      hand.position.y = -0.64;
+      p.add(uArm, fArm, hand);
+      if (s === 1) {
+        const wpn = new THREE.Group();
+        wpn.position.set(0, -0.62, 0.15);
+        const barrel = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.09, 0.44), stdM(0x334155, 0.3, 0.85));
+        const glow = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 6), MB(0x38bdf8));
+        glow.position.set(0, 0, 0.24);
+        wpn.add(barrel, glow);
+        p.add(wpn);
+        g.userData.weaponMesh = wpn;
+      }
+      arms.push(p);
+    }
+
+    const pool = new THREE.Mesh(
+      new THREE.CircleGeometry(3.4, 24),
+      new THREE.MeshBasicMaterial({ color: 0xffe875, transparent: true, opacity: 0.18, depthWrite: false })
+    );
+    pool.rotation.x = -Math.PI / 2; pool.position.y = 0.04; g.add(pool);
+
+    g.userData.rig = rig;
+    g.userData.legs = legs;
+    g.userData.arms = arms;
+    g.userData.head = head;
+    g.userData.eyes = eyes;
+    g.userData.hasLantern = true;
+    g.userData.blinkOff = 1.2;
+    g.userData.anim = animHuman;
+    return g;
+  }
+
+  /* ---------- REALISTIC HORROR MONSTER (Long arms, long hair, fanged mouth, fresh variant each time) ---------- */
+  let horrorVariantCounter = 0;
+  function mkRealisticHorrorMonster(type, isBig) {
+    horrorVariantCounter++;
+    const v = horrorVariantCounter;
+    const g = new THREE.Group(), rig = new THREE.Group();
+    g.add(rig);
+
+    const palettes = [
+      { skin: 0x1e161a, hair: 0x09090b, eye: 0xff1e1e },
+      { skin: 0x2b1d16, hair: 0x120a07, eye: 0xfacc15 },
+      { skin: 0x162226, hair: 0x05090c, eye: 0x38bdf8 },
+      { skin: 0x261429, hair: 0x0d0610, eye: 0xf43f5e },
+      { skin: 0x1f2418, hair: 0x0a0d08, eye: 0xa3e635 }
+    ];
+    const pal = palettes[v % palettes.length];
+    const skin = new THREE.MeshStandardMaterial({ color: pal.skin, roughness: 0.85, metalness: 0.05, emissive: 0x220004, emissiveIntensity: 0.4 });
+    const hairM = new THREE.MeshStandardMaterial({ color: pal.hair, roughness: 0.95 });
+    const bone = new THREE.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.5 });
+
+    // Hunched gaunt torso + exposed ribs
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.2, 1.35, 10), skin);
+    torso.position.set(0, 1.25, 0.1); torso.rotation.x = 0.26;
+    rig.add(torso);
+    for (let r = 0; r < 4; r++) {
+      const rib = new THREE.Mesh(new THREE.TorusGeometry(0.24 - r * 0.015, 0.022, 6, 12, Math.PI * 1.15), bone);
+      rib.position.set(0, 1.0 + r * 0.15, 0.22); rib.rotation.x = 0.26;
+      rig.add(rib);
+    }
+
+    // Spindly legs
+    for (const s of [-1, 1]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.055, 0.88, 8), skin);
+      leg.position.set(s * 0.18, 0.44, -0.04);
+      rig.add(leg);
+    }
+
+    // Horror Head + Gaping Fanged Mouth + Glowing Eyes + Long Tangled Hair
+    const head = new THREE.Group();
+    head.position.set(0, 2.0, 0.24);
+    rig.add(head);
+    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), skin);
+    skull.scale.set(0.86, 1.18, 1.04);
+    head.add(skull);
+
+    // Glowing eyes (extra eyes on odd variants)
+    const eyeMat = MB(pal.eye);
+    const ePos = [[-0.11, 0.06, 0.29], [0.11, 0.06, 0.29]];
+    if (v % 2 === 1) ePos.push([0, 0.16, 0.3], [-0.17, -0.01, 0.26], [0.17, -0.01, 0.26]);
+    for (const [ex, ey, ez] of ePos) {
+      const e = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 6), eyeMat);
+      e.position.set(ex, ey, ez); head.add(e);
+    }
+
+    // Gaping dark mouth + sharp teeth
+    const maw = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), MB(0x050002));
+    maw.scale.set(0.85, 1.35, 0.6); maw.position.set(0, -0.13, 0.26);
+    head.add(maw);
+    for (let k = -2; k <= 2; k++) {
+      const t1 = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.08, 5), bone);
+      t1.position.set(k * 0.042, -0.04, 0.34); t1.rotation.x = Math.PI;
+      const t2 = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.075, 5), bone);
+      t2.position.set(k * 0.042, -0.22, 0.33);
+      head.add(t1, t2);
+    }
+
+    // Long tangled hair strands
+    const strands = [];
+    for (let h = 0; h < 14; h++) {
+      const ang = (h / 14) * TAU;
+      const len = 1.0 + (h % 4) * 0.22;
+      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.01, len, 5), hairM);
+      st.position.set(Math.sin(ang) * 0.3, -len * 0.34 + 0.08, Math.cos(ang) * 0.3 - 0.05);
+      st.rotation.z = Math.sin(ang) * 0.16;
+      st.rotation.x = Math.cos(ang) * 0.16;
+      head.add(st); strands.push(st);
+    }
+
+    // Long elongated clawed arms
+    const arms = [];
+    for (const s of [-1, 1]) {
+      const p = new THREE.Group();
+      p.position.set(s * 0.38, 1.75, 0.14);
+      rig.add(p);
+      const uArm = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.05, 0.95, 7), skin);
+      uArm.position.y = -0.46;
+      const fArm = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.036, 1.05, 7), skin);
+      fArm.position.set(0, -1.35, 0.16); fArm.rotation.x = -0.3;
+      p.add(uArm, fArm);
+      for (let c = -1; c <= 1; c++) {
+        const claw = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.25, 5), bone);
+        claw.position.set(c * 0.038, -1.9, 0.34); claw.rotation.x = Math.PI * 0.82;
+        p.add(claw);
+      }
+      arms.push(p);
+    }
+
+    if (isBig || type === 'titan') g.scale.setScalar(1.55);
+
+    g.userData.anim = function (gg, t) {
+      const u = gg.userData, spd = track(gg, t), w = Math.min(1, spd / 3);
+      u.rig.position.y = Math.abs(Math.sin(u.ph)) * 0.07 * w;
+      u.rig.rotation.z = Math.sin(u.ph * 0.7) * 0.07;
+      u.head.rotation.z = Math.sin(t * 3.2 + v) * 0.16;
+      u.arms[0].rotation.x = -0.65 + Math.sin(t * 5 + v) * 0.45;
+      u.arms[1].rotation.x = -0.65 - Math.sin(t * 5 + v) * 0.45;
+    };
+    return finish(g, rig, { arms: arms, head: head, strands: strands });
+  }
+
+  C.mkCartoonPlayer = buildRealisticHero;
+  C.mkCartoonMonster = function (type, isBig) {
+    return addBlob(mkRealisticHorrorMonster(type, isBig), isBig ? 1.35 : 0.85);
+  };
 })();
