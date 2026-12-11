@@ -82,3 +82,16 @@ kbd{display:inline-block;min-width:24px;padding:1px 6px;border:1px solid #6b5a75
 .btn.ghost{background:transparent;border:1px solid #6b5a75;color:#ccc}
 #guide #bStart{background:linear-gradient(180deg,#c0182f,#6e0a18);border-color:#ff5a6e;border-radius:30px;padding:10px 34px;letter-spacing:.12em}
 @media (max-width:560px){.gbox{font-size:14px}.keys td:first-child{white-space:normal}}
+
+/* ---------- NEW HUD, WEAPONS, DIAMONDS & UPGRADE PANEL ---------- */
+#hud{flex-wrap:wrap;gap:8px;align-items:center}
+#hud .pill{background:rgba(10,12,20,.78);border:1px solid #4c3b63;padding:4px 10px;border-radius:6px;font-weight:bold;color:#f3e8ff;display:inline-flex;align-items:center;gap:5px}
+#hud .pill.coin{border-color:#ca8a04;color:#fde047}
+#hud .pill.dia{border-color:#0284c7;color:#7dd3fc}
+#hud .pill.pwr{border-color:#16a34a;color:#86efac}
+#hud .pill.wpn{border-color:#9333ea;color:#e9d5ff}
+#bUpgrade,#bFire{background:linear-gradient(180deg,#7e22ce,#4c1d95);color:#fff;border:1px solid #c084fc;padding:5px 12px;border-radius:6px;font-weight:bold;cursor:pointer}
+#bFire{position:absolute;right:22px;bottom:175px;z-index:6;width:68px;height:68px;border-radius:50%;background:radial-gradient(circle,#dc2626,#7f1d1d);border:2px solid #fca5a5;font-size:12px;box-shadow:0 0 16px rgba(220,38,38,.6)}
+#bFire:active{transform:scale(.93)}
+.pwrBar{width:90px;height:8px;background:#1f2937;border-radius:4px;overflow:hidden;display:inline-block}
+.pwrBar i{display:block;height:100%;background:linear-gradient(90deg,#ef4444,#22c55e);transition:width .15s}
