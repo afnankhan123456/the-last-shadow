@@ -89,7 +89,7 @@ flys.forEach(([ax,k])=>{const d=new THREE.Mesh(new THREE.BoxGeometry(ax?9:W,1.4,
 const EX=W+0,EZ=W+0,gate=new THREE.Group(),beamM=new THREE.MeshBasicMaterial({color:0xff3030,transparent:true,opacity:.35});
 const beam=new THREE.Mesh(new THREE.CylinderGeometry(5,5,120,16,1,true),beamM);beam.position.y=60;gate.add(beam);
 for(const sx of[-6,6]){const q=new THREE.Mesh(new THREE.BoxGeometry(2,16,2),std(0x999,.6,.4));q.position.set(sx,8,0);gate.add(q)}
-const top=new THREE.Mesh(new THREE.BoxGeometry(14,2,2),std(0x999,.6,.4));top.position.y=16;gate.add(top);gate.position.set(EX,0,EZ);scene.add(gate);
+const arch=new THREE.Mesh(new THREE.BoxGeometry(14,2,2),std(0x999,.6,.4));arch.position.y=16;gate.add(arch);gate.position.set(EX,0,EZ);scene.add(gate);
 // ---- traffic
 const cm={},cmat=c=>cm[c]||(cm[c]=std(c,.4,.5)),bg=new THREE.BoxGeometry(4.2,.9,1.9),cg=new THREE.BoxGeometry(2.2,.8,1.7),hg=new THREE.BoxGeometry(.1,.25,.4),glass=std(0x10151c,.1,.8),hl=new THREE.MeshBasicMaterial({color:0xfff2c0}),tl=new THREE.MeshBasicMaterial({color:0xff2020}),cars=[];
 for(let i=0;i<80;i++){const g=new THREE.Group(),tx=R()<.4,b=new THREE.Mesh(bg,cmat(tx?0x151515:pick([0xd8d8d8,0x9a1c1c,0x1c3c8a,0x777777,0xeeeeee,0x244a2a]))),c=new THREE.Mesh(cg,tx?cmat(0xe8b800):glass);b.position.y=.7;c.position.set(-.2,1.5,0);
