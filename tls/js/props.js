@@ -71,8 +71,8 @@
     part(g, CY(0.07, 0.09, 2.0, 8), iron, [0, 1.0, 0], { out: true });
     part(g, CY(0.5, 0.5, 0.16, 20), tm(0xf8fafc), [0, 2.25, 0], { rot: [Math.PI / 2, 0, 0], out: true });
     part(g, CY(0.42, 0.42, 0.02, 20), tm(0xfef9c3), [0, 2.25, 0.09], { rot: [Math.PI / 2, 0, 0] });
-    part(g, BX(0.05, 0.3, 0.03), MB(0x111827), [0, 2.4, 0.11]);                              // minute hand (stuck)
-    part(g, BX(0.05, 0.22, 0.03), MB(0x111827), [0.1, 2.2, 0.11], { rot: [0, 0, 1.0] });     // hour hand (stuck)
+    part(g, BX(0.05, 0.3, 0.03), MB(0x111827), [0, 2.4, 0.11]);
+    part(g, BX(0.05, 0.22, 0.03), MB(0x111827), [0.1, 2.2, 0.11], { rot: [0, 0, 1.0] });
     return g;
   };
 
@@ -110,7 +110,6 @@
     return g;
   };
 
-  // The clown has a face... but no shadow (no blob shadow here on purpose)
   PROPS.clown = function () {
     const g = new THREE.Group();
     part(g, new THREE.ConeGeometry(0.5, 1.2, 12), tm(0xfacc15), [0, 0.6, 0], { out: true });
@@ -138,7 +137,6 @@
     return g;
   };
 
-  // Returns { group, ride }  -  game.js spins ride.rotation.z
   PROPS.ferrisWheel = function () {
     const g = new THREE.Group();
     const iron = tm(0x475569);
@@ -376,8 +374,8 @@
       const x = -4.6 + i * 2.3;
       for (const s of [-1, 1]) {
         part(g, BX(1.5, 0.9, 0.06), MB(0xfef08a, { transparent: true, opacity: 0.75 }), [x, 1.7, s * 1.42]);
-        part(g, SP(0.26, 8, 8), MB(0x000000), [x, 1.62, s * 1.46], { scale: [1, 1.1, 0.4] });     // passenger shadow head
-        part(g, SP(0.38, 8, 6), MB(0x000000), [x, 1.2, s * 1.46], { scale: [1, 0.55, 0.4] });     // shoulders
+        part(g, SP(0.26, 8, 8), MB(0x000000), [x, 1.62, s * 1.46], { scale: [1, 1.1, 0.4] });
+        part(g, SP(0.38, 8, 6), MB(0x000000), [x, 1.2, s * 1.46], { scale: [1, 0.55, 0.4] });
       }
     }
     for (let i = 0; i < 6; i++) {
@@ -389,7 +387,7 @@
     return g;
   };
 
-  /* ============================ FLOOR RUGS (round color accents) ============================ */
+  /* ============================ FLOOR RUGS ============================ */
   PROPS.rug = function (color, r) {
     const g = new THREE.Group();
     part(g, new THREE.CircleGeometry(r || 1.6, 24), MB(color, { transparent: true, opacity: 0.32, depthWrite: false }), [0, 0.025, 0], { rot: [-Math.PI / 2, 0, 0] });
@@ -397,13 +395,53 @@
     return g;
   };
 
-  
-  /* ============================ WEAPON CRATE, DIAMOND & POWER ORB ============================ */
-  PROPS.weaponCrate = function () {
+  /* ============================ WEAPON CRATE, STATION, DIAMOND & POWER ORB ============================ */
+  PROPS.weaponCrate = function (col) {
     const g = new THREE.Group();
-    part(g, BX(1.05, 0.95, 1.05), tm(0x0284c7, 0x0369a1), [0, 0.52, 0], { out: true });
+    const cMain = col || 0x0284c7;
+    part(g, BX(1.05, 0.9, 1.05), tm(cMain, 0x0369a1), [0, 0.45, 0], { out: true });
     part(g, BX(1.12, 0.14, 1.12), tm(0x38bdf8, 0x0ea5e9), [0, 0.85, 0]);
-    part(g, new THREE.RingGeometry(0.85, 1.2, 20), MB(0x38bdf8, { transparent: true, opacity: 0.65, side: THREE.DoubleSide }), [0, 0.05, 0], { rot: [-Math.PI / 2, 0, 0] });
+    part(g, BX(0.45, 0.14, 0.12), MB(0xfacc15), [0, 1.18, 0]);
+    part(g, new THREE.RingGeometry(0.85, 1.25, 24), MB(0x38bdf8, { transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false }), [0, 0.05, 0], { rot: [-Math.PI / 2, 0, 0] });
+    return g;
+  };
+
+  PROPS.weaponStation = function () {
+    const g = new THREE.Group();
+    const steel = C.realMat(0x27303f, 0, { roughness: 0.45, metalness: 0.75 });
+    const trim = C.realMat(0xf59e0b, 0x78350f, { roughness: 0.35, metalness: 0.6 });
+    const dark = C.realMat(0x111827, 0, { roughness: 0.7, metalness: 0.5 });
+
+    // Base pedestal & glowing floor ring
+    part(g, CY(0.9, 1.05, 0.24, 16), steel, [0, 0.12, 0], { out: true });
+    part(g, new THREE.RingGeometry(1.15, 1.48, 28), MB(0xf59e0b, { transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false }), [0, 0.04, 0], { rot: [-Math.PI / 2, 0, 0] });
+
+    // Main kiosk body
+    part(g, BX(1.1, 1.65, 0.72), steel, [0, 1.05, 0], { out: true });
+    part(g, BX(1.18, 0.12, 0.78), trim, [0, 1.88, 0]);
+    part(g, BX(1.18, 0.1, 0.78), trim, [0, 0.28, 0]);
+
+    // Front glowing screen & sign
+    part(g, BX(0.88, 0.56, 0.06), dark, [0, 1.42, 0.36]);
+    part(g, new THREE.PlaneGeometry(0.82, 0.48), MB(0xffffff, { map: signTexture('ARMORY', '#0f172a', '#fbbf24') }), [0, 1.42, 0.4]);
+
+    // Counter ledge & ammo boxes
+    part(g, BX(1.06, 0.08, 0.42), dark, [0, 0.94, 0.42]);
+    part(g, BX(0.24, 0.16, 0.18), tm(0xca8a04, 0x713f12), [-0.28, 1.06, 0.44]);
+    part(g, BX(0.24, 0.16, 0.18), tm(0x0284c7, 0x0c4a6e), [0.28, 1.06, 0.44]);
+
+    // Side mounted rifle silhouettes
+    for (const sx of [-1, 1]) {
+      part(g, BX(0.08, 0.85, 0.14), dark, [sx * 0.6, 1.25, 0]);
+      part(g, BX(0.05, 0.55, 0.06), trim, [sx * 0.65, 1.28, 0.05], { rot: [0.25, 0, 0] });
+    }
+
+    // Floating rotating hologram crystal on top
+    const holo = new THREE.Mesh(new THREE.OctahedronGeometry(0.26, 0), MB(0x38bdf8, { transparent: true, opacity: 0.9 }));
+    holo.position.set(0, 2.38, 0);
+    g.add(holo);
+    g.userData.holo = holo;
+
     return g;
   };
 
@@ -421,4 +459,3 @@
 
   window.PROPS = PROPS;
 })();
-

@@ -4,7 +4,7 @@
   /**
    * Room-Based 3D Dungeon Generator & Furnished Location Interiors
    * Replaces narrow 1-tile corridors with wide rooms, hallways, doorways,
-   * and rich cartoon props matching the reference screenshots.
+   * and rich props + occlusion tracking & weapon station placement.
    */
   function generateRoomsMap(cells) {
     const n = cells * 2 + 3;
@@ -12,7 +12,6 @@
     const rooms = [];
     const targetRooms = Math.min(9, 4 + Math.floor(cells / 2));
 
-    // Carve non-overlapping multi-tile rooms (3x3 to 5x5)
     for (let attempt = 0; attempt < targetRooms * 14 && rooms.length < targetRooms; attempt++) {
       const w = 3 + Math.floor(Math.random() * 3);
       const h = 3 + Math.floor(Math.random() * 3);
@@ -31,13 +30,11 @@
       }
     }
 
-    // Ensure spawn room at (1,1)
     if (rooms.length === 0) {
       rooms.push({ x: 1, y: 1, w: 3, h: 3, cx: 2, cy: 2 });
       for (let ry = 1; ry <= 3; ry++) for (let rx = 1; rx <= 3; rx++) g[ry][rx] = false;
     }
 
-    // Connect rooms with wide 2-tile hallways so player & shadow have room to maneuver
     for (let i = 1; i < rooms.length; i++) {
       const a = rooms[i - 1];
       const b = rooms[i];
@@ -62,7 +59,7 @@
   /* ---------- REALISTIC ROOM INTERIORS ---------- */
   function buildLocationInteriors(worldGroup, L, S, WH, d0, openTiles, pickFn) {
     const locId = L.loc.id;
-    const props = { train: null, rides: [], lights: [], weaponSpots: [] };
+    const props = { train: null, rides: [], lights: [], weaponSpots: [], weaponStations: [], occluders: [] };
     const rm = window.CARTOON.realMat;
     const box = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); return m; };
     const cyl = (rt, rb, h, mat, x, y, z, seg) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg || 12), mat); m.position.set(x, y, z); return m; };
@@ -73,10 +70,11 @@
     const oldWood = rm(0x5b4030, 0, { roughness: 0.95 });
     const rust = rm(0x6e3b24, 0, { roughness: 0.9, metalness: 0.35 });
 
-    const place = (mesh, x, y, z, rotY) => {
+    const place = (mesh, x, y, z, rotY, skipOcc) => {
       mesh.position.set(x, y, z);
       if (rotY) mesh.rotation.y = rotY;
       worldGroup.add(mesh);
+      if (!skipOcc) props.occluders.push(mesh);
     };
 
     rooms.forEach((r, idx) => {
@@ -101,7 +99,7 @@
           shadeM.position.y = -0.05; fix.add(shadeM);
           const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), new THREE.MeshBasicMaterial({ color: glowColor }));
           bulb.position.y = -0.14; fix.add(bulb);
-          place(fix, wx, 3.55, wz, 0);
+          place(fix, wx, 3.55, wz, 0, true);
         }
       }
 
@@ -111,7 +109,6 @@
       const farZ = (r.y + r.h - 1.35) * S;
 
       if (locId === 'hospital') {
-        /* metal frame wale hospital beds, IV stand, lakdi ki desk */
         const sheet = rm(0xd9ddd6, 0, { roughness: 0.95 });
         const blanketM = rm(idx % 2 === 0 ? 0x6d8a7a : 0x6b7f96, 0, { roughness: 1 });
         for (let b = 0; b < Math.min(2, r.w - 1); b++) {
@@ -138,7 +135,6 @@
         place(desk, farX, 0, farZ, 0.1);
         place(box(0.6, 1.3, 0.5, rm(0x7c8a84, 0, { roughness: 0.6, metalness: 0.5 }), 0, 0.65, 0), farX + 1.2, 0, farZ, 0);
       } else if (locId === 'forest') {
-        /* toote patthar ke khambe, sadi lakdi, jhaadi aur ped */
         const stone = rm(0x6f7268, 0, { roughness: 1 });
         const pillar = new THREE.Group();
         pillar.add(cyl(0.42, 0.5, 2.6, stone, 0, 1.3, 0, 10));
@@ -161,7 +157,6 @@
           place(tree, farX, 0, cornerZ, 0);
         }
       } else if (locId === 'station') {
-        /* lohe ki taangon wali bench, purana lamp post, luggage */
         const bench = new THREE.Group();
         for (let k = 0; k < 3; k++) bench.add(box(1.8, 0.05, 0.16, oldWood, 0, 0.48, -0.2 + k * 0.2));
         for (let k = 0; k < 2; k++) bench.add(box(1.8, 0.16, 0.05, oldWood, 0, 0.75 + k * 0.2, -0.32));
@@ -180,7 +175,6 @@
         suit.add(box(0.55, 0.38, 0.22, rm(0x2e3b4a, 0, { roughness: 0.8 }), 0.05, 0.69, 0));
         place(suit, farX - 1.2, 0, farZ + 0.4, 0.5);
       } else if (locId === 'carnival') {
-        /* jang lagi ride, purana stall, bina parchai ka clown */
         const ride = new THREE.Group();
         ride.add(new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.06, 8, 32), rust));
         for (let k = 0; k < 8; k++) {
@@ -217,7 +211,6 @@
         clown.castShadow = false;
         place(clown, cornerX, 0, farZ, 0);
       } else if (locId === 'drowned') {
-        /* geele crates, jang lage barrel, toota street lamp */
         const crate = new THREE.Group();
         crate.add(box(0.95, 0.75, 0.95, rm(0x4a3a2a, 0, { roughness: 1 }), 0, 0.37, 0));
         for (const y of [0.1, 0.65]) crate.add(box(1.0, 0.08, 1.0, rm(0x352a1f, 0, { roughness: 1 }), 0, y, 0));
@@ -231,7 +224,6 @@
         const lt = new THREE.Group(); lt.add(lamp); lt.rotation.z = 0.08;
         place(lt, farX, 0, farZ, 0.6);
       } else {
-        /* Memory Lab: server racks + recording console */
         const rack = new THREE.Group();
         rack.add(box(0.9, 2.2, 0.8, darkMetal, 0, 1.1, 0));
         const led = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
@@ -250,7 +242,20 @@
       }
     });
 
-    /* Ghost Train: Forgotten Station se guzarti purani train */
+    /* Weapon Stations placed in rooms (outside spawn room 0 when possible) */
+    if (rooms.length >= 2) {
+      const s1 = rooms[1];
+      props.weaponStations.push({ x: s1.cx * S, z: s1.cy * S });
+      if (rooms.length >= 4) {
+        const s2 = rooms[Math.floor(rooms.length * 0.65)];
+        props.weaponStations.push({ x: s2.cx * S, z: s2.cy * S });
+      }
+    } else if (rooms.length === 1) {
+      const r0 = rooms[0];
+      props.weaponStations.push({ x: (r0.x + r0.w - 0.8) * S, z: (r0.y + 0.8) * S });
+    }
+
+    /* Ghost Train: Forgotten Station */
     if (locId === 'station') {
       const train = new THREE.Group();
       const body = rm(0x3d4a44, 0, { roughness: 0.7, metalness: 0.4 });
@@ -267,6 +272,7 @@
       train.position.set(-30, 0, Math.floor(L.n / 2) * S);
       worldGroup.add(train);
       props.train = train;
+      props.occluders.push(train);
     }
 
     return props;

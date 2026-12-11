@@ -155,7 +155,22 @@
     u.legs[0].rotation.x = s;
     u.legs[1].rotation.x = -s;
     u.arms[0].rotation.x = -s * 0.9;
-    u.arms[1].rotation.x = u.hasLantern ? -0.55 + s * 0.3 : s * 0.9;
+    const rec = u.recoil || 0;
+    if (rec > 0.001) u.recoil = Math.max(0, rec - 0.14);
+    const hasWpn = u.weaponIdx != null && u.weaponIdx >= 0;
+    u.arms[1].rotation.x = (hasWpn ? -1.15 + s * 0.18 : (u.hasLantern ? -0.55 + s * 0.3 : s * 0.9)) - rec * 0.38;
+    if (u.weaponMesh) u.weaponMesh.position.z = 0.15 - rec * 0.09;
+    if (u.flashMesh) {
+      if ((u.flashT || 0) > 0) {
+        u.flashT = Math.max(0, u.flashT - 0.06);
+        u.flashMesh.visible = u.flashT > 0;
+        const sc = 0.7 + u.flashT * 1.4;
+        u.flashMesh.scale.set(sc, sc, sc * 1.6);
+        u.flashMesh.rotation.z += 0.9;
+      } else {
+        u.flashMesh.visible = false;
+      }
+    }
     u.arms[0].rotation.z = -0.06 - Math.sin(t * 2.2) * 0.02 * (1 - w);
     u.arms[1].rotation.z = 0.06 + Math.sin(t * 2.2) * 0.02 * (1 - w);
     u.rig.position.y = Math.abs(Math.sin(u.ph)) * 0.07 * w + Math.sin(t * 2.2) * 0.015 * (1 - w);
@@ -628,12 +643,9 @@
       if (s === 1) {
         const wpn = new THREE.Group();
         wpn.position.set(0, -0.62, 0.15);
-        const barrel = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.09, 0.44), stdM(0x334155, 0.3, 0.85));
-        const glow = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 6), MB(0x38bdf8));
-        glow.position.set(0, 0, 0.24);
-        wpn.add(barrel, glow);
         p.add(wpn);
         g.userData.weaponMesh = wpn;
+        g.userData.rightArm = p;
       }
       arms.push(p);
     }
@@ -765,7 +777,114 @@
     return finish(g, rig, { arms: arms, head: head, strands: strands });
   }
 
-  C.mkCartoonPlayer = buildRealisticHero;
+  function buildWeaponModel(wpIdx) {
+    const g = new THREE.Group();
+    if (wpIdx == null || wpIdx < 0) return g;
+    const metal = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.28, metalness: 0.88 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45, metalness: 0.7 });
+    const gripM = new THREE.MeshStandardMaterial({ color: 0x1e1b18, roughness: 0.85, metalness: 0.15 });
+    const cols = [0x38bdf8, 0xfacc15, 0xf97316, 0xe879f9];
+    const col = cols[wpIdx] || 0x38bdf8;
+    const glowM = new THREE.MeshBasicMaterial({ color: col });
+
+    // Grip
+    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.14, 0.08), gripM);
+    grip.position.set(0, -0.07, -0.03);
+    grip.rotation.x = 0.22;
+    g.add(grip);
+
+    let mz = 0.34;
+    if (wpIdx === 0) {
+      // Shadow Pistol
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.085, 0.34), metal);
+      body.position.set(0, 0.02, 0.08);
+      const slide = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.035, 0.36), dark);
+      slide.position.set(0, 0.065, 0.08);
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.014, 0.22), glowM);
+      strip.position.set(0, 0.035, 0.11);
+      g.add(body, slide, strip);
+      mz = 0.27;
+    } else if (wpIdx === 1) {
+      // Pulse Blaster
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.11, 0.46), metal);
+      body.position.set(0, 0.02, 0.14);
+      const core = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.28, 8), glowM);
+      core.rotation.x = Math.PI / 2;
+      core.position.set(0, 0.05, 0.18);
+      const muzzleTip = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.042, 0.12, 8), dark);
+      muzzleTip.rotation.x = Math.PI / 2;
+      muzzleTip.position.set(0, 0.02, 0.4);
+      g.add(body, core, muzzleTip);
+      mz = 0.47;
+    } else if (wpIdx === 2) {
+      // Scattergun
+      const stock = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.11, 0.52), dark);
+      stock.position.set(0, 0.02, 0.16);
+      const b1 = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.48, 8), metal);
+      b1.rotation.x = Math.PI / 2; b1.position.set(-0.025, 0.055, 0.26);
+      const b2 = b1.clone(); b2.position.x = 0.025;
+      const heat = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.03, 0.24), glowM);
+      heat.position.set(0, 0.01, 0.28);
+      g.add(stock, b1, b2, heat);
+      mz = 0.52;
+    } else {
+      // Diamond Railgun
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.12, 0.58), dark);
+      frame.position.set(0, 0.02, 0.2);
+      const railT = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.028, 0.56), metal);
+      railT.position.set(0, 0.085, 0.28);
+      const railB = railT.clone(); railB.position.y = -0.02;
+      const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 0), glowM);
+      crystal.position.set(0, 0.035, 0.34);
+      g.add(frame, railT, railB, crystal);
+      mz = 0.58;
+    }
+
+    // Muzzle flash cone + star
+    const flash = new THREE.Group();
+    flash.position.set(0, 0.035, mz);
+    const fm = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.32, 8), fm);
+    cone.rotation.x = Math.PI / 2;
+    cone.position.z = 0.14;
+    const coreF = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
+    flash.add(cone, coreF);
+    flash.visible = false;
+    g.add(flash);
+    g.userData.flashMesh = flash;
+    g.userData.muzzleZ = mz;
+    return g;
+  }
+
+  C.setHeroWeapon = function (g, wpIdx) {
+    if (!g || !g.userData || !g.userData.weaponMesh) return;
+    if (g.userData.weaponIdx === wpIdx) return;
+    g.userData.weaponIdx = wpIdx;
+    const wm = g.userData.weaponMesh;
+    while (wm.children.length) wm.remove(wm.children[0]);
+    const model = buildWeaponModel(wpIdx);
+    wm.add(model);
+    g.userData.flashMesh = model.userData.flashMesh || null;
+    g.userData.hasLantern = wpIdx < 0;
+  };
+
+  C.triggerHeroFire = function (g, col) {
+    if (!g || !g.userData) return;
+    g.userData.recoil = 1.0;
+    g.userData.flashT = 1.0;
+    if (g.userData.flashMesh) {
+      g.userData.flashMesh.visible = true;
+      if (col && g.userData.flashMesh.children[0]) {
+        g.userData.flashMesh.children[0].material.color.setHex(col);
+      }
+    }
+  };
+
+  C.mkCartoonPlayer = function () {
+    const g = buildRealisticHero();
+    C.setHeroWeapon(g, -1);
+    return g;
+  };
   C.mkCartoonMonster = function (type, isBig) {
     return addBlob(mkRealisticHorrorMonster(type, isBig), isBig ? 1.35 : 0.85);
   };
