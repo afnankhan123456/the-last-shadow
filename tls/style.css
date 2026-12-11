@@ -39,3 +39,46 @@ button{cursor:pointer}
  #bRun{right:170px;bottom:10px}
  #mini{width:110px;height:110px}
 }
+
+/* ---------- START SCREEN: thumbnail + naam ---------- */
+#title{background:radial-gradient(ellipse at 50% 30%,#1a0f1f 0%,#050407 70%);padding:18px 0}
+#title>div{margin:auto}
+#hero{width:min(980px,94%);text-align:center}
+.thumb{position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;border:1px solid #3a2236;box-shadow:0 0 60px rgba(160,20,60,.35),0 20px 60px #000}
+.thumb svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tgEyes{animation:tgBlink 5s infinite}
+.tgShadow{transform-origin:600px 475px;animation:tgBreath 4s ease-in-out infinite}
+@keyframes tgBlink{0%,92%,100%{opacity:1}94%,96%{opacity:.1}}
+@keyframes tgBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
+.thumbTxt{position:absolute;left:0;right:0;top:5%;text-align:center;pointer-events:none}
+.tTitle{font-size:clamp(30px,7.2vw,78px);letter-spacing:.12em;color:#f3ece4;text-shadow:0 0 18px rgba(255,255,255,.25),0 4px 0 #000,0 0 40px #000;animation:tFlick 6s infinite}
+.tTitle span{color:#ff2a46;text-shadow:0 0 14px #ff1f3d,0 0 38px #b0001a,0 4px 0 #000}
+@keyframes tFlick{0%,89%,93%,100%{opacity:1}90%{opacity:.55}91%{opacity:1}92%{opacity:.7}}
+.tTag{margin-top:6px;font-size:clamp(12px,1.9vw,19px);font-style:italic;color:#d9cfe0;text-shadow:0 2px 6px #000}
+.tTag b{color:#ff5a6e}
+#hero .sub{margin:14px 0 10px}
+.bigBtn{background:linear-gradient(180deg,#c0182f,#6e0a18);color:#fff;border:1px solid #ff5a6e;border-radius:40px;padding:14px 54px;font-size:22px;letter-spacing:.2em;font-family:inherit;box-shadow:0 0 24px rgba(255,40,70,.55);animation:pulse 1.8s ease-in-out infinite}
+.bigBtn:hover{filter:brightness(1.15)}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+
+/* ---------- START SCREEN: guide ---------- */
+.gbox{width:min(860px,94%);margin:0 auto;text-align:left;font-size:15px;line-height:1.55;color:#cfc8d6}
+.gTitle{text-align:center;font-size:clamp(24px,4vw,34px);letter-spacing:.2em;color:#fff;text-shadow:0 0 16px #b0001a;margin-bottom:6px}
+.gLead{text-align:center;color:#a99fb3;margin-bottom:14px}
+.gSec{background:rgba(255,255,255,.03);border:1px solid #2c2232;border-left:3px solid #7a1a7a;border-radius:8px;padding:10px 14px;margin:10px 0}
+.gSec h3{font-size:17px;color:#fff;margin-bottom:6px}
+.gSec ul{padding-left:20px}
+.gSec li{margin:4px 0}
+.gGoal{border-left-color:#22d3ee}
+.gDanger{border-left-color:#ff2a46;background:rgba(255,30,60,.06)}
+.gTips{border-left-color:#facc15}
+.cy{color:#22d3ee}
+.gold{color:#facc15}
+kbd{display:inline-block;min-width:24px;padding:1px 6px;border:1px solid #6b5a75;border-bottom-width:3px;border-radius:5px;background:#1d1622;color:#fff;font:600 12px/1.6 monospace;text-align:center}
+.keys{width:100%;border-collapse:collapse}
+.keys td{padding:5px 6px;border-bottom:1px solid #241c29;vertical-align:top}
+.keys td:first-child{white-space:nowrap;width:1%;padding-right:14px}
+.gBtns{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:16px 0 6px;position:sticky;bottom:0;padding:10px 0;background:linear-gradient(transparent,#050407 40%)}
+.btn.ghost{background:transparent;border:1px solid #6b5a75;color:#ccc}
+#guide #bStart{background:linear-gradient(180deg,#c0182f,#6e0a18);border-color:#ff5a6e;border-radius:30px;padding:10px 34px;letter-spacing:.12em}
+@media (max-width:560px){.gbox{font-size:14px}.keys td:first-child{white-space:normal}}

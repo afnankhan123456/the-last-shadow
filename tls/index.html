@@ -24,14 +24,187 @@
     <button id="bRun">RUN</button>
   </div>
   <div id="title" class="ov">
-    <div class="box">
-      <h1>THE LAST SHADOW</h1>
-      <div class="sub">Endless Mystery · Survival · Horror · Stealth · 3D Top-Down</div>
-      <div id="introText"></div>
-      <button id="bStart">START</button>
-      <div class="ctrl">WASD / Arrow = chalo · SHIFT = daudo (awaaz karta hai) · E = chhupo / bahar · J = journal<br>Mobile: left joystick, RUN, HIDE buttons</div>
+    <div id="hero">
+      <div class="thumb">
+        <svg viewBox="0 0 1200 675" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <radialGradient id="tgLamp" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffcf73" stop-opacity=".85"/><stop offset=".45" stop-color="#ff9a3c" stop-opacity=".28"/><stop offset="1" stop-color="#ff9a3c" stop-opacity="0"/></radialGradient>
+            <linearGradient id="tgBack" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c2230"/><stop offset="1" stop-color="#2b2a30"/></linearGradient>
+            <linearGradient id="tgSide" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#05060a"/><stop offset="1" stop-color="#1a1d26"/></linearGradient>
+            <linearGradient id="tgSideR" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#05060a"/><stop offset="1" stop-color="#1a1d26"/></linearGradient>
+            <linearGradient id="tgFloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d1b1d"/><stop offset="1" stop-color="#07070a"/></linearGradient>
+            <linearGradient id="tgFog" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a96b0" stop-opacity="0"/><stop offset="1" stop-color="#8a96b0" stop-opacity=".22"/></linearGradient>
+            <radialGradient id="tgVig" cx="50%" cy="55%" r="70%"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".92"/></radialGradient>
+            <filter id="tgGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            <filter id="tgSoft"><feGaussianBlur stdDeviation="3"/></filter>
+          </defs>
+          <rect width="1200" height="675" fill="#030306"/>
+          <polygon points="0,0 1200,0 760,175 440,175" fill="#08090e"/>
+          <rect x="440" y="175" width="320" height="300" fill="url(#tgBack)"/>
+          <g stroke="#11141b" stroke-width="2" opacity=".8">
+            <line x1="440" y1="225" x2="760" y2="225"/><line x1="440" y1="275" x2="760" y2="275"/><line x1="440" y1="325" x2="760" y2="325"/><line x1="440" y1="375" x2="760" y2="375"/><line x1="440" y1="425" x2="760" y2="425"/>
+          </g>
+          <polygon points="0,0 440,175 440,475 0,675" fill="url(#tgSide)"/>
+          <polygon points="1200,0 760,175 760,475 1200,675" fill="url(#tgSideR)"/>
+          <g stroke="#0b0d13" stroke-width="3" opacity=".9">
+            <line x1="0" y1="140" x2="440" y2="230"/><line x1="0" y1="300" x2="440" y2="300"/><line x1="0" y1="460" x2="440" y2="370"/><line x1="220" y1="88" x2="220" y2="576"/>
+            <line x1="1200" y1="140" x2="760" y2="230"/><line x1="1200" y1="300" x2="760" y2="300"/><line x1="1200" y1="460" x2="760" y2="370"/><line x1="980" y1="88" x2="980" y2="576"/>
+          </g>
+          <polygon points="0,675 440,475 760,475 1200,675" fill="url(#tgFloor)"/>
+          <ellipse cx="600" cy="585" rx="330" ry="95" fill="url(#tgLamp)"/>
+          <polygon points="575,600 625,600 640,475 560,475" fill="#000" opacity=".75"/>
+          <g class="tgShadow">
+            <path d="M600,140 C560,140 540,170 538,205 L505,150 L522,228 C470,260 452,330 470,475 L730,475 C748,330 730,260 678,228 L695,150 L662,205 C660,170 640,140 600,140 Z" fill="#000"/>
+            <path d="M478,300 C430,330 395,380 380,440 L398,446 C418,392 446,356 486,336 Z" fill="#000"/>
+            <path d="M722,300 C770,330 805,380 820,440 L802,446 C782,392 754,356 714,336 Z" fill="#000"/>
+            <g filter="url(#tgGlow)" class="tgEyes"><ellipse cx="575" cy="205" rx="11" ry="15" fill="#ff1f3d"/><ellipse cx="625" cy="205" rx="11" ry="15" fill="#ff1f3d"/></g>
+            <path d="M565,243 L575,236 L585,245 L595,236 L605,245 L615,236 L625,245 L635,238" stroke="#d9d4cc" stroke-width="3" fill="none" opacity=".75"/>
+          </g>
+          <g filter="url(#tgGlow)"><ellipse cx="365" cy="630" rx="12" ry="5" fill="#ffd34d"/><ellipse cx="840" cy="612" rx="11" ry="5" fill="#ffd34d"/><ellipse cx="505" cy="520" rx="7" ry="3" fill="#ffd34d"/><ellipse cx="735" cy="532" rx="8" ry="3.5" fill="#ffd34d"/></g>
+          <g class="tgKid">
+            <ellipse cx="600" cy="640" rx="46" ry="10" fill="#000" opacity=".6"/>
+            <path d="M578,640 L582,590 L618,590 L622,640 L606,640 L600,604 L594,640 Z" fill="#0c0d10"/>
+            <path d="M572,596 C570,560 578,540 600,538 C622,540 630,560 628,596 Z" fill="#14161b"/>
+            <circle cx="600" cy="522" r="20" fill="#121317"/>
+            <rect x="582" y="552" width="36" height="32" rx="5" fill="#2a1d14"/>
+            <line x1="628" y1="572" x2="648" y2="590" stroke="#14161b" stroke-width="7" stroke-linecap="round"/>
+            <g filter="url(#tgGlow)"><rect x="642" y="588" width="16" height="20" rx="3" fill="#ffcf73"/></g>
+          </g>
+          <rect y="420" width="1200" height="255" fill="url(#tgFog)"/>
+          <rect width="1200" height="675" fill="url(#tgVig)"/>
+          <circle cx="600" cy="680" r="1" fill="none" filter="url(#tgSoft)"/>
+        </svg>
+        <div class="thumbTxt">
+          <h1 class="tTitle">THE LAST <span>SHADOW</span></h1>
+          <div class="tTag">Tumhari shadow tumhe follow nahi kar rahi... wo tumhe <b>yaad</b> kar rahi hai.</div>
+        </div>
+      </div>
+      <div class="sub">Endless Mystery · Survival · Horror · Stealth · 3D</div>
+      <button id="bPlay" class="bigBtn">&#9654; PLAY</button>
       <div class="hook">"Aakhir meri shadow mujhse kya chhupa rahi hai?"</div>
     </div>
+
+    <div id="guide" class="hidden">
+      <div class="gbox">
+        <h2 class="gTitle">KAISE KHELNA HAI</h2>
+        <p class="gLead">Ye guide ek baar dhyan se padh lo. Isme sab hai: kya karna hai, kahan jaana hai, aur zinda kaise rehna hai.</p>
+
+        <div class="gSec gGoal">
+          <h3>&#127919; Tumhara Lakshya</h3>
+          <ul>
+            <li>Har level ek alag jagah hai (Station, Carnival, Hospital, Forest...). Tumhe us jagah ka <b>EXIT</b> dhoondhna hai: zameen par chamakta hua <b class="cy">cyan</b> marker.</li>
+            <li>Screen ke kinare par <b class="cy">EXIT &#9654;</b> arrow dikhta hai. Wo batata hai ki exit kis taraf hai. Usko follow karo.</li>
+            <li>Neeche-left wala <b>mini-map</b> kamre, raaste aur exit ka chhota naksha dikhata hai.</li>
+            <li>Exit par pahunchte hi <b>Shop</b> khulti hai. Wahan upgrade lo, phir agle aur gehre level (<b>Depth</b>) me jao. Jitna gehra jaoge, utna zyada score.</li>
+          </ul>
+        </div>
+
+        <div class="gSec">
+          <h3>&#127918; Controls: Computer</h3>
+          <table class="keys">
+            <tr><td><kbd>W</kbd> / <kbd>&#8593;</kbd></td><td>Aage chalo (camera jis taraf dekh raha he)</td></tr>
+            <tr><td><kbd>S</kbd> / <kbd>&#8595;</kbd></td><td>Peeche chalo</td></tr>
+            <tr><td><kbd>A</kbd> <kbd>D</kbd> / <kbd>&#8592;</kbd> <kbd>&#8594;</kbd></td><td>Left / Right mudo. Camera tumhare peeche ghoomta rehta hai.</td></tr>
+            <tr><td><kbd>SHIFT</kbd> (daba ke rakho)</td><td>Daudo. Tez ho jaoge, lekin awaaz hoti hai aur monsters sun lete hain.</td></tr>
+            <tr><td><kbd>E</kbd></td><td>Hiding spot ke paas chhupo / bahar niklo</td></tr>
+            <tr><td><kbd>J</kbd></td><td>Journal kholo: clues, monsters ki jaankari, tumhare records</td></tr>
+            <tr><td><kbd>1</kbd>-<kbd>4</kbd> &middot; <kbd>ENTER</kbd></td><td>Shop me: upgrade kharido &middot; agle level par jao</td></tr>
+          </table>
+        </div>
+
+        <div class="gSec">
+          <h3>&#128241; Controls: Mobile</h3>
+          <ul>
+            <li><b>Joystick</b> (neeche right): ungli se kheecho, us taraf chaloge.</li>
+            <li><b>RUN</b> button: daba ke rakho to daudoge.</li>
+            <li><b>HIDE</b> button: hiding spot ke paas chhupne / bahar aane ke liye.</li>
+            <li>Upar <b>JOURNAL</b> button: clues aur monsters dekhne ke liye.</li>
+          </ul>
+        </div>
+
+        <div class="gSec gDanger">
+          <h3>&#128100; Tumhari Shadow: sabse bada khatra</h3>
+          <ul>
+            <li>Tumhari apni parchai tumhara peecha karti hai. Usne tumhe <b>chhoo liya to game over</b>.</li>
+            <li>Ek jagah zyada der mat ruko. Lagaataar chalte raho aur kamron ke beech raasta badalte raho.</li>
+            <li>Ajeeb baat: kabhi-kabhi jab tum chhupe ho, shadow monster ko apni taraf kheench leti hai aur tumhe bacha leti hai. Kyun? Ye raaz tumhe dhoondhna hai.</li>
+          </ul>
+        </div>
+
+        <div class="gSec">
+          <h3>&#129689; Coins</h3>
+          <ul>
+            <li>Raaste me chamakte <b class="gold">peele coins</b> utha lo (bas unke upar se guzro). Inse Shop me upgrade milte hain.</li>
+            <li><b>Fake coins</b> bahut tez blink karte hain. Unhe uthaya to tum slow ho jaoge aur <b>saare monsters ko tumhari jagah pata chal jaayegi</b>. Dhyan se dekho, phir uthao.</li>
+          </ul>
+        </div>
+
+        <div class="gSec">
+          <h3>&#129707; Chhupna (Hiding)</h3>
+          <ul>
+            <li>Kamron me hiding spots hote hain. Unke paas jao aur <kbd>E</kbd> / <b>HIDE</b> dabao.</li>
+            <li>Chhupe hue tumhe zyadatar monsters nahi dekh paate, lekin <b>Crawler</b> chhupne ki jagah me bhi ghus jaata hai.</li>
+            <li>Hilne ya <kbd>E</kbd> dabane par tum bahar aa jaoge. Chhupe rehne par coins nahi utha sakte.</li>
+          </ul>
+        </div>
+
+        <div class="gSec">
+          <h3>&#128121; Monsters: inke niyam yaad rakho</h3>
+          <ul class="mon">
+            <li><b>The Follower</b>: tumhare footprints ke peeche aata hai. Ek hi raasta baar-baar mat lo.</li>
+            <li><b>The Watcher</b>: jab tak tum uski taraf dekh rahe ho, wo ruka rehta hai. Nazar hatate hi paas aata hai.</li>
+            <li><b>The Crawler</b>: chhoti jagahon aur hiding spots me bhi ghus jaata hai.</li>
+            <li><b>The Copy</b>: tumhara duplicate. Tumhari purani movement copy karke raasta rokta hai.</li>
+            <li><b>The Collector</b>: coins ki taraf khinchta hai. Jitne zyada coins, utna khatra.</li>
+            <li><b>The Sleeper</b>: soya rehta hai. Daudne ya coin lene ki awaaz se jaag jaata hai.</li>
+          </ul>
+        </div>
+
+        <div class="gSec">
+          <h3>&#9889; Achanak hone wale Events</h3>
+          <ul>
+            <li><b>Red Light</b>: shadow bahut tez ho jaati hai. Turant bhaago ya chhup jao.</li>
+            <li><b>Moving Walls</b>: raaste ka layout badal jaata hai. Arrow aur mini-map dobara dekho.</li>
+            <li><b>Wrong Door</b>: darwaza tumhe kisi aur jagah pahuncha deta hai.</li>
+            <li><b>Missing Map</b>: mini-map galat raasta dikha sakta hai. Arrow par zyada bharosa karo.</li>
+            <li><b>Silent Room</b>: kadmon ki awaaz band ho jaati hai. Khud dhyan se suno aur dekho.</li>
+          </ul>
+        </div>
+
+        <div class="gSec">
+          <h3>&#128220; Kahani ke Clues</h3>
+          <ul>
+            <li>Zameen par bane <b>symbols</b>, hospital/lab ke <b>records</b> aur <b>memory fragments</b> ke paas jao. Ye apne aap mil jaate hain.</li>
+            <li>Sab clues <kbd>J</kbd> (Journal) me save hote hain. Inhe jodkar pata karo ki tum kaun ho aur shadow kya chhupa rahi hai.</li>
+          </ul>
+        </div>
+
+        <div class="gSec">
+          <h3>&#128722; Shop Upgrades</h3>
+          <ul>
+            <li><b>Swift Boots</b>: speed badhti hai.</li>
+            <li><b>Lantern</b>: roshni ka daayra bada hota hai.</li>
+            <li><b>Quiet Steps</b>: monsters tumhe kam door se sunte hain.</li>
+            <li><b>Shadow Bond</b>: shadow thoda zyada peeche rehti hai.</li>
+          </ul>
+        </div>
+
+        <div class="gSec gTips">
+          <h3>&#128161; Pro Tips</h3>
+          <ul>
+            <li>Daudna sirf zaroorat par. Awaaz se Sleeper jaagta hai aur monsters sunte hain.</li>
+            <li>Pehle exit ki direction dekho, phir raaste ke coins lo. Lalach me door mat jao.</li>
+            <li>Mar gaye to run Depth 1 se dobara shuru hota hai, lekin tumhare kamaye hue coins aur upgrades bache rehte hain.</li>
+          </ul>
+        </div>
+
+        <div class="gBtns">
+          <button id="bBack" class="btn ghost">&#8592; Wapas</button>
+          <button id="bStart">START GAME &#9654;</button>
+        </div>
+      </div>
+    </div>
+    <div id="introText" class="hidden"></div>
   </div>
   <div id="shop" class="ov hidden"></div>
   <div id="journal" class="ov hidden"></div>
@@ -40,11 +213,14 @@
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
 <script src="js/story.js"></script>
 <script src="js/cartoon.js"></script>
-<script src="js/characters.js"></script>
-<script src="js/props.js"></script>
 <script src="js/locations.js"></script>
 <script src="js/game.js"></script>
+<script>
+(function(){
+  var hero=document.getElementById('hero'),guide=document.getElementById('guide'),box=document.getElementById('title');
+  document.getElementById('bPlay').addEventListener('click',function(){hero.classList.add('hidden');guide.classList.remove('hidden');box.scrollTop=0;});
+  document.getElementById('bBack').addEventListener('click',function(){guide.classList.add('hidden');hero.classList.remove('hidden');box.scrollTop=0;});
+})();
+</script>
 </body>
 </html>
-
-
