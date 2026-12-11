@@ -1,7 +1,6 @@
 (function(){
 'use strict';
-const CAM_H=20,CAM_B=12.5;
-const S=4,WH=3.2,D4=[[1,0],[-1,0],[0,1],[0,-1]],TR=0.15;
+const S=4,WH=2.0,D4=[[1,0],[-1,0],[0,1],[0,-1]],TR=0.15;
 const $=id=>document.getElementById(id);
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -23,8 +22,8 @@ renderer.domElement.id='c3d';
 $('game').insertBefore(renderer.domElement,$('game').firstChild);
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(50,1,0.1,160);
-const amb=new THREE.AmbientLight(0xa3b4d8,0.5);scene.add(amb);
-const dirL=new THREE.DirectionalLight(0xfff4d6,1.0);dirL.position.set(-14,26,12);scene.add(dirL);
+const amb=new THREE.AmbientLight(0xa3b4d8,0.72);scene.add(amb);
+const dirL=new THREE.DirectionalLight(0xfff4d6,0.55);dirL.position.set(12,24,10);scene.add(dirL);
 const plight=new THREE.PointLight(0xffe0a8,1.8,22,1.5);scene.add(plight);
 const world=new THREE.Group();scene.add(world);
 function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();const a=$('arrows');a.width=innerWidth;a.height=innerHeight;}
@@ -40,7 +39,7 @@ const doorGeo=sg(new THREE.BoxGeometry(2.4,3,.35));
 const wallGeo=sg(new THREE.BoxGeometry(S,WH,S));
 const MS=(c,e,r)=>CARTOON.toonMat(c,e);
 
-function mkHuman(c,e){return CARTOON.mkCartoonHuman(c,e);}
+function mkHuman(c,e){const g=new THREE.Group();const m=MS(c,e,.6);const b=new THREE.Mesh(new THREE.CylinderGeometry(.4,.45,1.1,12),m);b.position.y=.55;const h=new THREE.Mesh(new THREE.SphereGeometry(.38,12,10),m);h.position.y=1.35;g.add(b,h);return g;}
 const playerMesh=CARTOON.mkCartoonPlayer();scene.add(playerMesh);
 function mkShadow(){const g=new THREE.Group();const m=MS(0x000000,0x120012,1);const b=new THREE.Mesh(new THREE.CylinderGeometry(.4,.55,1.2,12),m);b.position.y=.6;const h=new THREE.Mesh(new THREE.SphereGeometry(.4,12,10),m);h.position.y=1.45;const em=new THREE.MeshBasicMaterial({color:0xff2244});for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.08,6,6),em);e.position.set(s*.16,1.5,.33);g.add(e);}
  const ring=new THREE.Mesh(new THREE.RingGeometry(.7,1.2,24),new THREE.MeshBasicMaterial({color:0x7a1a7a,transparent:true,opacity:.5,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.05;g.add(b,h,ring);g.userData.eye=em;return g;}
@@ -111,12 +110,13 @@ function addDecal(x,z,id){const m=new THREE.Mesh(new THREE.PlaneGeometry(3.2,3.2
 function floorTex(col,n){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='#'+col.toString(16).padStart(6,'0');x.fillRect(0,0,64,64);x.strokeStyle='rgba(0,0,0,.4)';x.lineWidth=2;x.strokeRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(n,n);return t;}
 
 /* ---------- LEVEL BUILD ---------- */
-function clearWorld(){for(let i=world.children.length-1;i>=0;i--){const c=world.children[i];world.remove(c);c.traverse(o=>{if(o.geometry&&!SHARED.has(o.geometry))o.geometry.dispose();if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(function(mm){if(mm.map)mm.map.dispose();});}});}
+function clearWorld(){for(let i=world.children.length-1;i>=0;i--){const c=world.children[i];world.remove(c);c.traverse(o=>{if(o.geometry&&!SHARED.has(o.geometry))o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();}});}
  hides=[];coins=[];items=[];doors=[];monsters=[];trail=[];D=null;REF=null;STR=null;hintRing=null;}
 function buildWalls(){if(L.wallMesh){world.remove(L.wallMesh);L.wallMesh.dispose();}
+ L.wallIdx=new Int32Array(L.n*L.n).fill(-1);L.wallPos=[];L.wallHid=new Map();
  let cnt=0;for(let j=0;j<L.n;j++)for(let i=0;i<L.n;i++)if(L.g[j][i])cnt++;
  const m=new THREE.InstancedMesh(wallGeo,L.wallMat,cnt),mx=new THREE.Matrix4(),col=new THREE.Color();let k=0;
- for(let j=0;j<L.n;j++)for(let i=0;i<L.n;i++)if(L.g[j][i]){mx.setPosition(i*S,WH/2,j*S);m.setMatrixAt(k,mx);col.setHex(0xffffff).multiplyScalar(0.85+((i*7+j*13)%10)/60);m.setColorAt(k,col);k++;}
+ for(let j=0;j<L.n;j++)for(let i=0;i<L.n;i++)if(L.g[j][i]){mx.setPosition(i*S,WH/2,j*S);m.setMatrixAt(k,mx);col.setHex(0xffffff).multiplyScalar(0.85+((i*7+j*13)%10)/60);m.setColorAt(k,col);L.wallIdx[i+j*L.n]=k;L.wallPos.push(i*S,j*S);k++;}
  m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;world.add(m);L.wallMesh=m;}
 function calcOpen(){L.open=[];for(let j=0;j<L.n;j++)for(let i=0;i<L.n;i++)if(!L.g[j][i])L.open.push({i:i,j:j});}
 function openNear(i,j){let c=0;for(const[a,b]of D4)if(!isWall(i+a,j+b))c++;return c;}
@@ -130,7 +130,7 @@ function newLevel(){
  const rm=LOCATIONS_ENGINE.generateRoomsMap(cells);
  L={g:rm.g,n:rm.n,rooms:rm.rooms,cells:cells,loc:loc,first:first,safe:safe,t:0,ev:{},evList:[],coinsGot:0,unease:0,blackout:0,redOn:false,rlT:9,mwT:10,unkT:15,dblT:18,strT:-1,coinTotal:0,safeT:0,fl:rnd(20,40),shown:{},visit:null,explored:null,wallMat:null};
  L.visit=new Int16Array(L.n*L.n);L.explored=new Uint8Array(L.n*L.n);
- L.wallMat=CARTOON.makeWallMats(loc.id,loc.wall);
+ L.wallMat=CARTOON.toonMat(0xffffff,0,{map:CARTOON.makeWallTex(loc.id,loc.wall)});
  calcOpen();
  const spR=L.rooms[0]||{cx:1,cy:1};const d0=bfs(spR.cx,spR.cy);L.d0=d0;
  let ex=L.open[0],bd=-1;for(const t of L.open){const v=d0[t.i+t.j*L.n];if(v>bd){bd=v;ex=t;}}L.exit=ex;
@@ -139,7 +139,7 @@ function newLevel(){
  buildWalls();
  L.locProps=LOCATIONS_ENGINE.buildLocationInteriors(world,L,S,WH,d0,L.open,pick);
  scene.background=new THREE.Color(loc.fog);scene.fog=new THREE.Fog(loc.fog,32,78);
- amb.intensity=loc.id==='forest'?0.2:0.5;L.baseLight=1.8;plight.distance=loc.light+save.up.lamp*(loc.id==='forest'?1.6:3);
+ amb.intensity=loc.id==='forest'?0.22:0.72;L.baseLight=1.8;plight.distance=loc.light+save.up.lamp*(loc.id==='forest'?1.6:3);
  // exit
  const eg=new THREE.Group();const ring=new THREE.Mesh(new THREE.RingGeometry(1,1.6,28),new THREE.MeshBasicMaterial({color:0x38e8ff,transparent:true,opacity:.8,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.06;
  const beam=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,6,8),new THREE.MeshBasicMaterial({color:0x38e8ff,transparent:true,opacity:.35}));beam.position.y=3;eg.add(ring,beam);eg.position.set(ex.i*S,0,ex.j*S);world.add(eg);L.exitMesh=eg;
@@ -230,6 +230,8 @@ function unhide(){P.hidden=false;playerMesh.visible=true;}
 function updPlayer(dt){
  let ix=0,iz=0;if(keys.KeyW||keys.ArrowUp)iz-=1;if(keys.KeyS||keys.ArrowDown)iz+=1;if(keys.KeyA||keys.ArrowLeft)ix-=1;if(keys.KeyD||keys.ArrowRight)ix+=1;
  ix+=joy.x;iz+=joy.z;let l=Math.hypot(ix,iz);if(l>1){ix/=l;iz/=l;l=1;}const want=l>0.15;
+ /* camera-relative movement (main.js ke pl.camYaw jaisa): W = camera se aage, A/D = camera ke left/right */
+ if(want){const cy=CAMR.yaw,cfx=-Math.sin(cy),cfz=-Math.cos(cy),crx=-cfz,crz=cfx,wx=crx*ix+cfx*(-iz),wz=crz*ix+cfz*(-iz);ix=wx;iz=wz;}
  P.slow=Math.max(0,P.slow-dt);P.vx=P.vz=0;
  if(P.hidden){P.hideT+=dt;P.moving=false;P.sprinting=false;if(want&&P.hideT>0.6)unhide();return;}
  const sprint=want&&(keys.ShiftLeft||keys.ShiftRight||runHeld);
@@ -438,6 +440,49 @@ function updHud(){$('hCoins').textContent='Coins: '+save.coins;$('hDepth').textC
  const rv=mn<12?clamp(1-mn/12,0,1)*(0.6+0.4*Math.sin(L.t*8)):0;$('redv').style.opacity=(L.ev.redlight&&L.redOn)?0.6:rv*(L.ev.emptychase?1.2:0.8);
  if(mn<12&&(L.t*1000|0)%Math.max(350,mn*80|0)<60)tone(55,.12,'sine',.07);}
 
+/* ---------- CAMERA (haveli.js / main.js jaisa third-person follow camera) ----------
+   1) player ke peeche + upar, uske heading ke hisaab se (main.js hallCam)
+   2) wall clip: deewar beech me aaye to camera player ki taraf khinch kar upar uthta he (hallClip)
+   3) right-shoulder offset + chalne par halka bob/sway
+   4) camera aur player ke beech ki deewar chhup jaati he (0.25s hold, haveli camOcc jaisa)
+   5) kamre me FOV 62, corridor me 56 (smooth) */
+const CAMR={p:new THREE.Vector3(),l:new THREE.Vector3(),yaw:0,hd:Math.PI,B:3.9,U:2.35,F:56,sh:0,spd:0,bobT:0,lx:0,lz:0,t:performance.now()};
+const CAM_RAYS=[0.4,1.4,2.4],CAM_M4=new THREE.Matrix4(),CAM_M0=new THREE.Matrix4().makeScale(0,0,0);
+function camWallAt(x,y,z,pad){if(y>WH+0.1)return false;for(const[ox,oz]of[[-pad,-pad],[pad,-pad],[-pad,pad],[pad,pad]])if(isWall(tileOf(x+ox),tileOf(z+oz)))return true;return false;}
+function camClip(hx,hy,hz,tx,ty,tz){for(let s=1;s<=14;s++){const t=s/14;if(camWallAt(hx+(tx-hx)*t,hy+(ty-hy)*t,hz+(tz-hz)*t,0.35))return(s-1)/14;}return 1;}
+function camInRoom(){const i=tileOf(P.x),j=tileOf(P.z);return(L.rooms||[]).some(r=>i>=r.x&&i<r.x+r.w&&j>=r.y&&j<r.y+r.h);}
+function camOcc(c){const m=L.wallMesh,idx=L.wallIdx,hid=L.wallHid;if(!m||!idx||!hid)return;const now=L.t,hit=new Set(),n=L.n;
+ for(const ry of CAM_RAYS){const dx=P.x-c.x,dy=ry-c.y,dz=P.z-c.z,st=Math.max(2,Math.ceil(Math.hypot(dx,dy,dz)/0.25));
+  for(let s=0;s<st;s++){const t=s/st;if(t>0.97)break;const x=c.x+dx*t,y=c.y+dy*t,z=c.z+dz*t;if(y>WH+0.1)continue;
+   for(const[ox,oz]of[[-0.3,-0.3],[0.3,-0.3],[-0.3,0.3],[0.3,0.3]]){const i=tileOf(x+ox),j=tileOf(z+oz);if(i<0||j<0||i>=n||j>=n)continue;const k=idx[i+j*n];if(k>=0)hit.add(k);}}}
+ let ch=false;
+ hit.forEach(k=>{if(!hid.has(k)){m.setMatrixAt(k,CAM_M0);ch=true;}hid.set(k,now);});
+ hid.forEach((t,k)=>{if(!hit.has(k)&&now-t>0.25){CAM_M4.makeTranslation(L.wallPos[k*2],WH/2,L.wallPos[k*2+1]);m.setMatrixAt(k,CAM_M4);hid.delete(k);ch=true;}});
+ if(ch)m.instanceMatrix.needsUpdate=true;}
+function hollowCam(dt){
+ const first=!L._cam;if(first){CAMR.hd=Math.PI;CAMR.yaw=0;CAMR.lx=P.x;CAMR.lz=P.z;CAMR.sh=0;}
+ if(P.moving&&Math.hypot(P.vx,P.vz)>0.05){const th=Math.atan2(P.vx,P.vz),dh=Math.atan2(Math.sin(th-CAMR.hd),Math.cos(th-CAMR.hd));CAMR.hd+=dh*Math.min(1,dt*5);}
+ const e=Math.min(1,dt*3),inRoom=camInRoom();
+ CAMR.B+=((inRoom?3.6:3.9)-CAMR.B)*e;CAMR.U+=((inRoom?2.6:2.35)-CAMR.U)*e;CAMR.F+=((inRoom?62:56)-CAMR.F)*e;
+ const fx=Math.sin(CAMR.hd),fz=Math.cos(CAMR.hd),hx=P.x,hz=P.z,sy=1.7,tx=hx-fx*CAMR.B,ty=CAMR.U,tz=hz-fz*CAMR.B;
+ const k=Math.max(1.6/CAMR.B,camClip(hx,sy,hz,tx,ty,tz)),up=Math.min(2.5,CAMR.B*(1-k)*0.55);
+ const dp=new THREE.Vector3(hx+(tx-hx)*k,sy+(ty-sy)*k+up,hz+(tz-hz)*k),dl=new THREE.Vector3(hx+fx*5.2,1.75,hz+fz*5.2);
+ if(first||CAMR.p.distanceTo(dp)>14){CAMR.p.copy(dp);CAMR.l.copy(dl);L._cam=1;}
+ else{const kk=Math.min(1,dt*9);CAMR.p.lerp(dp,kk);CAMR.l.lerp(dl,kk);}
+ const camV=CAMR.p.clone(),camLV=CAMR.l.clone();
+ CAMR.sh+=(1-CAMR.sh)*Math.min(1,dt*2.5);
+ const sp=dt>0?Math.min(8,Math.hypot(P.x-CAMR.lx,P.z-CAMR.lz)/dt):0;CAMR.spd+=(sp-CAMR.spd)*Math.min(1,dt*6);CAMR.bobT+=dt*(2+CAMR.spd*1.1);
+ const rx=-fz,rz=fx,sx=0.95*CAMR.sh;let kS=1;const fr=camClip(P.x,1.7,P.z,camV.x+rx*sx,camV.y,camV.z+rz*sx);if(fr<1)kS=Math.max(0.15,fr);
+ const bob=Math.sin(CAMR.bobT)*0.035*Math.min(1,CAMR.spd/3)*CAMR.sh,sway=Math.sin(L.t*0.7)*0.012*CAMR.sh;
+ camV.x+=rx*sx*kS;camV.z+=rz*sx*kS;camV.y+=bob+sway-0.12*CAMR.sh;
+ camLV.x+=rx*sx*kS*0.9+fx*0.4*CAMR.sh;camLV.z+=rz*sx*kS*0.9+fz*0.4*CAMR.sh;camLV.y+=bob*0.6+0.1*CAMR.sh;
+ CAMR.lx=P.x;CAMR.lz=P.z;
+ const shk=L.unease>0?(Math.random()-.5)*L.unease*1.2:0;camV.x+=shk;
+ camOcc(camV);
+ camera.position.copy(camV);camera.lookAt(camLV);
+ if(Math.abs(camera.fov-CAMR.F)>0.05){camera.fov+=(CAMR.F-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix();}
+ CAMR.yaw=Math.atan2(CAMR.p.x-P.x,CAMR.p.z-P.z);
+}
 /* ---------- MAIN ---------- */
 let hudT=0,shakeT=0;
 function update(dt){
@@ -453,11 +498,8 @@ function update(dt){
  hudT+=dt;if(hudT>0.1){hudT=0;updHud();}
 }
 function render(){
- CARTOON.animateAll([playerMesh,SHM].concat(monsters.map(function(m){m.mesh.userData.awake=m.awake;return m.mesh;}),D?[D.mesh]:[],STR?[STR.mesh]:[]),performance.now()/1000);
- if(L){const sh=L.unease>0?(Math.random()-.5)*L.unease*1.2:0;const cx=P.x,cz=P.z;
-  camera.position.x+=(cx-camera.position.x)*0.2;camera.position.z+=(cz+CAM_B-camera.position.z)*0.2;
-  if(!L._cam){camera.position.set(cx,CAM_H,cz+CAM_B);L._cam=1;}camera.position.y=CAM_H;
-  camera.position.x+=sh;camera.lookAt(camera.position.x-sh,0.6,camera.position.z-CAM_B-1);
+ const nowR=performance.now(),dtR=Math.min(0.05,(nowR-CAMR.t)/1000);CAMR.t=nowR;
+ if(L){hollowCam(dtR);
   plight.position.set(P.x,5,P.z);drawArrows();drawMini();}
  renderer.render(scene,camera);}
 let last=performance.now();
