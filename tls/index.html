@@ -1,226 +1,179 @@
 <!DOCTYPE html>
-<html lang="hi">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>THE LAST SHADOW</title>
-<link rel="stylesheet" href="style.css">
-</head>
-<body>
-<div id="game">
-  <canvas id="arrows"></canvas>
-  <canvas id="mini" width="150" height="150"></canvas>
-  <div id="hud"><span id="hCoins"></span><span id="hDepth"></span><span id="hLoc"></span><span id="hScore"></span><button id="bJ">JOURNAL (J)</button></div>
-  <div id="events"></div>
-  <div id="hint"></div>
-  <div id="msg"></div>
-  <div id="big"></div>
-  <div id="prompt"></div>
-  <div id="redv"></div>
-  <div id="fade"></div>
-  <div id="touch">
-    <div id="stick"><div id="knob"></div></div>
-    <button id="bHide">HIDE</button>
-    <button id="bRun">RUN</button>
-  </div>
-  <div id="title" class="ov">
-    <div id="hero">
-      <div class="thumb">
-        <svg viewBox="0 0 1200 675" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-          <defs>
-            <radialGradient id="tgLamp" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffcf73" stop-opacity=".85"/><stop offset=".45" stop-color="#ff9a3c" stop-opacity=".28"/><stop offset="1" stop-color="#ff9a3c" stop-opacity="0"/></radialGradient>
-            <linearGradient id="tgBack" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c2230"/><stop offset="1" stop-color="#2b2a30"/></linearGradient>
-            <linearGradient id="tgSide" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#05060a"/><stop offset="1" stop-color="#1a1d26"/></linearGradient>
-            <linearGradient id="tgSideR" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#05060a"/><stop offset="1" stop-color="#1a1d26"/></linearGradient>
-            <linearGradient id="tgFloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d1b1d"/><stop offset="1" stop-color="#07070a"/></linearGradient>
-            <linearGradient id="tgFog" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a96b0" stop-opacity="0"/><stop offset="1" stop-color="#8a96b0" stop-opacity=".22"/></linearGradient>
-            <radialGradient id="tgVig" cx="50%" cy="55%" r="70%"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".92"/></radialGradient>
-            <filter id="tgGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-            <filter id="tgSoft"><feGaussianBlur stdDeviation="3"/></filter>
-          </defs>
-          <rect width="1200" height="675" fill="#030306"/>
-          <polygon points="0,0 1200,0 760,175 440,175" fill="#08090e"/>
-          <rect x="440" y="175" width="320" height="300" fill="url(#tgBack)"/>
-          <g stroke="#11141b" stroke-width="2" opacity=".8">
-            <line x1="440" y1="225" x2="760" y2="225"/><line x1="440" y1="275" x2="760" y2="275"/><line x1="440" y1="325" x2="760" y2="325"/><line x1="440" y1="375" x2="760" y2="375"/><line x1="440" y1="425" x2="760" y2="425"/>
-          </g>
-          <polygon points="0,0 440,175 440,475 0,675" fill="url(#tgSide)"/>
-          <polygon points="1200,0 760,175 760,475 1200,675" fill="url(#tgSideR)"/>
-          <g stroke="#0b0d13" stroke-width="3" opacity=".9">
-            <line x1="0" y1="140" x2="440" y2="230"/><line x1="0" y1="300" x2="440" y2="300"/><line x1="0" y1="460" x2="440" y2="370"/><line x1="220" y1="88" x2="220" y2="576"/>
-            <line x1="1200" y1="140" x2="760" y2="230"/><line x1="1200" y1="300" x2="760" y2="300"/><line x1="1200" y1="460" x2="760" y2="370"/><line x1="980" y1="88" x2="980" y2="576"/>
-          </g>
-          <polygon points="0,675 440,475 760,475 1200,675" fill="url(#tgFloor)"/>
-          <ellipse cx="600" cy="585" rx="330" ry="95" fill="url(#tgLamp)"/>
-          <polygon points="575,600 625,600 640,475 560,475" fill="#000" opacity=".75"/>
-          <g class="tgShadow">
-            <path d="M600,140 C560,140 540,170 538,205 L505,150 L522,228 C470,260 452,330 470,475 L730,475 C748,330 730,260 678,228 L695,150 L662,205 C660,170 640,140 600,140 Z" fill="#000"/>
-            <path d="M478,300 C430,330 395,380 380,440 L398,446 C418,392 446,356 486,336 Z" fill="#000"/>
-            <path d="M722,300 C770,330 805,380 820,440 L802,446 C782,392 754,356 714,336 Z" fill="#000"/>
-            <g filter="url(#tgGlow)" class="tgEyes"><ellipse cx="575" cy="205" rx="11" ry="15" fill="#ff1f3d"/><ellipse cx="625" cy="205" rx="11" ry="15" fill="#ff1f3d"/></g>
-            <path d="M565,243 L575,236 L585,245 L595,236 L605,245 L615,236 L625,245 L635,238" stroke="#d9d4cc" stroke-width="3" fill="none" opacity=".75"/>
-          </g>
-          <g filter="url(#tgGlow)"><ellipse cx="365" cy="630" rx="12" ry="5" fill="#ffd34d"/><ellipse cx="840" cy="612" rx="11" ry="5" fill="#ffd34d"/><ellipse cx="505" cy="520" rx="7" ry="3" fill="#ffd34d"/><ellipse cx="735" cy="532" rx="8" ry="3.5" fill="#ffd34d"/></g>
-          <g class="tgKid">
-            <ellipse cx="600" cy="640" rx="46" ry="10" fill="#000" opacity=".6"/>
-            <path d="M578,640 L582,590 L618,590 L622,640 L606,640 L600,604 L594,640 Z" fill="#0c0d10"/>
-            <path d="M572,596 C570,560 578,540 600,538 C622,540 630,560 628,596 Z" fill="#14161b"/>
-            <circle cx="600" cy="522" r="20" fill="#121317"/>
-            <rect x="582" y="552" width="36" height="32" rx="5" fill="#2a1d14"/>
-            <line x1="628" y1="572" x2="648" y2="590" stroke="#14161b" stroke-width="7" stroke-linecap="round"/>
-            <g filter="url(#tgGlow)"><rect x="642" y="588" width="16" height="20" rx="3" fill="#ffcf73"/></g>
-          </g>
-          <rect y="420" width="1200" height="255" fill="url(#tgFog)"/>
-          <rect width="1200" height="675" fill="url(#tgVig)"/>
-          <circle cx="600" cy="680" r="1" fill="none" filter="url(#tgSoft)"/>
-        </svg>
-        <div class="thumbTxt">
-          <h1 class="tTitle">THE LAST <span>SHADOW</span></h1>
-          <div class="tTag">Tumhari shadow tumhe follow nahi kar rahi... wo tumhe <b>yaad</b> kar rahi hai.</div>
-        </div>
-      </div>
-      <div class="sub">Endless Mystery · Survival · Horror · Stealth · 3D</div>
-      <button id="bPlay" class="bigBtn">&#9654; PLAY</button>
-      <div class="hook">"Aakhir meri shadow mujhse kya chhupa rahi hai?"</div>
-    </div>
-
-    <div id="guide" class="hidden">
-      <div class="gbox">
-        <h2 class="gTitle">KAISE KHELNA HAI</h2>
-        <p class="gLead">Ye guide ek baar dhyan se padh lo. Isme sab hai: kya karna hai, kahan jaana hai, aur zinda kaise rehna hai.</p>
-
-        <div class="gSec gGoal">
-          <h3>&#127919; Tumhara Lakshya</h3>
-          <ul>
-            <li>Har level ek alag jagah hai (Station, Carnival, Hospital, Forest...). Tumhe us jagah ka <b>EXIT</b> dhoondhna hai: zameen par chamakta hua <b class="cy">cyan</b> marker.</li>
-            <li>Screen ke kinare par <b class="cy">EXIT &#9654;</b> arrow dikhta hai. Wo batata hai ki exit kis taraf hai. Usko follow karo.</li>
-            <li>Neeche-left wala <b>mini-map</b> kamre, raaste aur exit ka chhota naksha dikhata hai.</li>
-            <li>Exit par pahunchte hi <b>Shop</b> khulti hai. Wahan upgrade lo, phir agle aur gehre level (<b>Depth</b>) me jao. Jitna gehra jaoge, utna zyada score.</li>
-          </ul>
-        </div>
-
-        <div class="gSec">
-          <h3>&#127918; Controls: Computer</h3>
-          <table class="keys">
-            <tr><td><kbd>W</kbd> / <kbd>&#8593;</kbd></td><td>Aage chalo (camera jis taraf dekh raha he)</td></tr>
-            <tr><td><kbd>S</kbd> / <kbd>&#8595;</kbd></td><td>Peeche chalo</td></tr>
-            <tr><td><kbd>A</kbd> <kbd>D</kbd> / <kbd>&#8592;</kbd> <kbd>&#8594;</kbd></td><td>Left / Right mudo. Camera tumhare peeche ghoomta rehta hai.</td></tr>
-            <tr><td><kbd>SHIFT</kbd> (daba ke rakho)</td><td>Daudo. Tez ho jaoge, lekin awaaz hoti hai aur monsters sun lete hain.</td></tr>
-            <tr><td><kbd>E</kbd></td><td>Hiding spot ke paas chhupo / bahar niklo</td></tr>
-            <tr><td><kbd>J</kbd></td><td>Journal kholo: clues, monsters ki jaankari, tumhare records</td></tr>
-            <tr><td><kbd>1</kbd>-<kbd>4</kbd> &middot; <kbd>ENTER</kbd></td><td>Shop me: upgrade kharido &middot; agle level par jao</td></tr>
-          </table>
-        </div>
-
-        <div class="gSec">
-          <h3>&#128241; Controls: Mobile</h3>
-          <ul>
-            <li><b>Joystick</b> (neeche right): ungli se kheecho, us taraf chaloge.</li>
-            <li><b>RUN</b> button: daba ke rakho to daudoge.</li>
-            <li><b>HIDE</b> button: hiding spot ke paas chhupne / bahar aane ke liye.</li>
-            <li>Upar <b>JOURNAL</b> button: clues aur monsters dekhne ke liye.</li>
-          </ul>
-        </div>
-
-        <div class="gSec gDanger">
-          <h3>&#128100; Tumhari Shadow: sabse bada khatra</h3>
-          <ul>
-            <li>Tumhari apni parchai tumhara peecha karti hai. Usne tumhe <b>chhoo liya to game over</b>.</li>
-            <li>Ek jagah zyada der mat ruko. Lagaataar chalte raho aur kamron ke beech raasta badalte raho.</li>
-            <li>Ajeeb baat: kabhi-kabhi jab tum chhupe ho, shadow monster ko apni taraf kheench leti hai aur tumhe bacha leti hai. Kyun? Ye raaz tumhe dhoondhna hai.</li>
-          </ul>
-        </div>
-
-        <div class="gSec">
-          <h3>&#129689; Coins</h3>
-          <ul>
-            <li>Raaste me chamakte <b class="gold">peele coins</b> utha lo (bas unke upar se guzro). Inse Shop me upgrade milte hain.</li>
-            <li><b>Fake coins</b> bahut tez blink karte hain. Unhe uthaya to tum slow ho jaoge aur <b>saare monsters ko tumhari jagah pata chal jaayegi</b>. Dhyan se dekho, phir uthao.</li>
-          </ul>
-        </div>
-
-        <div class="gSec">
-          <h3>&#129707; Chhupna (Hiding)</h3>
-          <ul>
-            <li>Kamron me hiding spots hote hain. Unke paas jao aur <kbd>E</kbd> / <b>HIDE</b> dabao.</li>
-            <li>Chhupe hue tumhe zyadatar monsters nahi dekh paate, lekin <b>Crawler</b> chhupne ki jagah me bhi ghus jaata hai.</li>
-            <li>Hilne ya <kbd>E</kbd> dabane par tum bahar aa jaoge. Chhupe rehne par coins nahi utha sakte.</li>
-          </ul>
-        </div>
-
-        <div class="gSec">
-          <h3>&#128121; Monsters: inke niyam yaad rakho</h3>
-          <ul class="mon">
-            <li><b>The Follower</b>: tumhare footprints ke peeche aata hai. Ek hi raasta baar-baar mat lo.</li>
-            <li><b>The Watcher</b>: jab tak tum uski taraf dekh rahe ho, wo ruka rehta hai. Nazar hatate hi paas aata hai.</li>
-            <li><b>The Crawler</b>: chhoti jagahon aur hiding spots me bhi ghus jaata hai.</li>
-            <li><b>The Copy</b>: tumhara duplicate. Tumhari purani movement copy karke raasta rokta hai.</li>
-            <li><b>The Collector</b>: coins ki taraf khinchta hai. Jitne zyada coins, utna khatra.</li>
-            <li><b>The Sleeper</b>: soya rehta hai. Daudne ya coin lene ki awaaz se jaag jaata hai.</li>
-          </ul>
-        </div>
-
-        <div class="gSec">
-          <h3>&#9889; Achanak hone wale Events</h3>
-          <ul>
-            <li><b>Red Light</b>: shadow bahut tez ho jaati hai. Turant bhaago ya chhup jao.</li>
-            <li><b>Moving Walls</b>: raaste ka layout badal jaata hai. Arrow aur mini-map dobara dekho.</li>
-            <li><b>Wrong Door</b>: darwaza tumhe kisi aur jagah pahuncha deta hai.</li>
-            <li><b>Missing Map</b>: mini-map galat raasta dikha sakta hai. Arrow par zyada bharosa karo.</li>
-            <li><b>Silent Room</b>: kadmon ki awaaz band ho jaati hai. Khud dhyan se suno aur dekho.</li>
-          </ul>
-        </div>
-
-        <div class="gSec">
-          <h3>&#128220; Kahani ke Clues</h3>
-          <ul>
-            <li>Zameen par bane <b>symbols</b>, hospital/lab ke <b>records</b> aur <b>memory fragments</b> ke paas jao. Ye apne aap mil jaate hain.</li>
-            <li>Sab clues <kbd>J</kbd> (Journal) me save hote hain. Inhe jodkar pata karo ki tum kaun ho aur shadow kya chhupa rahi hai.</li>
-          </ul>
-        </div>
-
-        <div class="gSec">
-          <h3>&#128722; Shop Upgrades</h3>
-          <ul>
-            <li><b>Swift Boots</b>: speed badhti hai.</li>
-            <li><b>Lantern</b>: roshni ka daayra bada hota hai.</li>
-            <li><b>Quiet Steps</b>: monsters tumhe kam door se sunte hain.</li>
-            <li><b>Shadow Bond</b>: shadow thoda zyada peeche rehti hai.</li>
-          </ul>
-        </div>
-
-        <div class="gSec gTips">
-          <h3>&#128161; Pro Tips</h3>
-          <ul>
-            <li>Daudna sirf zaroorat par. Awaaz se Sleeper jaagta hai aur monsters sunte hain.</li>
-            <li>Pehle exit ki direction dekho, phir raaste ke coins lo. Lalach me door mat jao.</li>
-            <li>Mar gaye to run Depth 1 se dobara shuru hota hai, lekin tumhare kamaye hue coins aur upgrades bache rehte hain.</li>
-          </ul>
-        </div>
-
-        <div class="gBtns">
-          <button id="bBack" class="btn ghost">&#8592; Wapas</button>
-          <button id="bStart">START GAME &#9654;</button>
-        </div>
-      </div>
-    </div>
-    <div id="introText" class="hidden"></div>
-  </div>
-  <div id="shop" class="ov hidden"></div>
-  <div id="journal" class="ov hidden"></div>
-</div>
-<script src="js/three.min.js"></script>
-<script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
-<script src="js/story.js"></script>
-<script src="js/cartoon.js"></script>
-<script src="js/locations.js"></script>
-<script src="js/game.js"></script>
+<html lang="hi"><head><meta charset="utf-8">
+<title>Mumbai Nightfall</title>
+<meta name="claude:search" content="Mumbai Nightfall is a large 3D night-city survival shooter. You run through a huge Mumbai-style city with slums, mid-rise blocks, towers, flyovers, taxis and bikes, auto-shoot monsters, level up, collect coins and kill a giant boss to open the exit gate. Keyboard or touch joystick.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#07080b;--fg:#eceef4;--acc:#ffb020}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none}
+canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
+#hud{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);padding:8px 12px;pointer-events:none;font-size:13px;text-shadow:0 1px 3px #000}
+#row{display:flex;justify-content:space-between;gap:8px}
+.bar{height:9px;background:#0008;border-radius:5px;overflow:hidden;margin:3px 0}.bar i{display:block;height:100%;width:100%}
+#hp i{background:#e0405a}#xp i{background:var(--acc)}#bb i{background:#c02020}
+#hint{position:fixed;top:30%;left:0;right:0;text-align:center;font-size:30px;font-weight:800;letter-spacing:2px;color:var(--acc);text-shadow:0 2px 8px #000;pointer-events:none}
+#arr{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));text-align:center;font-size:12px;pointer-events:none}
+#arr b{display:block;font-size:34px;color:var(--acc);transition:transform .1s}
+.ov{position:fixed;inset:0;background:rgba(7,8,11,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px}
+.ov.h{display:none}h1{margin:0;font-size:30px;color:var(--acc)}
+button,.card{background:var(--acc);color:#111;border:0;border-radius:10px;padding:11px 18px;font-size:15px;font-weight:700;cursor:pointer}
+.cards{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.card{background:#1b2030;color:var(--fg);border:1px solid var(--acc);width:150px;font-weight:400}.card b{display:block;margin-bottom:5px;color:var(--acc)}
+#js{position:fixed;width:100px;height:100px;margin:-50px 0 0 -50px;border:2px solid #fff4;border-radius:50%;display:none;pointer-events:none}
+#js i{position:absolute;left:30px;top:30px;width:40px;height:40px;border-radius:50%;background:#fff6}
+</style></head><body>
+<div id="hud"><div id="row"><span id="t">0:00</span><span id="l">Lv 1</span><span id="wp">Pistol</span><span id="c">0</span></div>
+<div class="bar" id="hp"><i></i></div><div class="bar" id="xp"><i style="width:0"></i></div>
+<div class="bar" id="bb" style="display:none"><i></i></div><div id="bk"></div></div>
+<div id="hint"></div><div id="arr"><b>▲</b><span id="dist"></span></div><div id="js"><i></i></div>
+<div class="ov" id="start"><h1>MUMBAI NIGHTFALL</h1>
+<p>Ek bahut badi city, raat ka waqt, monsters har taraf.<br>Chalo: WASD / ungli se drag. Weapon apne aap fire karta hai.<br>Taxi se bacho, bike (🏍) pakdo, level up karo.<br>City ke doosre kone ka EXIT gate dhoondho. Wahan ek Mega Monster rokta hai.</p>
+<button id="go">Khelo</button></div>
+<div class="ov h" id="lvl"><h2>Level Up! Ek power chuno</h2><div class="cards" id="cards"></div></div>
+<div class="ov h" id="over"><h1 id="ot">Tum gir gaye</h1><p id="res"></p><div class="cards" id="shop"></div><button id="again">Dobara</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-(function(){
-  var hero=document.getElementById('hero'),guide=document.getElementById('guide'),box=document.getElementById('title');
-  document.getElementById('bPlay').addEventListener('click',function(){hero.classList.add('hidden');guide.classList.remove('hidden');box.scrollTop=0;});
-  document.getElementById('bBack').addEventListener('click',function(){guide.classList.add('hidden');hero.classList.remove('hidden');box.scrollTop=0;});
-})();
-</script>
-</body>
-</html>
+const $=id=>document.getElementById(id),R=Math.random,rr=(a,b)=>a+R()*(b-a),pick=a=>a[Math.floor(R()*a.length)];
+const N=16,P=58,RW=14,W=N*P,SRGB=THREE.sRGBEncoding;
+const ren=new THREE.WebGLRenderer({antialias:true});ren.setPixelRatio(Math.min(devicePixelRatio,1.75));ren.setSize(innerWidth,innerHeight);
+ren.outputEncoding=SRGB;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.15;document.body.prepend(ren.domElement);
+const scene=new THREE.Scene(),SK=0x151c33;scene.background=new THREE.Color(SK);scene.fog=new THREE.FogExp2(SK,.011);
+const cam=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.5,700);
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight)});
+scene.add(new THREE.HemisphereLight(0x7d8fc4,0x24242c,1.05));
+const moon=new THREE.DirectionalLight(0xa9bcff,.6);moon.position.set(-40,80,30);scene.add(moon);
+const plL=new THREE.PointLight(0xffd9a0,1.1,30);scene.add(plL);
+const std=(c,r=.9,m=0,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:r,metalness:m},o));
+function cv(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=SRGB;t.anisotropy=4;return t}
+// ---- buildings
+const facs=[.25,.4,.55].map(pr=>{const lit=[];for(let i=0;i<64;i++)lit.push(R()<pr);
+ const base=cv(256,256,g=>{g.fillStyle='#bdb6a8';g.fillRect(0,0,256,256);for(let a=0;a<8;a++)for(let b=0;b<8;b++){g.fillStyle='#232c3a';g.fillRect(a*32+6,b*32+6,20,21);g.fillStyle='#8c8678';g.fillRect(a*32,b*32+29,32,3)}});
+ const em=cv(256,256,g=>{g.fillStyle='#000';g.fillRect(0,0,256,256);for(let a=0;a<8;a++)for(let b=0;b<8;b++)if(lit[a*8+b]){g.fillStyle=R()<.3?'#cfe6ff':'#ffcf7a';g.fillRect(a*32+6,b*32+6,20,21)}});
+ return[base,em]});
+const tints=[0xffffff,0xf0dfc0,0xc4cbd6,0xd8a090,0xa8d0c4,0x6fa0e0,0xe8d890],mats={},bk={},cell={};
+function addB(x,z,w,d,h,vi,ti){const key=vi+'_'+ti,b=bk[key]||(bk[key]={vi,ti,p:[],u:[],n:[],x:[]});
+ const g=new THREE.BoxGeometry(w,h,d),p=g.attributes.position,u=g.attributes.uv,n=g.attributes.normal,o=b.p.length/3;
+ for(let i=0;i<p.count;i++){const f=i>>2;let U=u.getX(i),V=u.getY(i);if(f===2||f===3)U=V=.02;else{U*=(f<2?d:w)/16;V*=h/20}
+  b.p.push(p.getX(i)+x,p.getY(i)+h/2,p.getZ(i)+z);b.n.push(n.getX(i),n.getY(i),n.getZ(i));b.u.push(U,V)}
+ for(const k of g.index.array)b.x.push(k+o);g.dispose()}
+const rect=(i,j,x,z,w,d)=>cell[i+','+j].push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2});
+const greens=[];
+for(let i=0;i<N;i++)for(let j=0;j<N;j++){
+ const nz=Math.sin(i*1.7+.5)+Math.cos(j*1.3)+Math.sin((i+j)*.9),ty=(i+j)%7===3&&R()<.6?'park':nz>1.2?'tower':nz<-.9?'slum':'mid';
+ const B=P-RW,x0=i*P+RW/2,z0=j*P+RW/2,L=B/2-.8;cell[i+','+j]=[];
+ if(ty==='park'){greens.push([x0+B/2,z0+B/2,B]);continue}
+ addB(x0+B/2,z0+B/2,B,B,.35,0,0);
+ for(let a=0;a<2;a++)for(let b=0;b<2;b++){const cx=x0+L/2+a*(L+1.6),cz=z0+L/2+b*(L+1.6);
+  if(ty==='slum'){for(let c=0;c<2;c++)for(let e=0;e<2;e++){const s=L/2-.3,x=cx-L/4+c*L/2,z=cz-L/4+e*L/2;addB(x,z,s,s,rr(3.5,8),0|R()*3,pick([3,4,5,6]));rect(i,j,x,z,s,s)}}
+  else{const h=ty==='tower'?rr(26,42):rr(13,26);addB(cx,cz,L,L,h,0|R()*3,pick(ty==='tower'?[0,2]:[0,1,6,3]));rect(i,j,cx,cz,L,L)}}}
+for(const k in bk){const b=bk[k],g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(b.n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(b.u,2));g.setIndex(new THREE.BufferAttribute(new Uint32Array(b.x),1));
+ scene.add(new THREE.Mesh(g,std(tints[b.ti],.85,.05,{map:facs[b.vi][0],emissive:0xffffff,emissiveMap:facs[b.vi][1],emissiveIntensity:.95})))}
+const gm=std(0x2f4f2a,1);greens.forEach(([x,z,s])=>{const m=new THREE.Mesh(new THREE.BoxGeometry(s,.3,s),gm);m.position.set(x,.15,z);scene.add(m)});
+// ---- roads, sea, lamps, flyovers
+const rt=cv(64,16,g=>{g.fillStyle='#2a2b2f';g.fillRect(0,0,64,16);g.fillStyle='#d9c25a';g.fillRect(8,7,28,2);g.fillStyle='#9a9a9a';g.fillRect(0,0,64,1);g.fillRect(0,15,64,1)});rt.repeat.set(W/16,1);
+const rm=std(0xffffff,.92,0,{map:rt}),rg=new THREE.PlaneGeometry(W+RW,RW);
+const gnd=new THREE.Mesh(new THREE.PlaneGeometry(W+600,W+600),std(0x1e1f22,1));gnd.rotation.x=-Math.PI/2;gnd.position.set(W/2,-.02,W/2);scene.add(gnd);
+for(let k=0;k<=N;k++){const a=new THREE.Mesh(rg,rm);a.rotation.x=-Math.PI/2;a.position.set(W/2,.02,k*P);scene.add(a);
+ const b=new THREE.Mesh(rg,rm);b.rotation.x=-Math.PI/2;b.rotation.z=Math.PI/2;b.position.set(k*P,.03,W/2);scene.add(b)}
+const sea=new THREE.Mesh(new THREE.PlaneGeometry(500,W+600),std(0x0d2c4a,.15,.5));sea.rotation.x=-Math.PI/2;sea.position.set(-30-250,-.4,W/2);scene.add(sea);
+const nl=Math.floor(W/29)+1,LN=(N+1)*nl*2,lampM=new THREE.InstancedMesh(new THREE.SphereGeometry(.4,8,6),new THREE.MeshBasicMaterial({color:0xffd58a}),LN),poleM=new THREE.InstancedMesh(new THREE.CylinderGeometry(.08,.1,6,5),std(0x333338),LN),dm=new THREE.Object3D();let li=0;
+for(let k=0;k<=N;k++)for(let s=0;s<nl;s++)for(let ax=0;ax<2;ax++){const t=s*29,off=(s%2?1:-1)*(RW/2-.6),x=ax?k*P+off:t,z=ax?t:k*P+off;
+ dm.position.set(x,6.1,z);dm.updateMatrix();lampM.setMatrixAt(li,dm.matrix);dm.position.y=3;dm.updateMatrix();poleM.setMatrixAt(li++,dm.matrix)}
+scene.add(lampM,poleM);
+const conc=std(0x8a8780,.95),flys=[[0,6],[1,3],[1,12]];
+flys.forEach(([ax,k])=>{const d=new THREE.Mesh(new THREE.BoxGeometry(ax?9:W,1.4,ax?W:9),conc);d.position.set(ax?k*P:W/2,8.5,ax?W/2:k*P);scene.add(d);
+ for(const sd of[-4.6,4.6]){const r=new THREE.Mesh(new THREE.BoxGeometry(ax?.4:W,1,ax?W:.4),std(0x55544f));r.position.set(ax?k*P+sd:W/2,9.7,ax?W/2:k*P+sd);scene.add(r)}
+ for(let t=10;t<W;t+=24){const p=new THREE.Mesh(new THREE.BoxGeometry(2,8,2),conc);p.position.set(ax?k*P:t,4,ax?t:k*P);scene.add(p)}});
+// ---- exit gate
+const EX=W+0,EZ=W+0,gate=new THREE.Group(),beamM=new THREE.MeshBasicMaterial({color:0xff3030,transparent:true,opacity:.35});
+const beam=new THREE.Mesh(new THREE.CylinderGeometry(5,5,120,16,1,true),beamM);beam.position.y=60;gate.add(beam);
+for(const sx of[-6,6]){const q=new THREE.Mesh(new THREE.BoxGeometry(2,16,2),std(0x999,.6,.4));q.position.set(sx,8,0);gate.add(q)}
+const top=new THREE.Mesh(new THREE.BoxGeometry(14,2,2),std(0x999,.6,.4));top.position.y=16;gate.add(top);gate.position.set(EX,0,EZ);scene.add(gate);
+// ---- traffic
+const cm={},cmat=c=>cm[c]||(cm[c]=std(c,.4,.5)),bg=new THREE.BoxGeometry(4.2,.9,1.9),cg=new THREE.BoxGeometry(2.2,.8,1.7),hg=new THREE.BoxGeometry(.1,.25,.4),glass=std(0x10151c,.1,.8),hl=new THREE.MeshBasicMaterial({color:0xfff2c0}),tl=new THREE.MeshBasicMaterial({color:0xff2020}),cars=[];
+for(let i=0;i<80;i++){const g=new THREE.Group(),tx=R()<.4,b=new THREE.Mesh(bg,cmat(tx?0x151515:pick([0xd8d8d8,0x9a1c1c,0x1c3c8a,0x777777,0xeeeeee,0x244a2a]))),c=new THREE.Mesh(cg,tx?cmat(0xe8b800):glass);b.position.y=.7;c.position.set(-.2,1.5,0);
+ g.add(b,c);for(const z of[-.6,.6]){const h=new THREE.Mesh(hg,hl);h.position.set(2.1,.8,z);const t=new THREE.Mesh(hg,tl);t.position.set(-2.1,.8,z);g.add(h,t)}
+ const ax=0|R()*2,k=0|R()*(N+1),dir=R()<.5?1:-1;cars.push({g,ax,k,dir,t:rr(-20,W+20),sp:rr(10,17)});scene.add(g)}
+// ---- player, monsters, bikes
+const player=new THREE.Group(),jk=new THREE.Mesh(new THREE.CylinderGeometry(.35,.4,1.2,10),std(0x2c5a7a,.7)),hd=new THREE.Mesh(new THREE.SphereGeometry(.26,12,10),std(0xc79a7a,.8));
+jk.position.y=.9;hd.position.y=1.7;player.add(jk,hd);scene.add(player);
+const geo={b:new THREE.CylinderGeometry(.45,.6,1.6,8),h:new THREE.SphereGeometry(.38,10,8),e:new THREE.SphereGeometry(.07,6,4),a:new THREE.CylinderGeometry(.12,.1,1.6,6)},eyem=new THREE.MeshBasicMaterial({color:0xff2a1a});
+const TY=[{s:1,sp:2.8,hp:30,c:0x1c1c20},{s:.85,sp:5.2,hp:18,c:0x2a1a14},{s:1.5,sp:1.9,hp:120,c:0x151a2a}];
+function mkMon(c,s){const m=std(c,.8,0,{emissive:0x300000}),g=new THREE.Group(),f=(ge,x,y,z)=>{const o=new THREE.Mesh(ge,ge===geo.e?eyem:m);o.position.set(x,y,z);g.add(o);return o};
+ f(geo.b,0,1.3,0);f(geo.h,0,2.35,0);f(geo.e,-.14,2.4,.32);f(geo.e,.14,2.4,.32);const a=f(geo.a,-.7,1.4,.1),b=f(geo.a,.7,1.4,.1);a.rotation.z=.2;b.rotation.z=-.2;g.scale.setScalar(s);g.userData.arms=[a,b];scene.add(g);return g}
+const bikeG=()=>{const g=new THREE.Group(),m=std(0xb01818,.4,.5);const b=new THREE.Mesh(new THREE.BoxGeometry(1.8,.5,.5),m);b.position.y=.7;g.add(b);
+ for(const x of[-.8,.8]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,.2,12),std(0x111,1));w.rotation.x=Math.PI/2;w.position.set(x,.4,0);g.add(w)}return g};
+const bikes=[];for(let i=0;i<45;i++){const g=bikeG(),ax=0|R()*2,k=0|R()*(N+1),t=rr(40,W-40);g.position.set(ax?k*P+rr(-5,5):t,0,ax?t:k*P+rr(-5,5));g.rotation.y=R()*6;scene.add(g);bikes.push(g)}
+const bulG=new THREE.SphereGeometry(.12,6,4),bulM=new THREE.MeshBasicMaterial({color:0xffe070}),coinG=new THREE.CylinderGeometry(.35,.35,.1,10),coinM=std(0xffc020,.3,.8,{emissive:0x6a4400});
+// ---- state
+let S,mons,buls,coins,boss,ride,running=false,paused=false,last=0,hintT=0,shake=0,sp_t=0;
+let meta={c:0,hp:0,dmg:0,spd:0};try{Object.assign(meta,JSON.parse(localStorage.getItem('mn')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('mn',JSON.stringify(meta))}catch(e){}};
+const WP=[[1,'Pistol',12,.45,1],[3,'SMG',9,.13,1],[6,'Shotgun',13,.7,5],[9,'Machine Gun',15,.07,1],[12,'Laser Rifle',34,.09,1]];
+function reset(){[...mons||[],...buls||[],...coins||[]].forEach(o=>scene.remove(o.o));if(boss)scene.remove(boss.o);if(ride)scene.remove(ride);
+ mons=[];buls=[];coins=[];boss=null;ride=null;
+ S={hp:100+meta.hp*20,max:100+meta.hp*20,sp:7*(1+meta.spd*.06),dm:1+meta.dmg*.15,rm:1,ex:0,mg:3.5,xp:0,need:7,lv:1,t:0,k:0,c:0,fr:0,open:false,face:0,hit:0,fuel:0};
+ player.position.set(2,0,2);hintT=0;hint('CHALO',3)}
+function hint(t,s){$('hint').textContent=t;hintT=s}
+const ups=[['Damage +25%','Har goli zyada taqatwar',()=>S.dm*=1.25],['Fire Rate +20%','Tez fire',()=>S.rm*=.83],['Multi-shot','Ek goli zyada',()=>S.ex++],['Speed +10%','Tez daudo',()=>S.sp*=1.1],['Zindagi','+30 max HP, full heal',()=>{S.max+=30;S.hp=S.max}],['Coin Magnet','Coins door se khinchenge',()=>S.mg+=3]];
+function levelUp(){paused=true;S.lv++;S.xp=0;S.need=Math.round(S.need*1.28+2);const c=$('cards');c.innerHTML='';
+ [...ups].sort(()=>R()-.5).slice(0,3).forEach(u=>{const e=document.createElement('div');e.className='card';e.innerHTML='<b>'+u[0]+'</b>'+u[1];e.onclick=()=>{u[2]();$('lvl').classList.add('h');paused=false};c.appendChild(e)});$('lvl').classList.remove('h')}
+const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+function shop(){meta.c+=S.c;save();const c=$('shop');c.innerHTML='';
+ [['hp','Max HP +20'],['dmg','Damage +15%'],['spd','Speed +6%']].forEach(([k,n])=>{const cost=100*(meta[k]+1),e=document.createElement('div');e.className='card';e.innerHTML='<b>'+n+'</b>Lv '+meta[k]+' | '+cost+' coins';
+  e.onclick=()=>{if(meta.c>=cost){meta.c-=cost;meta[k]++;save();$('res').textContent+=' ';shopRefresh()}};c.appendChild(e)})}
+function shopRefresh(){$('res').textContent='Time '+fmt(S.t)+' | Kills '+S.k+' | Level '+S.lv+' | Bank coins: '+meta.c;const c=$('shop');meta.c-=0;
+ [...c.children].forEach((e,i)=>{const k=['hp','dmg','spd'][i];e.lastChild.textContent='Lv '+meta[k]+' | '+100*(meta[k]+1)+' coins'})}
+function end(win){running=false;$('ot').textContent=win?'CITY SE NIKAL GAYE!':'Tum gir gaye';shop();$('over').classList.remove('h');shopRefresh()}
+function inB(x,z){const rs=cell[Math.floor(x/P)+','+Math.floor(z/P)];if(rs)for(const q of rs)if(x>q.x0-1&&x<q.x1+1&&z>q.z0-1&&z<q.z1+1)return true;return false}
+function push(p,r){const rs=cell[Math.floor(p.x/P)+','+Math.floor(p.z/P)];if(!rs)return;for(const q of rs){const cx=Math.max(q.x0,Math.min(p.x,q.x1)),cz=Math.max(q.z0,Math.min(p.z,q.z1)),dx=p.x-cx,dz=p.z-cz,d2=dx*dx+dz*dz;if(d2<r*r){if(d2<1e-6)p.x=q.x0-r;else{const d=Math.sqrt(d2),k=(r-d)/d;p.x+=dx*k;p.z+=dz*k}}}}
+function spawn(){const pp=player.position;for(let n=0;n<8;n++){const a=R()*6.28,d=rr(30,44),x=pp.x+Math.cos(a)*d,z=pp.z+Math.sin(a)*d;if(x<0||z<0||x>W||z>W||inB(x,z))continue;
+ const pr=Math.min(1,(pp.x+pp.z)/(2*W)),r=R(),t=pr>.35&&r>.8?2:pr>.1&&r>.5?1:0,T=TY[t],o=mkMon(T.c,T.s);o.position.set(x,0,z);mons.push({o,hp:T.hp*(1+pr*2.5),sp:T.sp*(1+pr*.25),s:T.s,big:t===2});return}}
+function kill(m,i){scene.remove(m.o);mons.splice(i,1);S.k++;S.xp++;S.hp=Math.min(S.max,S.hp+1);if(coins.length<150)for(let c=0;c<(m.big?4:1);c++){const o=new THREE.Mesh(coinG,coinM);o.rotation.x=Math.PI/2;o.position.set(m.o.position.x+rr(-1,1),.6,m.o.position.z+rr(-1,1));scene.add(o);coins.push({o})}
+ if(S.xp>=S.need)levelUp()}
+function dmgM(m,d,i){m.hp-=d;if(m.hp<=0)kill(m,i)}
+function tick(now){requestAnimationFrame(tick);const dt=Math.min((now-last)/1000,.05);last=now;const pp=player.position;
+ if(running&&!paused){S.t+=dt;if(hintT>0&&(hintT-=dt)<=0)$('hint').textContent='';
+  let x=(keys.d||keys.ArrowRight?1:0)-(keys.a||keys.ArrowLeft?1:0)+stick.x,z=(keys.s||keys.ArrowDown?1:0)-(keys.w||keys.ArrowUp?1:0)+stick.y;const l=Math.hypot(x,z);if(l>1){x/=l;z/=l}
+  const spd=S.sp*(ride?2.1:1);pp.x=Math.max(-4,Math.min(W+4,pp.x+x*spd*dt));pp.z=Math.max(-4,Math.min(W+4,pp.z+z*spd*dt));push(pp,.6);
+  if(l>.1){S.face=Math.atan2(x,z);player.rotation.y=S.face}
+  if(ride){ride.position.set(pp.x,0,pp.z);ride.rotation.y=S.face-Math.PI/2;S.fuel-=dt;if(S.fuel<=0){scene.remove(ride);ride=null}}
+  else for(let i=bikes.length-1;i>=0;i--)if(bikes[i].position.distanceTo(pp)<2.2){ride=bikes[i];bikes.splice(i,1);S.fuel=16;hint('BIKE! Monsters ko kuchal do',2.5);break}
+  sp_t-=dt;const pr=Math.min(1,(pp.x+pp.z)/(2*W)),cap=22+pr*55;if(sp_t<=0&&mons.length<cap){const n=1+(S.t>60)+(pr>.5);for(let i=0;i<n;i++)spawn();sp_t=Math.max(.22,1.1-pr*.6-S.t*.002)}
+  const ex=Math.hypot(EX-pp.x,EZ-pp.z);if(!boss&&!S.open&&ex<140){const g=mkMon(0x2a0a0a,1);g.scale.setScalar(5);g.position.set(EX-22,0,EZ-22);boss={o:g,hp:3000+meta.dmg*0,max:3000,cd:4,sp:3.3,s:5};$('bb').style.display='block';hint('MEGA MONSTER!',3)}
+  for(let i=mons.length-1;i>=0;i--){const m=mons[i],p=m.o.position,dx=pp.x-p.x,dz=pp.z-p.z,d=Math.hypot(dx,dz)||1;
+   if(d>85){p.set(pp.x+(R()<.5?-1:1)*40,0,pp.z+(R()<.5?-1:1)*40);continue}
+   p.x+=dx/d*m.sp*dt;p.z+=dz/d*m.sp*dt;push(p,.5*m.s);m.o.rotation.y=Math.atan2(dx,dz);m.o.userData.arms[0].rotation.x=m.o.userData.arms[1].rotation.x=Math.sin(now/120+i)*.6;
+   if(d<.8+m.s*.5){if(ride)kill(m,i);else S.hp-=(m.big?22:12)*dt}}
+  if(boss){const b=boss,p=b.o.position,dx=pp.x-p.x,dz=pp.z-p.z,d=Math.hypot(dx,dz)||1;p.x+=dx/d*b.sp*dt;p.z+=dz/d*b.sp*dt;b.o.rotation.y=Math.atan2(dx,dz);b.o.userData.arms[0].rotation.x=b.o.userData.arms[1].rotation.x=Math.sin(now/200)*.5;
+   b.cd-=dt;if(b.cd<=0){b.cd=b.hp<b.max*.5?2.5:4;shake=.6;if(d<14)S.hp-=35;for(let n=0;n<3;n++){const T=TY[n%2],o=mkMon(T.c,T.s);o.position.set(p.x+rr(-8,8),0,p.z+rr(-8,8));mons.push({o,hp:T.hp*3,sp:T.sp,s:T.s})}}
+   if(d<3+b.s*.8)S.hp-=40*dt;$('bb').firstChild.style.width=Math.max(0,b.hp/b.max*100)+'%'}
+  // shooting
+  S.fr-=dt;let w=WP[0];for(const q of WP)if(S.lv>=q[0])w=q;if(S.fr<=0){let best=null,bd=900;for(const m of mons){const d=(m.o.position.x-pp.x)**2+(m.o.position.z-pp.z)**2;if(d<bd){bd=d;best=m.o}}
+   if(boss){const d=(boss.o.position.x-pp.x)**2+(boss.o.position.z-pp.z)**2;if(d<bd+1e9&&d<1600&&(!best||d<bd))best=boss.o}
+   if(best){S.fr=w[3]*S.rm;const a=Math.atan2(best.position.x-pp.x,best.position.z-pp.z),n=w[4]+S.ex;for(let i=0;i<n;i++){const aa=a+(n>1?(i-(n-1)/2)*.12:0),o=new THREE.Mesh(bulG,bulM);o.position.set(pp.x,1.2,pp.z);scene.add(o);buls.push({o,vx:Math.sin(aa)*48,vz:Math.cos(aa)*48,l:1.1,d:w[2]*S.dm})}}}
+  for(let i=buls.length-1;i>=0;i--){const b=buls[i];b.o.position.x+=b.vx*dt;b.o.position.z+=b.vz*dt;b.l-=dt;let gone=b.l<=0;
+   if(!gone)for(let j=mons.length-1;j>=0;j--){const m=mons[j];if(Math.abs(m.o.position.x-b.o.position.x)<1.1*m.s&&Math.abs(m.o.position.z-b.o.position.z)<1.1*m.s){dmgM(m,b.d,j);gone=true;break}}
+   if(!gone&&boss&&Math.hypot(boss.o.position.x-b.o.position.x,boss.o.position.z-b.o.position.z)<4){boss.hp-=b.d;gone=true;if(boss.hp<=0){scene.remove(boss.o);boss=null;S.open=true;beamM.color.set(0x30ff60);$('bb').style.display='none';hint('EXIT GATE KHUL GAYA! Daudo!',4)}}
+   if(gone){scene.remove(b.o);buls.splice(i,1)}}
+  for(let i=coins.length-1;i>=0;i--){const c=coins[i],p=c.o.position,d=Math.hypot(pp.x-p.x,pp.z-p.z);c.o.rotation.z+=dt*4;if(d<S.mg){p.x+=(pp.x-p.x)/d*16*dt;p.z+=(pp.z-p.z)/d*16*dt}if(d<1){scene.remove(c.o);coins.splice(i,1);S.c+=5;if(S.c===5)hint('EXIT TAK PAHUNCHO',3)}}
+  for(const c of cars){c.t+=c.dir*c.sp*dt;if(c.t>W+30)c.t=-30;if(c.t<-30)c.t=W+30;const lane=c.dir*3.4,x=c.ax?c.k*P+lane:c.t,z=c.ax?c.t:c.k*P-lane;c.g.position.set(x,0,z);c.g.rotation.y=c.ax?(c.dir>0?-Math.PI/2:Math.PI/2):(c.dir>0?0:Math.PI);
+   const dx=pp.x-x,dz=pp.z-z;if(dx*dx+dz*dz<5&&S.hit<=0){S.hit=.8;S.hp-=ride?10:28;shake=.4}
+   for(let j=mons.length-1;j>=0;j--){const m=mons[j],ex2=m.o.position.x-x,ez=m.o.position.z-z;if(ex2*ex2+ez*ez<5)kill(m,j)}}
+  S.hit-=dt;if(S.hp<=0)end(false);if(S.open&&ex<8)end(true);
+  $('t').textContent=fmt(S.t);$('l').textContent='Lv '+S.lv;$('wp').textContent=w[1];$('c').textContent='🪙 '+S.c;$('bk').textContent=ride?'🏍 Bike: '+Math.ceil(S.fuel)+'s':'';
+  $('hp').firstChild.style.width=Math.max(0,S.hp/S.max*100)+'%';$('xp').firstChild.style.width=S.xp/S.need*100+'%';
+  $('dist').textContent='EXIT '+Math.round(ex)+'m';$('arr').firstChild.style.transform='rotate('+Math.atan2(EX-pp.x,-(EZ-pp.z))*180/Math.PI+'deg)';
+  if(S.k===1&&S.c===0&&hintT<=0)hint('COINS UTHAO',3)}
+ if(S&&S.t<8&&S.t>3&&S.k===0&&hintT<=0)hint('MAARO (auto fire)',3);
+ shake*=.9;plL.position.set(pp.x,5,pp.z);cam.position.set(pp.x+rr(-shake,shake),44,pp.z+13);cam.lookAt(pp.x,0,pp.z);ren.render(scene,cam)}
+let keys={},stick={x:0,y:0};
+addEventListener('keydown',e=>keys[e.key.length>1?e.key:e.key.toLowerCase()]=1);addEventListener('keyup',e=>keys[e.key.length>1?e.key:e.key.toLowerCase()]=0);
+let org=null;const js=$('js');
+addEventListener('pointerdown',e=>{if(e.target.closest('button,.card'))return;org={x:e.clientX,y:e.clientY};js.style.display='block';js.style.left=org.x+'px';js.style.top=org.y+'px'});
+addEventListener('pointermove',e=>{if(!org)return;let dx=e.clientX-org.x,dy=e.clientY-org.y;const l=Math.hypot(dx,dy);if(l>50){dx*=50/l;dy*=50/l}stick.x=dx/50;stick.y=dy/50;js.firstChild.style.transform='translate('+dx+'px,'+dy+'px)'});
+const fin=()=>{org=null;stick={x:0,y:0};js.style.display='none'};addEventListener('pointerup',fin);addEventListener('pointercancel',fin);
+function begin(){reset();$('start').classList.add('h');$('over').classList.add('h');running=true;paused=false}
+$('go').onclick=begin;$('again').onclick=begin;reset();requestAnimationFrame(tick);
+</script></body></html>
