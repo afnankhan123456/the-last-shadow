@@ -13,7 +13,7 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 #upgBtn{pointer-events:auto;background:linear-gradient(180deg,#ffb020,#d97706);color:#111;border:0;border-radius:8px;padding:5px 11px;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 2px 8px #0008}
 .bar{height:9px;background:#0009;border-radius:5px;overflow:hidden;margin:4px 0;border:1px solid #ffffff1a}.bar i{display:block;height:100%;width:100%;transition:width .12s}
 #hp i{background:linear-gradient(90deg,#dc2626,#f43f5e)}#xp i{background:var(--acc)}#bb i{background:#c02020}
-#hint{position:fixed;top:24%;left:0;right:0;text-align:center;font-size:24px;font-weight:800;letter-spacing:1px;color:var(--acc);text-shadow:0 2px 8px #000;pointer-events:none;z-index:5}
+#hint{position:fixed;top:22%;left:0;right:0;text-align:center;font-size:22px;font-weight:800;letter-spacing:1px;color:var(--acc);text-shadow:0 2px 8px #000;pointer-events:none;z-index:5;padding:0 12px}
 #rd{position:fixed;right:10px;top:calc(68px + env(safe-area-inset-top,0px));width:116px;height:116px;pointer-events:none;z-index:4;border-radius:50%;border:1px solid rgba(255,176,32,.35)}
 #arr{position:fixed;right:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));text-align:center;font-size:12px;pointer-events:none;z-index:4}
 #arr b{display:block;font-size:32px;color:var(--acc);transition:transform .1s}
@@ -21,11 +21,19 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 #warr b{display:block;font-size:28px;color:#38bdf8;transition:transform .1s}
 #fireBtn{position:fixed;right:18px;bottom:calc(88px + env(safe-area-inset-bottom,0px));width:72px;height:72px;border-radius:50%;background:radial-gradient(circle,#ff4d4d,#991b1b);border:2px solid #fca5a5;color:#fff;font-weight:800;font-size:12px;letter-spacing:.5px;box-shadow:0 0 18px rgba(239,68,68,.55);z-index:5;cursor:pointer}
 #fireBtn:active{transform:scale(.93)}
-.ov{position:fixed;inset:0;background:rgba(7,8,11,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px;z-index:10}
+.ov{position:fixed;inset:0;background:rgba(7,8,11,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:18px;z-index:10;overflow-y:auto}
 .ov.h{display:none}h1{margin:0;font-size:30px;color:var(--acc)}
-button,.card{background:var(--acc);color:#111;border:0;border-radius:10px;padding:11px 18px;font-size:15px;font-weight:700;cursor:pointer}
-.cards{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:680px}
-.card{background:#1b2030;color:var(--fg);border:1px solid var(--acc);width:155px;font-weight:400}.card b{display:block;margin-bottom:5px;color:var(--acc)}
+button,.card{background:var(--acc);color:#111;border:0;border-radius:10px;padding:10px 16px;font-size:14px;font-weight:700;cursor:pointer}
+.secTitle{font-size:13px;font-weight:800;letter-spacing:.8px;color:#94a3b8;text-transform:uppercase;margin:6px 0 2px}
+.cards{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:780px}
+.card{background:#1b2030;color:var(--fg);border:1px solid var(--acc);width:162px;font-weight:400;font-size:13px;line-height:1.35;text-align:left;transition:transform .12s,border-color .12s}
+.card:hover{transform:translateY(-2px)}
+.card b{display:block;margin-bottom:4px;color:var(--acc);font-size:14px}
+.card.owned{border-color:#38bdf8}
+.card.equipped{border-color:#22c55e;background:#13261f}
+.badge{display:inline-block;margin-top:6px;padding:2px 7px;border-radius:6px;font-size:11px;font-weight:800;background:#334155;color:#fff}
+.card.equipped .badge{background:#16a34a}
+.card.owned .badge{background:#0284c7}
 #js{position:fixed;width:100px;height:100px;margin:-50px 0 0 -50px;border:2px solid #fff4;border-radius:50%;display:none;pointer-events:none;z-index:5}
 #js i{position:absolute;left:30px;top:30px;width:40px;height:40px;border-radius:50%;background:#fff6}
 #dmgFlash{position:fixed;inset:0;pointer-events:none;background:radial-gradient(transparent 45%,rgba(220,20,40,.65));opacity:0;transition:opacity .15s;z-index:3}
@@ -35,11 +43,12 @@ button,.card{background:var(--acc);color:#111;border:0;border-radius:10px;paddin
   <div id="row">
     <span class="stat" id="t">0:00</span>
     <span class="stat" id="l">Lv 1</span>
-    <span class="stat" id="wp">🔫 Fist/Pistol</span>
+    <span class="stat" id="wp">🔫 Pistol</span>
+    <span class="stat" id="monHud">👾 1/10: Stalker</span>
     <span class="stat" id="c">🪙 0</span>
     <span class="stat" id="dm">💎 0</span>
     <span class="stat" id="pwr">⚡ 100%</span>
-    <button id="upgBtn">⬆ UPGRADE [U]</button>
+    <button id="upgBtn">⬆ UPGRADE / SHOP [U]</button>
   </div>
   <div class="bar" id="hp"><i></i></div>
   <div class="bar" id="xp"><i style="width:0"></i></div>
@@ -54,22 +63,29 @@ button,.card{background:var(--acc);color:#111;border:0;border-radius:10px;paddin
 <div id="js"><i></i></div>
 
 <div class="ov" id="start"><h1>MUMBAI NIGHTFALL</h1>
-<p>Raat ka shehar, bhayanak monsters aur boss.<br>
+<p>Raat ka shehar, chhote aur naye bhayanak 3D monsters (ek ke marne ke baad dusra aayega) aur boss.<br>
 <b>Move:</b> WASD / Left drag · <b>Camera:</b> Q-E / Right drag<br>
 <b>Attack:</b> Space / F / Click / FIRE button (auto-fire band hai)<br>
 Monsters marne par <b>Coins</b> aur bade monsters marne par <b>Diamonds</b> milenge.<br>
-Map par <b>Cyan Marker</b> se Weapons uthao aur <b>Upgrade [U]</b> se power/speed badhao.</p>
+<b>Upgrade / Shop [U]</b> khol kar price dekar naye <b>Weapons</b> aur <b>Power Upgrades</b> kharidein!</p>
 <button id="go">Khelo</button></div>
 
 <div class="ov h" id="upg">
-  <h2>UPGRADE STORE</h2>
-  <p id="upgWallet" style="margin:0;color:#cbd5e1"></p>
+  <h2 style="margin:2px 0;color:var(--acc)">WEAPON &amp; UPGRADE SHOP</h2>
+  <p id="upgWallet" style="margin:0;color:#cbd5e1;font-weight:700"></p>
+  <div class="secTitle">Weapons (Buy &amp; Equip)</div>
+  <div class="cards" id="wpCards"></div>
+  <div class="secTitle">Power Upgrades</div>
   <div class="cards" id="upgCards"></div>
-  <button id="closeUpg">Wapas Game Me [U]</button>
+  <button id="closeUpg" style="margin-top:6px">Wapas Game Me [U]</button>
 </div>
 
 <div class="ov h" id="over"><h1 id="ot">Tum gir gaye</h1><p id="res"></p><div class="cards" id="shop"></div><button id="again">Dobara</button></div>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/fflate.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/FBXLoader.js"></script>
 <script>
 const $=id=>document.getElementById(id),R=Math.random,rr=(a,b)=>a+R()*(b-a),pick=a=>a[Math.floor(R()*a.length)];
 const N=16,P=58,RW=14,W=N*P,SRGB=THREE.sRGBEncoding;
@@ -83,6 +99,59 @@ const moon=new THREE.DirectionalLight(0xb8c8ff,.65);moon.position.set(-40,80,30)
 const plL=new THREE.PointLight(0xffd9a0,1.2,32);scene.add(plL);
 const std=(c,r=.9,m=0,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:r,metalness:m},o));
 function cv(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=SRGB;t.anisotropy=4;return t}
+
+// ---- 3D Model Loaders & Asset Cache
+const gltfLoader=typeof THREE.GLTFLoader==='function'?new THREE.GLTFLoader():null;
+const fbxLoader=typeof THREE.FBXLoader==='function'?new THREE.FBXLoader():null;
+const texLoader=new THREE.TextureLoader();
+const modelCache={};
+const activeMixers=[];
+
+function normalizeModel(obj,targetHeight,centerY){
+  const box=new THREE.Box3().setFromObject(obj);
+  const size=new THREE.Vector3(),center=new THREE.Vector3();
+  box.getSize(size);box.getCenter(center);
+  const maxDim=Math.max(size.y,size.x,size.z)||1;
+  const sc=targetHeight/maxDim;
+  obj.scale.multiplyScalar(sc);
+  obj.updateMatrixWorld(true);
+  const box2=new THREE.Box3().setFromObject(obj);
+  const c2=new THREE.Vector3();box2.getCenter(c2);
+  obj.position.x-=c2.x;
+  obj.position.z-=c2.z;
+  obj.position.y-=centerY?c2.y:box2.min.y;
+  obj.traverse(n=>{
+    if(n.isMesh&&n.material){
+      n.castShadow=false;n.receiveShadow=false;
+      if(Array.isArray(n.material))n.material.forEach(m=>{if(m.map)m.map.encoding=SRGB;});
+      else if(n.material.map)n.material.map.encoding=SRGB;
+    }
+  });
+}
+
+function load3DModel(path,targetHeight,centerY,onDone){
+  const key=path+'_'+targetHeight+'_'+(centerY?1:0);
+  if(modelCache[key]){
+    const clone=modelCache[key].scene.clone(true);
+    onDone(clone,modelCache[key].animations);
+    return;
+  }
+  const isFbx=path.toLowerCase().endsWith('.fbx');
+  const wrapAndReturn=(raw,anims)=>{
+    const wrap=new THREE.Group();
+    normalizeModel(raw,targetHeight,centerY);
+    wrap.add(raw);
+    modelCache[key]={scene:wrap,animations:anims||[]};
+    onDone(wrap.clone(true),anims||[]);
+  };
+  if(isFbx&&fbxLoader){
+    fbxLoader.load(path,obj=>wrapAndReturn(obj,obj.animations),undefined,()=>onDone(null,[]));
+  }else if(!isFbx&&gltfLoader){
+    gltfLoader.load(path,gltf=>wrapAndReturn(gltf.scene,gltf.animations),undefined,()=>onDone(null,[]));
+  }else{
+    onDone(null,[]);
+  }
+}
 
 // ---- buildings
 const facs=[.25,.4,.55].map(pr=>{const lit=[];for(let i=0;i<64;i++)lit.push(R()<pr);
@@ -139,14 +208,68 @@ for(let i=0;i<70;i++){const g=new THREE.Group(),tx=R()<.4,b=new THREE.Mesh(bg,cm
  g.add(b,c);for(const z of[-.6,.6]){const h=new THREE.Mesh(hg,hl);h.position.set(2.1,.8,z);const t=new THREE.Mesh(hg,tl);t.position.set(-2.1,.8,z);g.add(h,t)}
  const ax=0|R()*2,k=0|R()*(N+1),dir=R()<.5?1:-1;cars.push({g,ax,k,dir,t:rr(-20,W+20),sp:rr(10,17)});scene.add(g)}
 
-// ---- REALISTIC HERO PLAYER (articulated limbs, jacket, hair, boots, weapon in hand)
+// ---- WEAPONS DEFINITION (with prices & 3D models)
+const shurikenTex=texLoader.load('textures/textures/Shuriken_BaseColor.jpg');shurikenTex.encoding=SRGB;
+const WEAPONS=[
+  {id:0,name:'Pistol',dmg:18,cd:.32,cnt:1,spread:0,col:0xffe070,priceC:0,priceD:0,type:'gun',desc:'Starter handgun (Free)'},
+  {id:1,name:'Shuriken',dmg:26,cd:.24,cnt:2,spread:.1,col:0x38bdf8,priceC:25,priceD:0,type:'shuriken',desc:'Tez ghumne wale ninja stars'},
+  {id:2,name:'Morning Star',dmg:45,cd:.38,cnt:1,spread:0,col:0xf97316,priceC:45,priceD:0,type:'melee',model:'textures/Morning+star_FBX/Morning star.fbx',desc:'Bhari spiked mace + shockwave'},
+  {id:3,name:'Assegai Spear',dmg:56,cd:.34,cnt:1,spread:0,col:0xfacc15,priceC:70,priceD:0,type:'spear',model:'textures/modal/cgtrader_optimized_African+Zulu+Assegai.fbx',desc:'Tez aur lamba piercing spear'},
+  {id:4,name:'MP5A5',dmg:24,cd:.11,cnt:1,spread:.05,col:0xfde047,priceC:100,priceD:0,type:'gun',model:'textures/mp5a5/texture/mp5a5.glb',desc:'Rapid-fire submachine gun'},
+  {id:5,name:'M16A1',dmg:38,cd:.14,cnt:2,spread:.06,col:0xa855f7,priceC:150,priceD:0,type:'gun',model:'textures/modal/m16a11.fbx',desc:'Powerful assault rifle'}
+];
+
+function mkShurikenMesh(scale=0.35){
+  const g=new THREE.Group();
+  const mat=std(0xdbeafe,.25,.85,{map:shurikenTex});
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.14*scale,.14*scale,.05*scale,12),mat);
+  g.add(hub);
+  for(let i=0;i<4;i++){
+    const blade=new THREE.Mesh(new THREE.ConeGeometry(.12*scale,.42*scale,4),mat);
+    blade.rotation.z=i*Math.PI/2;
+    blade.position.set(-Math.sin(i*Math.PI/2)*.22*scale,0,Math.cos(i*Math.PI/2)*.22*scale);
+    blade.rotation.x=Math.PI/2;
+    g.add(blade);
+  }
+  return g;
+}
+
+function mkProceduralWeapon(wp){
+  const g=new THREE.Group();
+  if(wp.type==='shuriken'){
+    g.add(mkShurikenMesh(0.8));
+    return g;
+  }
+  if(wp.type==='melee'){
+    const handle=new THREE.Mesh(new THREE.CylinderGeometry(.03,.035,.55,8),std(0x78350f,.8,.1));
+    handle.rotation.x=Math.PI/2;handle.position.z=.22;
+    const ball=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),std(0x64748b,.3,.8));
+    ball.position.z=.52;
+    g.add(handle,ball);
+    return g;
+  }
+  if(wp.type==='spear'){
+    const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.95,8),std(0x78350f,.7,.1));
+    shaft.rotation.x=Math.PI/2;shaft.position.z=.35;
+    const tip=new THREE.Mesh(new THREE.ConeGeometry(.055,.22,6),std(0xe2e8f0,.2,.9));
+    tip.rotation.x=Math.PI/2;tip.position.z=.9;
+    g.add(shaft,tip);
+    return g;
+  }
+  const barrel=new THREE.Mesh(new THREE.BoxGeometry(.08,.1,.48),std(0x334155,.3,.85));
+  const grip=new THREE.Mesh(new THREE.BoxGeometry(.07,.16,.09),std(0x0f172a,.4,.3));grip.position.set(0,-.1,-.12);
+  const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.05,6,6),new THREE.MeshBasicMaterial({color:wp.col}));muzzle.position.set(0,0,.26);
+  g.add(barrel,grip,muzzle);
+  return g;
+}
+
+// ---- REALISTIC HERO PLAYER
 function mkHeroPlayer(){
   const g=new THREE.Group();
-  const skin=std(0xd8a382,.65,.05),jacket=std(0x1d4ed8,.55,.15),trim=std(0x38bdf8,.4,.3, {emissive:0x0c4a6e,emissiveIntensity:.4});
+  const skin=std(0xd8a382,.65,.05),jacket=std(0x1d4ed8,.55,.15),trim=std(0x38bdf8,.4,.3,{emissive:0x0c4a6e,emissiveIntensity:.4});
   const pants=std(0x1e293b,.75,.1),boots=std(0x0f172a,.4,.3),hairM=std(0x181210,.85,0);
   const limbs={};
 
-  // Legs with boots
   for(const s of[-1,1]){
     const hip=new THREE.Group();hip.position.set(s*.17,.88,0);
     const thigh=new THREE.Mesh(new THREE.CylinderGeometry(.11,.095,.42,10),pants);thigh.position.y=-.21;
@@ -156,14 +279,12 @@ function mkHeroPlayer(){
     limbs[s<0?'legL':'legR']=hip;
   }
 
-  // Torso + Belt + Collar
   const torso=new THREE.Mesh(new THREE.CylinderGeometry(.26,.22,.66,12),jacket);torso.position.y=1.22;torso.scale.set(1.15,1,.75);
   const chest=new THREE.Mesh(new THREE.BoxGeometry(.44,.32,.28),trim);chest.position.set(0,1.32,.04);
   const belt=new THREE.Mesh(new THREE.CylinderGeometry(.23,.23,.09,12),boots);belt.position.y=.91;belt.scale.set(1.15,1,.78);
   const buckle=new THREE.Mesh(new THREE.BoxGeometry(.12,.1,.06),std(0xfacc15,.3,.8));buckle.position.set(0,.91,.18);
   g.add(torso,chest,belt,buckle);
 
-  // Head + Hair + Eyes
   const head=new THREE.Group();head.position.set(0,1.74,0);
   const skull=new THREE.Mesh(new THREE.SphereGeometry(.21,14,12),skin);skull.scale.set(.95,1.08,.98);
   const hair=new THREE.Mesh(new THREE.SphereGeometry(.22,14,12,0,Math.PI*2,0,Math.PI*.58),hairM);hair.position.set(0,.03,-.02);hair.rotation.x=-.25;
@@ -175,69 +296,79 @@ function mkHeroPlayer(){
   }
   head.add(skull,hair);g.add(head);
 
-  // Arms + Weapon
+  const handMount=new THREE.Group();handMount.position.set(0,-.62,.16);
   for(const s of[-1,1]){
     const sh=new THREE.Group();sh.position.set(s*.32,1.48,0);
     const uArm=new THREE.Mesh(new THREE.CylinderGeometry(.08,.07,.34,10),jacket);uArm.position.y=-.17;
     const fArm=new THREE.Mesh(new THREE.CylinderGeometry(.07,.06,.32,10),skin);fArm.position.y=-.46;
     const hand=new THREE.Mesh(new THREE.SphereGeometry(.065,8,8),skin);hand.position.y=-.64;
     sh.add(uArm,fArm,hand);
-    if(s===1){
-      const gun=new THREE.Group();gun.position.set(0,-.62,.16);
-      const barrel=new THREE.Mesh(new THREE.BoxGeometry(.08,.1,.48),std(0x334155,.3,.85));
-      const grip=new THREE.Mesh(new THREE.BoxGeometry(.07,.16,.09),boots);grip.position.set(0,-.1,-.12);
-      const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.05,6,6),new THREE.MeshBasicMaterial({color:0x38bdf8}));muzzle.position.set(0,0,.26);
-      gun.add(barrel,grip,muzzle);sh.add(gun);
-      sh.rotation.x=-Math.PI/2.3;
-    }
+    if(s===1){sh.add(handMount);sh.rotation.x=-Math.PI/2.3;}
     g.add(sh);limbs[s<0?'armL':'armR']=sh;
   }
   g.scale.setScalar(1.45);
   g.userData.limbs=limbs;
+  g.userData.handMount=handMount;
   return g;
 }
 const player=mkHeroPlayer();scene.add(player);
 
-// ---- REALISTIC HORROR MONSTERS (long clawed arms, long tangled hair, gaping fanged maw, distinct variants)
+function setPlayerWeaponMesh(wpIdx){
+  const hm=player.userData.handMount;
+  while(hm.children.length)hm.remove(hm.children[0]);
+  const wp=WEAPONS[wpIdx];
+  const fallback=mkProceduralWeapon(wp);
+  hm.add(fallback);
+  if(wp.model){
+    load3DModel(wp.model,wp.type==='spear'?1.35:0.7,true,(obj)=>{
+      if(!obj||S.wpIdx!==wpIdx)return;
+      while(hm.children.length)hm.remove(hm.children[0]);
+      if(wp.type==='spear'||wp.type==='melee')obj.rotation.x=Math.PI/2;
+      hm.add(obj);
+    });
+  }
+}
+
+// ---- PROCEDURAL SMALL MONSTERS + NEW 3D MONSTERS (Sequential: Ek ke marne ke baad dusra)
 const eyem=new THREE.MeshBasicMaterial({color:0xff1e1e});
-const TY=[
-  {name:'Stalker',s:1.05,sp:3.0,hp:35,c:0x1b1518,hair:0x09090b,big:false},
-  {name:'Screamer',s:0.95,sp:5.1,hp:24,c:0x2a1418,hair:0x140a0c,big:false},
-  {name:'Brute',s:1.65,sp:2.1,hp:140,c:0x141824,hair:0x05070a,big:true}
+const MONSTER_SEQUENCE=[
+  {name:'Stalker',s:1.05,sp:3.1,hp:40,c:0x1b1518,hair:0x09090b,big:false,coins:2},
+  {name:'Screamer',s:0.95,sp:4.8,hp:34,c:0x2a1418,hair:0x140a0c,big:false,coins:2},
+  {name:'Hellish Dog',s:1.15,sp:4.9,hp:60,c:0x3b0d0c,hair:0x110505,big:false,coins:3,model:'textures/modal/helish+dog+3dmax-compressed.fbx',h:1.8},
+  {name:'Creep',s:1.2,sp:3.5,hp:80,c:0x1b2a1e,hair:0x050f08,big:false,coins:3,model:'textures/modal/Creep-compressed.fbx',h:2.5},
+  {name:'Brute',s:1.65,sp:2.3,hp:135,c:0x141824,hair:0x05070a,big:true,coins:4},
+  {name:'Monster 001',s:1.4,sp:3.2,hp:170,c:0x2c1a2e,hair:0x0d060e,big:true,coins:5,model:'textures/modal/Monster_001-compressed.glb',h:3.0},
+  {name:'Demon',s:1.45,sp:3.4,hp:215,c:0x3f0c14,hair:0x150205,big:true,coins:5,model:'textures/modal/demon+Base+mesh.glb',h:3.2},
+  {name:'Four Hands',s:1.5,sp:3.1,hp:265,c:0x1c2536,hair:0x080c12,big:true,coins:6,model:'textures/modal/four+hands+monster+real+size.glb',h:3.4},
+  {name:'Actor Shadow',s:1.45,sp:3.6,hp:320,c:0x161622,hair:0x040408,big:true,coins:6,model:'textures/modal/actor-compressed.glb',h:3.2},
+  {name:'HaloPulse',s:1.55,sp:3.8,hp:400,c:0x221035,hair:0x090212,big:true,coins:8,model:'textures/modal/HaloPulse-compressed.glb',h:3.5}
 ];
+
 function mkHorrorMon(T,variant){
   const g=new THREE.Group();
   const skin=std(T.c,.85,.05,{emissive:0x280005,emissiveIntensity:.45});
   const hairMat=std(T.hair,.95,0);
   const boneMat=std(0xd6d3d1,.5,.1);
 
-  // Hunched gaunt torso + ribs
   const torso=new THREE.Mesh(new THREE.CylinderGeometry(.32,.22,1.45,10),skin);
   torso.position.set(0,1.35,.12);torso.rotation.x=.28;g.add(torso);
   for(let r=0;r<4;r++){
     const rib=new THREE.Mesh(new THREE.TorusGeometry(.26-r*.02,.025,6,12,Math.PI*1.2),boneMat);
     rib.position.set(0,1.1+r*.16,.24);rib.rotation.x=.28;g.add(rib);
   }
-
-  // Digitigrade creepy legs
   for(const s of[-1,1]){
     const leg=new THREE.Mesh(new THREE.CylinderGeometry(.09,.06,.95,8),skin);
     leg.position.set(s*.2,.48,-.05);g.add(leg);
   }
-
-  // Twisted Horror Head + Gaping Jaw + Fangs
   const head=new THREE.Group();head.position.set(0,2.15,.28);
   const skull=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),skin);skull.scale.set(.88,1.18,1.05);
   head.add(skull);
 
-  // Glowing hollow eyes (variant adds extra eyes)
   const eyePositions=[[-.12,.06,.31],[.12,.06,.31]];
   if(variant%2===1)eyePositions.push([0,.16,.32],[-.18,-.02,.28],[.18,-.02,.28]);
   for(const[ex,ey,ez]of eyePositions){
     const e=new THREE.Mesh(new THREE.SphereGeometry(.05,6,6),eyem);e.position.set(ex,ey,ez);head.add(e);
   }
-
-  // Gaping dark mouth + sharp teeth
   const maw=new THREE.Mesh(new THREE.SphereGeometry(.18,10,8),new THREE.MeshBasicMaterial({color:0x050002}));
   maw.scale.set(.85,1.35,.6);maw.position.set(0,-.14,.28);head.add(maw);
   for(let k=-2;k<=2;k++){
@@ -245,21 +376,15 @@ function mkHorrorMon(T,variant){
     const tBot=new THREE.Mesh(new THREE.ConeGeometry(.02,.08,5),boneMat);tBot.position.set(k*.045,-.23,.35);
     head.add(tTop,tBot);
   }
-
-  // Long tangled horror hair strands hanging down back & face
-  const hairStrands=[];
   for(let h=0;h<14;h++){
-    const ang=(h/14)*Math.PI*2;
-    const len=rr(1.1,1.9);
+    const ang=(h/14)*Math.PI*2,len=rr(1.1,1.9);
     const strand=new THREE.Mesh(new THREE.CylinderGeometry(.035,.012,len,5),hairMat);
     strand.position.set(Math.sin(ang)*.32,-len*.35+.1,Math.cos(ang)*.32-.06);
-    strand.rotation.z=Math.sin(ang)*.18;
-    strand.rotation.x=Math.cos(ang)*.18;
-    head.add(strand);hairStrands.push(strand);
+    strand.rotation.z=Math.sin(ang)*.18;strand.rotation.x=Math.cos(ang)*.18;
+    head.add(strand);
   }
   g.add(head);
 
-  // Extra-long elongated arms with razor claws
   const arms=[];
   for(const s of[-1,1]){
     const armPiv=new THREE.Group();armPiv.position.set(s*.42,1.88,.15);
@@ -273,10 +398,8 @@ function mkHorrorMon(T,variant){
     }
     g.add(armPiv);arms.push(armPiv);
   }
-
   g.scale.setScalar(T.s);
-  g.userData={arms,head,hairStrands,variant};
-  scene.add(g);
+  g.userData={arms,head,isProcedural:true};
   return g;
 }
 
@@ -286,44 +409,40 @@ const bikeG=()=>{const g=new THREE.Group(),m=std(0xb01818,.4,.5);const b=new THR
 const bikes=[];for(let i=0;i<40;i++){const g=bikeG(),ax=0|R()*2,k=0|R()*(N+1),t=rr(40,W-40);g.position.set(ax?k*P+rr(-5,5):t,0,ax?t:k*P+rr(-5,5));g.rotation.y=R()*6;scene.add(g);bikes.push(g)}
 
 // ---- pickups & projectiles
-const bulG=new THREE.SphereGeometry(.14,6,4),bulM=new THREE.MeshBasicMaterial({color:0xffe070});
+const bulG=new THREE.SphereGeometry(.14,6,4);
 const coinG=new THREE.CylinderGeometry(.38,.38,.11,12),coinM=std(0xffc020,.25,.85,{emissive:0x7a4c00});
 const diaG=new THREE.OctahedronGeometry(.48,0),diaM=std(0x38bdf8,.15,.9,{emissive:0x0284c7,emissiveIntensity:.6});
 const pwrG=new THREE.TorusGeometry(.45,.12,8,16),pwrM=std(0x22c55e,.2,.6,{emissive:0x15803d,emissiveIntensity:.7});
 
-// ---- state & weapons
-let yaw=Math.PI/4,pitch=0.45,camDist=8.5,altTgt=0,altAng=0,altBack=0,S,mons,buls,coins,diamonds,weaponCrates,powerOrbs,boss,ride,running=false,paused=false,last=0,hintT=0,shake=0,sp_t=0,monVariant=0;
+// ---- state
+let yaw=Math.PI/4,pitch=0.45,camDist=8.5,altTgt=0,altAng=0,altBack=0,S,mons,buls,coins,diamonds,weaponCrates,powerOrbs,boss,ride,running=false,paused=false,last=0,hintT=0,shake=0,nextSpawnDelay=0,monSeqIdx=0,monCycle=0;
 let meta={c:0,d:0,hp:0,dmg:0,spd:0};try{Object.assign(meta,JSON.parse(localStorage.getItem('mn2')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('mn2',JSON.stringify(meta))}catch(e){}};
-
-const WEAPONS=[
-  {id:0,name:'Pistol',dmg:16,cd:.32,cnt:1,spread:0,col:0xffe070},
-  {id:1,name:'SMG',dmg:13,cd:.12,cnt:1,spread:.05,col:0xfacc15},
-  {id:2,name:'Shotgun',dmg:18,cd:.55,cnt:5,spread:.14,col:0xfb923c},
-  {id:3,name:'Plasma Rifle',dmg:28,cd:.16,cnt:2,spread:.06,col:0x38bdf8},
-  {id:4,name:'Diamond Cannon',dmg:55,cd:.22,cnt:3,spread:.09,col:0xa855f7}
-];
 
 function clearList(arr){(arr||[]).forEach(o=>scene.remove(o.o||o));}
 function reset(){
   clearList(mons);clearList(buls);clearList(coins);clearList(diamonds);clearList(weaponCrates);clearList(powerOrbs);
   if(boss)scene.remove(boss.o);if(ride)scene.remove(ride);
+  activeMixers.length=0;
   mons=[];buls=[];coins=[];diamonds=[];weaponCrates=[];powerOrbs=[];boss=null;ride=null;
+  monSeqIdx=0;monCycle=0;nextSpawnDelay=0.4;
   S={
     hp:100+meta.hp*20,max:100+meta.hp*20,
     sp:7.2*(1+meta.spd*.06),dm:1+meta.dmg*.15,rm:1,ex:0,mg:4.0,
     xp:0,need:8,lv:1,t:0,k:0,c:0,d:0,
-    wpIdx:0,power:100,grabCd:0,
+    wpIdx:0,unlocked:[0],power:100,grabCd:0,
     fr:0,open:false,face:0,hit:0,fuel:0
   };
   player.position.set(2,0,2);yaw=Math.PI/4;hintT=0;
+  setPlayerWeaponMesh(0);
   spawnWeaponCrates();
-  hint('CHALO! Map par Cyan Weapon Crate uthao',3.5);
+  spawnNextMonster();
+  hint('Monster 1/10: '+MONSTER_SEQUENCE[0].name+'! Shop [U] se Weapons kharido',3.5);
 }
 function hint(t,s){$('hint').textContent=t;hintT=s}
 
 function spawnWeaponCrates(){
-  for(let i=0;i<14;i++){
+  for(let i=0;i<12;i++){
     const ax=0|R()*2,k=1+(0|R()*(N-1)),t=rr(45,W-45);
     const x=ax?k*P:t,z=ax?t:k*P;
     if(inB(x,z))continue;
@@ -344,15 +463,14 @@ function spawnPowerOrb(x,z){
   powerOrbs.push({o});
 }
 
-// ---- MANUAL SHOOTING (only when key/button pressed, NO auto-fire)
+// ---- MANUAL SHOOTING
 function fireWeapon(){
   if(!running||paused||S.fr>0)return;
   const w=WEAPONS[S.wpIdx];
   S.fr=w.cd*S.rm;
   const pp=player.position;
   let aimAngle=S.face;
-  // Soft aim-assist toward nearest monster in front/close range so shooting feels crisp
-  let best=null,bd=1100;
+  let best=null,bd=1400;
   for(const m of mons){
     const d=(m.o.position.x-pp.x)**2+(m.o.position.z-pp.z)**2;
     if(d<bd){bd=d;best=m.o;}
@@ -365,26 +483,38 @@ function fireWeapon(){
     aimAngle=Math.atan2(best.position.x-pp.x,best.position.z-pp.z);
     S.face=aimAngle;player.rotation.y=aimAngle;
   }
-  const pwrMul=0.5+(S.power/100)*0.75; // Power affects weapon strength
+  const pwrMul=0.5+(S.power/100)*0.75;
   const n=w.cnt+S.ex;
   const bm=new THREE.MeshBasicMaterial({color:w.col});
   for(let i=0;i<n;i++){
     const aa=aimAngle+(n>1?(i-(n-1)/2)*(w.spread||.1):0);
-    const o=new THREE.Mesh(bulG,bm);
-    o.position.set(pp.x+Math.sin(aimAngle)*.8,1.75,pp.z+Math.cos(aimAngle)*.8);
+    let o;
+    if(w.type==='shuriken'){
+      o=mkShurikenMesh(0.75);
+    }else if(w.type==='spear'){
+      o=new THREE.Mesh(new THREE.ConeGeometry(.12,.85,6),bm);
+      o.rotation.x=Math.PI/2;
+      o.rotation.z=-aa;
+    }else if(w.type==='melee'){
+      o=new THREE.Mesh(new THREE.TorusGeometry(.42,.12,6,14),bm);
+      o.rotation.x=Math.PI/2;
+    }else{
+      o=new THREE.Mesh(bulG,bm);
+    }
+    o.position.set(pp.x+Math.sin(aimAngle)*.9,1.75,pp.z+Math.cos(aimAngle)*.9);
     scene.add(o);
-    buls.push({o,vx:Math.sin(aa)*54,vz:Math.cos(aa)*54,l:1.15,d:w.dmg*S.dm*pwrMul});
+    const speed=w.type==='melee'?38:w.type==='spear'?62:54;
+    buls.push({o,vx:Math.sin(aa)*speed,vz:Math.cos(aa)*speed,l:w.type==='melee'?0.55:1.15,d:w.dmg*S.dm*pwrMul,spin:w.type==='shuriken'});
   }
 }
 
-// ---- UPGRADE SHOP (on-demand via Upgrade button / U key, NO auto-popup interruption)
+// ---- WEAPON & UPGRADE SHOP
 const upgDefs=[
   {title:'Speed +12%',desc:'Tez bhago (15 Coins)',costC:15,costD:0,fn:()=>{S.sp*=1.12;}},
-  {title:'Weapon Power +25%',desc:'Har goli zyada damage (20 Coins)',costC:20,costD:0,fn:()=>{S.dm*=1.25;}},
+  {title:'Weapon Power +25%',desc:'Har attack zyada damage (20 Coins)',costC:20,costD:0,fn:()=>{S.dm*=1.25;}},
   {title:'Fire Speed +20%',desc:'Tez reload/fire (20 Coins)',costC:20,costD:0,fn:()=>{S.rm*=.82;}},
   {title:'Power & Health Full',desc:'Power 100% + Full HP (15 Coins)',costC:15,costD:0,fn:()=>{S.power=100;S.hp=S.max;}},
-  {title:'Multi-Shot +1',desc:'Ek extra goli fire (1 Diamond)',costC:0,costD:1,fn:()=>{S.ex++;}},
-  {title:'Diamond Cannon',desc:'Sabse khatarnak weapon (2 Diamonds)',costC:0,costD:2,fn:()=>{S.wpIdx=4;}}
+  {title:'Multi-Shot +1',desc:'Ek extra projectile (1 Diamond)',costC:0,costD:1,fn:()=>{S.ex++;}}
 ];
 function toggleUpgradeMenu(){
   if(!running)return;
@@ -394,6 +524,28 @@ function toggleUpgradeMenu(){
 }
 function renderUpgradeMenu(){
   $('upgWallet').textContent='Available: 🪙 '+S.c+' Coins | 💎 '+S.d+' Diamonds';
+  const wBox=$('wpCards');wBox.innerHTML='';
+  WEAPONS.forEach(w=>{
+    const owned=S.unlocked.includes(w.id);
+    const equipped=S.wpIdx===w.id;
+    const canBuy=S.c>=w.priceC&&S.d>=w.priceD;
+    const e=document.createElement('div');
+    e.className='card'+(equipped?' equipped':owned?' owned':'');
+    e.style.opacity=(owned||canBuy)?'1':'0.55';
+    const priceStr=(w.priceC?w.priceC+' 🪙':'')+(w.priceD?(w.priceC?' + ':'')+w.priceD+' 💎':'')||'Free';
+    const badge=equipped?'EQUIPPED ✓':owned?'EQUIP':'PRICE: '+priceStr;
+    e.innerHTML='<b>'+w.name+'</b>Dmg: '+w.dmg+' · '+w.desc+'<br><span class="badge">'+badge+'</span>';
+    e.onclick=()=>{
+      if(owned){
+        S.wpIdx=w.id;setPlayerWeaponMesh(w.id);renderUpgradeMenu();
+      }else if(canBuy){
+        S.c-=w.priceC;S.d-=w.priceD;S.unlocked.push(w.id);S.wpIdx=w.id;
+        setPlayerWeaponMesh(w.id);renderUpgradeMenu();
+      }
+    };
+    wBox.appendChild(e);
+  });
+
   const box=$('upgCards');box.innerHTML='';
   upgDefs.forEach(u=>{
     const ok=S.c>=u.costC&&S.d>=u.costD;
@@ -431,51 +583,90 @@ function push(p,r){
   }
 }
 
-function spawn(){
+// ---- SEQUENTIAL MONSTER SPAWNER (Ek ke marne ke baad dusra aayega)
+function spawnNextMonster(){
+  if(mons.length>0)return;
   const pp=player.position;
-  for(let n=0;n<8;n++){
-    const a=R()*6.28,d=rr(28,44),x=pp.x+Math.cos(a)*d,z=pp.z+Math.sin(a)*d;
-    if(x<0||z<0||x>W||z>W||inB(x,z))continue;
-    const pr=Math.min(1,(pp.x+pp.z)/(2*W)),r=R();
-    const t=(pr>.25&&r>.72)?2:(pr>.08&&r>.45)?1:0;
-    const T=TY[t];
-    monVariant++;
-    const o=mkHorrorMon(T,monVariant);
-    o.position.set(x,0,z);
-    mons.push({o,hp:T.hp*(1+pr*2.2),sp:T.sp*(1+pr*.22),s:T.s,big:T.big,phase:R()*6.28});
-    return;
+  let sx=pp.x+20,sz=pp.z+20;
+  for(let n=0;n<16;n++){
+    const a=R()*6.28,d=rr(18,28),x=pp.x+Math.cos(a)*d,z=pp.z+Math.sin(a)*d;
+    if(x>2&&z>2&&x<W-2&&z<W-2&&!inB(x,z)){sx=x;sz=z;break;}
+  }
+  const T=MONSTER_SEQUENCE[monSeqIdx];
+  const scaleMul=1+monCycle*0.45;
+  const fallback=mkHorrorMon(T,monSeqIdx);
+  const holder=new THREE.Group();
+  holder.add(fallback);
+  holder.position.set(sx,0,sz);
+  scene.add(holder);
+
+  const monObj={
+    o:holder,
+    hp:Math.round(T.hp*scaleMul),
+    maxHp:Math.round(T.hp*scaleMul),
+    sp:T.sp*(1+monCycle*0.12),
+    s:T.s,
+    big:T.big,
+    coins:T.coins||2,
+    name:T.name,
+    phase:R()*6.28,
+    mixer:null,
+    proc:fallback
+  };
+  mons.push(monObj);
+
+  if(T.model){
+    load3DModel(T.model,T.h||2.8,false,(obj,anims)=>{
+      if(!obj||!mons.includes(monObj))return;
+      holder.remove(fallback);
+      monObj.proc=null;
+      holder.add(obj);
+      if(anims&&anims.length>0){
+        const mixer=new THREE.AnimationMixer(obj);
+        mixer.clipAction(anims[0]).play();
+        monObj.mixer=mixer;
+        activeMixers.push(mixer);
+      }
+    });
   }
 }
 
-// ---- MONSTER KILL REWARDS: Coins from all monsters, Diamonds from Big Monsters!
 function kill(m,i){
   const mx=m.o.position.x,mz=m.o.position.z;
+  if(m.mixer){
+    const idx=activeMixers.indexOf(m.mixer);
+    if(idx>=0)activeMixers.splice(idx,1);
+  }
   scene.remove(m.o);mons.splice(i,1);
   S.k++;S.xp++;
   if(S.xp>=S.need){S.lv++;S.xp=0;S.need=Math.round(S.need*1.3+3);}
 
-  // Drop Coins after killing monster
-  const coinDrops=m.big?3:1;
+  const coinDrops=m.coins||(m.big?3:1);
   for(let c=0;c<coinDrops;c++){
     const o=new THREE.Mesh(coinG,coinM);
     o.rotation.x=Math.PI/2;
     o.position.set(mx+rr(-.9,.9),.65,mz+rr(-.9,.9));
     scene.add(o);coins.push({o});
   }
-
-  // Drop Diamond after killing BIG monster
   if(m.big){
     const dObj=new THREE.Mesh(diaG,diaM);
     dObj.position.set(mx,.95,mz);
     scene.add(dObj);diamonds.push({o:dObj});
-    // Also chance to drop a Power Recharge Orb
     spawnPowerOrb(mx+rr(-1.2,1.2),mz+rr(-1.2,1.2));
   }
+
+  // Advance to next monster in sequence!
+  monSeqIdx++;
+  if(monSeqIdx>=MONSTER_SEQUENCE.length){
+    monSeqIdx=0;
+    monCycle++;
+  }
+  nextSpawnDelay=0.8;
+  hint('Next Monster ('+(monSeqIdx+1)+'/'+MONSTER_SEQUENCE.length+'): '+MONSTER_SEQUENCE[monSeqIdx].name+'!',2.2);
 }
 function dmgM(m,d,i){m.hp-=d;if(m.hp<=0)kill(m,i)}
 
-
-// ---- HAVELI-STYLE CAMERA COLLISION, ALTERNATE ORBIT & OCCLUSION FADE ----
+// ---- CAMERA COLLISION & OCCLUSION FADE ----
 const CAM_ANG=[0.45,-0.45,0.9,-0.9,1.4,-1.4,1.95,-1.95,2.6,-2.6,Math.PI];
 const occRC=new THREE.Raycaster(),occRO=new THREE.Vector3(),occRD=new THREE.Vector3(),occHits=[];
 function segBoxT(ax,ay,az,dx,dy,dz,b,pad,tm){
@@ -528,7 +719,6 @@ function updateSmartCamera(dt,pp){
   cam.position.set(cx,cy,cz);
   cam.lookAt(hx,1.45,hz);
 
-  // Occlusion fade on any building/flyover blocking line-of-sight to player (5 sample points)
   let fx=hx-cx,fz=hz-cz;const fl=Math.hypot(fx,fz)||1;fx/=fl;fz/=fl;
   const rx=-fz*0.32,rz=fx*0.32;
   const pts=[[hx,0.4,hz],[hx,1.0,hz],[hx,1.6,hz],[hx+rx,1.0,hz+rz],[hx-rx,1.0,hz-rz]];
@@ -559,8 +749,8 @@ function tick(now){
     S.t+=dt;
     if(hintT>0&&(hintT-=dt)<=0)$('hint').textContent='';
     if(S.grabCd>0)S.grabCd-=dt;
+    for(const mx of activeMixers)mx.update(dt);
 
-    // Movement & speed scaled by current Power level
     const ix=(keys.d||keys.ArrowRight?1:0)-(keys.a||keys.ArrowLeft?1:0)+stick.x;
     const iz=(keys.s||keys.ArrowDown?1:0)-(keys.w||keys.ArrowUp?1:0)+stick.y;
     if(keys.q)yaw+=1.8*dt;if(keys.e)yaw-=1.8*dt;
@@ -575,7 +765,6 @@ function tick(now){
     pp.z=Math.max(-4,Math.min(W+4,pp.z+z*spd*dt));
     push(pp,.6);
 
-    // Animate hero limbs
     const limbs=player.userData.limbs;
     if(l>.1){
       S.face=Math.atan2(x,z);player.rotation.y=S.face;
@@ -586,54 +775,50 @@ function tick(now){
       limbs.legL.rotation.x=0;limbs.legR.rotation.x=0;limbs.armL.rotation.x=0;
     }
 
-    // Manual fire trigger
     if(keys[' ']||keys.f||fireHeld)fireWeapon();
 
-    // Bike riding
     if(ride){ride.position.set(pp.x,0,pp.z);ride.rotation.y=S.face-Math.PI/2;S.fuel-=dt;if(S.fuel<=0){scene.remove(ride);ride=null}}
     else for(let i=bikes.length-1;i>=0;i--)if(bikes[i].position.distanceTo(pp)<2.2){ride=bikes[i];bikes.splice(i,1);S.fuel=16;break}
 
-    // Spawn horror monsters
-    sp_t-=dt;const pr=Math.min(1,(pp.x+pp.z)/(2*W)),cap=20+pr*50;
-    if(sp_t<=0&&mons.length<cap){
-      const n=1+(S.t>60)+(pr>.5);
-      for(let i=0;i<n;i++)spawn();
-      sp_t=Math.max(.25,1.15-pr*.55-S.t*.002);
+    // Sequential monster spawning: 1 monster at a time
+    if(mons.length===0){
+      nextSpawnDelay-=dt;
+      if(nextSpawnDelay<=0)spawnNextMonster();
     }
 
-    // Boss near exit
     const ex=Math.hypot(EX-pp.x,EZ-pp.z);
     if(!boss&&!S.open&&ex<140){
       const g=mkHorrorMon({s:1,c:0x1a0508,hair:0x050002},3);
       g.scale.setScalar(5.2);g.position.set(EX-22,0,EZ-22);
+      scene.add(g);
       boss={o:g,hp:3200,max:3200,cd:4,sp:3.3,s:5.2};
       $('bb').style.display='block';hint('MEGA HORROR BOSS!',2.5);
     }
 
-    // Update monsters & Monster Grab -> Power Down mechanic
     let grabbed=false;
     for(let i=mons.length-1;i>=0;i--){
       const m=mons[i],p=m.o.position,dx=pp.x-p.x,dz=pp.z-p.z,d=Math.hypot(dx,dz)||1;
-      if(d>85){p.set(pp.x+(R()<.5?-1:1)*40,0,pp.z+(R()<.5?-1:1)*40);continue}
+      if(d>70){p.set(pp.x+(R()<.5?-1:1)*24,0,pp.z+(R()<.5?-1:1)*24);continue}
       p.x+=dx/d*m.sp*dt;p.z+=dz/d*m.sp*dt;push(p,.5*m.s);
       m.o.rotation.y=Math.atan2(dx,dz);
 
-      // Creepy horror limb & hair sway
-      const ud=m.o.userData;
-      ud.arms[0].rotation.x=-0.7+Math.sin(now/110+m.phase)*.55;
-      ud.arms[1].rotation.x=-0.7-Math.sin(now/110+m.phase)*.55;
-      ud.head.rotation.z=Math.sin(now/180+m.phase)*.18;
+      if(m.proc){
+        const ud=m.proc.userData;
+        ud.arms[0].rotation.x=-0.7+Math.sin(now/110+m.phase)*.55;
+        ud.arms[1].rotation.x=-0.7-Math.sin(now/110+m.phase)*.55;
+        ud.head.rotation.z=Math.sin(now/180+m.phase)*.18;
+      }else if(!m.mixer){
+        m.o.position.y=Math.abs(Math.sin(now/160+m.phase))*0.18;
+      }
 
       if(d<.9+m.s*.55){
         if(ride){kill(m,i);}
         else{
           grabbed=true;
           S.hp-=(m.big?20:11)*dt;
-          // Monster catches player -> Power drains down!
           S.power=Math.max(10,S.power-(m.big?28:16)*dt);
           if(S.grabCd<=0){
             S.grabCd=2.5;
-            // Drop a green Power Orb nearby so player can reclaim lost power
             spawnPowerOrb(pp.x+rr(-7,7),pp.z+rr(-7,7));
           }
         }
@@ -650,20 +835,19 @@ function tick(now){
       if(b.cd<=0){
         b.cd=b.hp<b.max*.5?2.5:4;shake=.6;
         if(d<14){S.hp-=30;S.power=Math.max(10,S.power-25);}
-        for(let n=0;n<3;n++){const T=TY[n%2],o=mkHorrorMon(T,n);o.position.set(p.x+rr(-8,8),0,p.z+rr(-8,8));mons.push({o,hp:T.hp*2.5,sp:T.sp,s:T.s,big:false,phase:n})}
       }
       if(d<3+b.s*.8){S.hp-=35*dt;S.power=Math.max(10,S.power-25*dt);}
       $('bb').firstChild.style.width=Math.max(0,b.hp/b.max*100)+'%';
     }
 
-    // Bullets
     S.fr-=dt;
     for(let i=buls.length-1;i>=0;i--){
       const b=buls[i];b.o.position.x+=b.vx*dt;b.o.position.z+=b.vz*dt;b.l-=dt;
+      if(b.spin)b.o.rotation.y+=dt*18;
       let gone=b.l<=0;
       if(!gone)for(let j=mons.length-1;j>=0;j--){
         const m=mons[j];
-        if(Math.abs(m.o.position.x-b.o.position.x)<1.2*m.s&&Math.abs(m.o.position.z-b.o.position.z)<1.2*m.s){
+        if(Math.abs(m.o.position.x-b.o.position.x)<1.3*m.s&&Math.abs(m.o.position.z-b.o.position.z)<1.3*m.s){
           dmgM(m,b.d,j);gone=true;break;
         }
       }
@@ -674,7 +858,6 @@ function tick(now){
       if(gone){scene.remove(b.o);buls.splice(i,1)}
     }
 
-    // Collect Coins
     for(let i=coins.length-1;i>=0;i--){
       const c=coins[i],p=c.o.position,d=Math.hypot(pp.x-p.x,pp.z-p.z);
       c.o.rotation.z+=dt*4;
@@ -682,7 +865,6 @@ function tick(now){
       if(d<1.1){scene.remove(c.o);coins.splice(i,1);S.c+=5;}
     }
 
-    // Collect Diamonds (from Big Monsters)
     for(let i=diamonds.length-1;i>=0;i--){
       const dm=diamonds[i],p=dm.o.position,d=Math.hypot(pp.x-p.x,pp.z-p.z);
       dm.o.rotation.y+=dt*3.5;
@@ -690,7 +872,6 @@ function tick(now){
       if(d<1.2){scene.remove(dm.o);diamonds.splice(i,1);S.d+=1;S.hp=Math.min(S.max,S.hp+15);}
     }
 
-    // Collect Power Orbs (reclaim lost power after monster grab)
     for(let i=powerOrbs.length-1;i>=0;i--){
       const po=powerOrbs[i],p=po.o.position,d=Math.hypot(pp.x-p.x,pp.z-p.z);
       po.o.rotation.y+=dt*4;po.o.rotation.x+=dt*2;
@@ -698,20 +879,19 @@ function tick(now){
       if(d<1.2){scene.remove(po.o);powerOrbs.splice(i,1);S.power=Math.min(100,S.power+35);S.hp=Math.min(S.max,S.hp+10);}
     }
 
-    // Pick up Weapons from map crates
     let nearCrate=null,nearCrateD=1e9;
     for(let i=weaponCrates.length-1;i>=0;i--){
       const wc=weaponCrates[i],p=wc.o.position,d=Math.hypot(pp.x-p.x,pp.z-p.z);
       wc.o.children[0].rotation.y+=dt*2;
       if(d<nearCrateD){nearCrateD=d;nearCrate=wc;}
       if(d<1.6){
-        S.wpIdx=Math.max(S.wpIdx,wc.wpIdx);
+        if(!S.unlocked.includes(wc.wpIdx))S.unlocked.push(wc.wpIdx);
+        S.wpIdx=wc.wpIdx;setPlayerWeaponMesh(wc.wpIdx);
         scene.remove(wc.o);weaponCrates.splice(i,1);
-        hint('NEW WEAPON: '+WEAPONS[S.wpIdx].name+'!',2);
+        hint('CRATE WEAPON: '+WEAPONS[S.wpIdx].name+'!',2);
       }
     }
 
-    // Cars
     for(const c of cars){
       c.t+=c.dir*c.sp*dt;if(c.t>W+30)c.t=-30;if(c.t<-30)c.t=W+30;
       const lane=c.dir*3.4,x=c.ax?c.k*P+lane:c.t,z=c.ax?c.t:c.k*P-lane;
@@ -724,10 +904,11 @@ function tick(now){
     if(S.hp<=0)end(false);
     if(S.open&&ex<8)end(true);
 
-    // Top HUD live counters (Coins, Diamonds, Power, Weapon, Level)
+    const curMon=MONSTER_SEQUENCE[monSeqIdx];
     $('t').textContent=fmt(S.t);
     $('l').textContent='Lv '+S.lv;
     $('wp').textContent='🔫 '+WEAPONS[S.wpIdx].name;
+    $('monHud').textContent='👾 '+(monSeqIdx+1)+'/'+MONSTER_SEQUENCE.length+': '+curMon.name+(mons[0]?' ('+Math.max(0,Math.ceil(mons[0].hp))+')':'');
     $('c').textContent='🪙 '+S.c;
     $('dm').textContent='💎 '+S.d;
     $('pwr').textContent='⚡ '+Math.round(S.power)+'%';
@@ -736,11 +917,9 @@ function tick(now){
     $('hp').firstChild.style.width=Math.max(0,S.hp/S.max*100)+'%';
     $('xp').firstChild.style.width=S.xp/S.need*100+'%';
 
-    // Exit arrow
     $('dist').textContent='EXIT '+Math.round(ex)+'m';
     $('arr').firstChild.style.transform='rotate('+(yaw-Math.atan2(EX-pp.x,EZ-pp.z))*180/Math.PI+'deg)';
 
-    // Nearest Weapon Crate arrow
     if(nearCrate){
       $('warr').style.display='block';
       $('wdist').textContent=nearCrate.name+' '+Math.round(nearCrateD)+'m';
@@ -755,7 +934,6 @@ function tick(now){
   ren.render(scene,cam);
 }
 
-// ---- RADAR / MINIMAP (shows Monsters, Weapon Crates, Power Orbs, Diamonds, Boss)
 const rdc=$('rd'),rx=rdc.getContext('2d');
 function radar(){
   const pp=player.position,s=Math.sin(yaw),c=Math.cos(yaw);
@@ -766,10 +944,10 @@ function radar(){
     const distSq=f*f+t*t;if(distSq>3200)return;
     rx.fillStyle=col;rx.fillRect(58+t*0.95-r/2,58-f*0.95-r/2,r,r);
   };
-  mons.forEach(m=>dot(m.o.position,m.big?'#ff00ff':'#ff4040',m.big?5:3));
-  weaponCrates.forEach(w=>dot(w.o.position,'#38bdf8',6)); // Cyan square = Weapon Crate
-  powerOrbs.forEach(p=>dot(p.o.position,'#22c55e',5));    // Green dot = Power Orb
-  diamonds.forEach(d=>dot(d.o.position,'#e0f2fe',5));     // White-blue = Diamond
+  mons.forEach(m=>dot(m.o.position,m.big?'#ff00ff':'#ff4040',m.big?6:4));
+  weaponCrates.forEach(w=>dot(w.o.position,'#38bdf8',6));
+  powerOrbs.forEach(p=>dot(p.o.position,'#22c55e',5));
+  diamonds.forEach(d=>dot(d.o.position,'#e0f2fe',5));
   if(boss)dot(boss.o.position,'#ff2060',8);
   rx.fillStyle='#fff';rx.beginPath();rx.moveTo(58,50);rx.lineTo(54,63);rx.lineTo(62,63);rx.fill();
 }
