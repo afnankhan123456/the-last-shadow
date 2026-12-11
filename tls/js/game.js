@@ -22,7 +22,8 @@ renderer.domElement.id='c3d';
 $('game').insertBefore(renderer.domElement,$('game').firstChild);
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(50,1,0.1,160);
-const amb=new THREE.AmbientLight(0x6070a0,0.3);scene.add(amb);
+const amb=new THREE.AmbientLight(0x7a8bb8,0.48);scene.add(amb);
+const dirL=new THREE.DirectionalLight(0xfff4d6,0.55);dirL.position.set(12,24,10);scene.add(dirL);
 const plight=new THREE.PointLight(0xffe0a8,1.8,22,1.5);scene.add(plight);
 const world=new THREE.Group();scene.add(world);
 function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();const a=$('arrows');a.width=innerWidth;a.height=innerHeight;}
@@ -36,15 +37,15 @@ const recGeo=sg(new THREE.BoxGeometry(.8,.05,1.05));
 const hideGeo=sg(new THREE.BoxGeometry(1.5,1.9,1.5));
 const doorGeo=sg(new THREE.BoxGeometry(2.4,3,.35));
 const wallGeo=sg(new THREE.BoxGeometry(S,WH,S));
-const MS=(c,e,r)=>new THREE.MeshStandardMaterial({color:c,emissive:e||0,roughness:r==null?.8:r});
+const MS=(c,e,r)=>CARTOON.toonMat(c,e);
 
 function mkHuman(c,e){const g=new THREE.Group();const m=MS(c,e,.6);const b=new THREE.Mesh(new THREE.CylinderGeometry(.4,.45,1.1,12),m);b.position.y=.55;const h=new THREE.Mesh(new THREE.SphereGeometry(.38,12,10),m);h.position.y=1.35;g.add(b,h);return g;}
-const playerMesh=mkHuman(0xe8e0d0,0x3a3428);scene.add(playerMesh);
+const playerMesh=CARTOON.mkCartoonPlayer();scene.add(playerMesh);
 function mkShadow(){const g=new THREE.Group();const m=MS(0x000000,0x120012,1);const b=new THREE.Mesh(new THREE.CylinderGeometry(.4,.55,1.2,12),m);b.position.y=.6;const h=new THREE.Mesh(new THREE.SphereGeometry(.4,12,10),m);h.position.y=1.45;const em=new THREE.MeshBasicMaterial({color:0xff2244});for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.08,6,6),em);e.position.set(s*.16,1.5,.33);g.add(e);}
  const ring=new THREE.Mesh(new THREE.RingGeometry(.7,1.2,24),new THREE.MeshBasicMaterial({color:0x7a1a7a,transparent:true,opacity:.5,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.05;g.add(b,h,ring);g.userData.eye=em;return g;}
-const SHM=mkShadow();scene.add(SHM);
+const SHM=CARTOON.mkCartoonShadow();scene.add(SHM);
 const MD={follower:{c:0x6a1a1a,e:0x380a0a,sp:3.7},watcher:{c:0xcfcfcf,e:0x303030,sp:4.4},crawler:{c:0x3a5a1a,e:0x15260a,sp:2.9},copy:{c:0x2a3a8a,e:0x101840,sp:7},collector:{c:0xa07a10,e:0x4a3400,sp:3.6},sleeper:{c:0x6a2a7a,e:0x24103a,sp:5.3}};
-function mkMon(t){const d=MD[t];if(t==='copy')return mkHuman(d.c,d.e);const m=MS(d.c,d.e,.7);const g=new THREE.Group();let o;
+function mkMon(t){if(window.CARTOON)return CARTOON.mkCartoonMonster(t);const d=MD[t];if(t==='copy')return mkHuman(d.c,d.e);const m=MS(d.c,d.e,.7);const g=new THREE.Group();let o;
  if(t==='follower'){o=new THREE.Mesh(new THREE.ConeGeometry(.65,1.9,8),m);o.position.y=.95;}
  else if(t==='watcher'){o=new THREE.Mesh(new THREE.BoxGeometry(.7,2.3,.7),m);o.position.y=1.15;const e=new THREE.Mesh(new THREE.SphereGeometry(.2,8,8),new THREE.MeshBasicMaterial({color:0xffffff}));e.position.set(0,1.8,.36);g.add(e);}
  else if(t==='crawler'){o=new THREE.Mesh(new THREE.BoxGeometry(.9,.4,1.9),m);o.position.y=.22;}
@@ -127,13 +128,14 @@ function newLevel(){
  const loc=first?STORY.locations[0]:pick(STORY.locations);
  L={g:genMaze(cells),n:cells*2+1,cells:cells,loc:loc,first:first,safe:safe,t:0,ev:{},evList:[],coinsGot:0,unease:0,blackout:0,redOn:false,rlT:9,mwT:10,unkT:15,dblT:18,strT:-1,coinTotal:0,safeT:0,fl:rnd(20,40),shown:{},visit:null,explored:null,wallMat:null};
  L.visit=new Int16Array(L.n*L.n);L.explored=new Uint8Array(L.n*L.n);
- L.wallMat=new THREE.MeshStandardMaterial({color:loc.wall,roughness:.9});
+ L.wallMat=CARTOON.toonMat(0xffffff,0,{map:CARTOON.makeWallTex(loc.id,loc.wall)});
  calcOpen();
  const d0=bfs(1,1);L.d0=d0;
  let ex=L.open[0],bd=-1;for(const t of L.open){const v=d0[t.i+t.j*L.n];if(v>bd){bd=v;ex=t;}}L.exit=ex;
  // floor
- const fl=new THREE.Mesh(new THREE.PlaneGeometry(L.n*S,L.n*S),new THREE.MeshStandardMaterial({map:floorTex(loc.floor,L.n),roughness:1}));fl.rotation.x=-Math.PI/2;fl.position.set((L.n-1)/2*S,0,(L.n-1)/2*S);world.add(fl);
+ const fl=new THREE.Mesh(new THREE.PlaneGeometry(L.n*S,L.n*S),CARTOON.toonMat(0xffffff,0,{map:CARTOON.makeFloorTex(loc.id,L.n)}));fl.rotation.x=-Math.PI/2;fl.position.set((L.n-1)/2*S,0,(L.n-1)/2*S);world.add(fl);
  buildWalls();
+ L.locProps=CARTOON.decorateLocation(world,L,S,WH,d0,L.open,pick);
  scene.background=new THREE.Color(loc.fog);scene.fog=new THREE.Fog(loc.fog,24,55);
  amb.intensity=loc.amb;L.baseLight=1.8;plight.distance=loc.light+save.up.lamp*(loc.id==='forest'?1.6:3);
  // exit
@@ -143,7 +145,7 @@ function newLevel(){
  const ne=(first||safe)?0:1+(depth>3?1:0)+(depth>7?1:0);const pool=STORY.events.slice();
  for(let k=0;k<ne&&pool.length;k++){const e=pool.splice(ri(0,pool.length-1),1)[0];L.ev[e.id]=true;L.evList.push(e);}
  // player & trail
- P.x=S;P.z=S;P.hidden=false;P.hideT=0;P.slow=0;P.dist=0;P.sampT=0;P.tile=-1;P.face={x:0,z:-1};P.vx=P.vz=0;P.lastCoinT=-9;playerMesh.visible=true;playerMesh.position.set(P.x,0,P.z);tutHidden=false;
+ P.x=S;P.z=S;P.hidden=false;P.hideT=0;P.slow=0;P.dist=0;P.sampT=0;P.tile=-1;P.face={x:0,z:-1};P.vx=P.vz=0;P.lastCoinT=-9;playerMesh.visible=true;playerMesh.position.set(P.x,P.moving?Math.abs(Math.sin(L.t*12))*0.18:0,P.z);tutHidden=false;
  trail=[];
  // spots
  const far=(mn,mx)=>{const c=L.open.filter(t=>{const v=d0[t.i+t.j*L.n];return v>=mn&&v<=mx&&!(t.i===ex.i&&t.j===ex.j);});return c.length?pick(c):pick(L.open);};
@@ -233,7 +235,7 @@ function updPlayer(dt){
  P.moving=want;P.sprinting=!!sprint;
  if(want){const vx=ix*sp*dt,vz=iz*sp*dt;const ox=P.x,oz=P.z;moveEnt(P,vx,vz,0.5);const mv=Math.hypot(P.x-ox,P.z-oz);P.dist+=mv;runDist+=mv;P.vx=(P.x-ox)/dt;P.vz=(P.z-oz)/dt;const fl=Math.hypot(ix,iz);P.face={x:ix/fl,z:iz/fl};playerMesh.rotation.y=Math.atan2(ix,iz);
   P.stepT-=dt;if(P.stepT<=0){P.stepT=sprint?.22:.36;if(!L.ev.silent)tone(sprint?95:70,.06,'square',.025);}}
- playerMesh.position.set(P.x,0,P.z);
+ playerMesh.position.set(P.x,P.moving?Math.abs(Math.sin(L.t*12))*0.18:0,P.z);
  const ti=tileOf(P.x),tj=tileOf(P.z),tk=ti+tj*L.n;if(tk!==P.tile){P.tile=tk;if(L.visit[tk]<30000)L.visit[tk]++;}
  for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++){if(a*a+b*b>9)continue;const i=ti+a,j=tj+b;if(i>=0&&j>=0&&i<L.n&&j<L.n)L.explored[i+j*L.n]=1;}
 }
@@ -350,6 +352,7 @@ function updEvents(dt){
   D.mesh.position.set(D.x,0,D.z);
   if(D.life<=0){world.remove(D.mesh);D=null;}}
  if(REF){REF.position.set(P.x+Math.cos(L.t*.8)*3,0,P.z+Math.sin(L.t*.8)*3);REF.rotation.y=-L.t;}
+ if(L.locProps){if(L.locProps.train){L.locProps.train.position.x=-30+((L.t*14)%65);}for(const r of L.locProps.rides){r.rotation.z+=dt*1.4;}}
  if(L.strT>0){L.strT-=dt;if(L.strT<=0){const c=L.open.filter(t=>{const d=Math.hypot(t.i*S-P.x,t.j*S-P.z);return d>9&&d<14;});if(c.length){const t=pick(c);STR={x:t.i*S,z:t.j*S,mesh:mkHuman(0xffffff,0x888888),t:0};STR.mesh.position.set(STR.x,0,STR.z);STR.mesh.rotation.y=Math.atan2(P.x-STR.x,P.z-STR.z);world.add(STR.mesh);}L.strT=-1;}}
  if(STR){STR.t+=dt;if(STR.t>3&&!STR.said){STR.said=true;showMsg('"'+STORY.stranger+'"\n— ek ajnabi',6000);logAdd('Stranger',STORY.stranger);}
   if(STR.t>5.5){world.remove(STR.mesh);STR=null;L.blackout=1;tone(70,1,'sawtooth',.1,30);}}
@@ -363,7 +366,8 @@ function shiftWalls(){const n=L.n;
  for(let k=0;k<5;k++){const i=ri(2,n-3),j=ri(2,n-3);L.g[j][i]=false;}
  const near=(x,z,r)=>{if(Math.hypot(x-P.x,z-P.z)<r)return true;if(Math.hypot(x-SH.x,z-SH.z)<r)return true;for(const m of monsters)if(Math.hypot(x-m.x,z-m.z)<r)return true;for(const c of coins)if(Math.hypot(x-c.x,z-c.z)<2.6)return true;for(const h of hides)if(Math.hypot(x-h.x,z-h.z)<2.6)return true;for(const it of items)if(Math.hypot(x-it.x,z-it.z)<2.6)return true;for(const d of doors)if(Math.hypot(x-d.x,z-d.z)<2.6)return true;if(Math.hypot(x-L.exit.i*S,z-L.exit.j*S)<5)return true;if(Math.hypot(x-S,z-S)<5)return true;return false;};
  let closed=0;for(let k=0;k<40&&closed<5;k++){const i=ri(2,n-3),j=ri(2,n-3);if(L.g[j][i]||near(i*S,j*S,7))continue;L.g[j][i]=true;const d=bfs(tileOf(P.x),tileOf(P.z));if(d[L.exit.i+L.exit.j*n]<0)L.g[j][i]=false;else closed++;}
- calcOpen();L.dEx=null;buildWalls();tone(70,.7,'sawtooth',.09,40);showMsg('Moving Walls — corridor ka layout badal gaya.',3000);}
+ calcOpen();L.dEx=null;buildWalls();
+ L.locProps=CARTOON.decorateLocation(world,L,S,WH,d0,L.open,pick);tone(70,.7,'sawtooth',.09,40);showMsg('Moving Walls — corridor ka layout badal gaya.',3000);}
 
 /* ---------- LEVEL FLOW ---------- */
 function exitReached(){if(state!=='play')return;state='shop';
