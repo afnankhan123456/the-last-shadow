@@ -1,6 +1,7 @@
 (function(){
 'use strict';
-const S=4,WH=2.0,D4=[[1,0],[-1,0],[0,1],[0,-1]],TR=0.15;
+const CAM_H=20,CAM_B=12.5;
+const S=4,WH=3.2,D4=[[1,0],[-1,0],[0,1],[0,-1]],TR=0.15;
 const $=id=>document.getElementById(id);
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -22,8 +23,8 @@ renderer.domElement.id='c3d';
 $('game').insertBefore(renderer.domElement,$('game').firstChild);
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(50,1,0.1,160);
-const amb=new THREE.AmbientLight(0xa3b4d8,0.72);scene.add(amb);
-const dirL=new THREE.DirectionalLight(0xfff4d6,0.55);dirL.position.set(12,24,10);scene.add(dirL);
+const amb=new THREE.AmbientLight(0xa3b4d8,0.5);scene.add(amb);
+const dirL=new THREE.DirectionalLight(0xfff4d6,1.0);dirL.position.set(-14,26,12);scene.add(dirL);
 const plight=new THREE.PointLight(0xffe0a8,1.8,22,1.5);scene.add(plight);
 const world=new THREE.Group();scene.add(world);
 function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();const a=$('arrows');a.width=innerWidth;a.height=innerHeight;}
@@ -110,7 +111,7 @@ function addDecal(x,z,id){const m=new THREE.Mesh(new THREE.PlaneGeometry(3.2,3.2
 function floorTex(col,n){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='#'+col.toString(16).padStart(6,'0');x.fillRect(0,0,64,64);x.strokeStyle='rgba(0,0,0,.4)';x.lineWidth=2;x.strokeRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(n,n);return t;}
 
 /* ---------- LEVEL BUILD ---------- */
-function clearWorld(){for(let i=world.children.length-1;i>=0;i--){const c=world.children[i];world.remove(c);c.traverse(o=>{if(o.geometry&&!SHARED.has(o.geometry))o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();}});}
+function clearWorld(){for(let i=world.children.length-1;i>=0;i--){const c=world.children[i];world.remove(c);c.traverse(o=>{if(o.geometry&&!SHARED.has(o.geometry))o.geometry.dispose();if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(function(mm){if(mm.map)mm.map.dispose();});}});}
  hides=[];coins=[];items=[];doors=[];monsters=[];trail=[];D=null;REF=null;STR=null;hintRing=null;}
 function buildWalls(){if(L.wallMesh){world.remove(L.wallMesh);L.wallMesh.dispose();}
  let cnt=0;for(let j=0;j<L.n;j++)for(let i=0;i<L.n;i++)if(L.g[j][i])cnt++;
@@ -129,7 +130,7 @@ function newLevel(){
  const rm=LOCATIONS_ENGINE.generateRoomsMap(cells);
  L={g:rm.g,n:rm.n,rooms:rm.rooms,cells:cells,loc:loc,first:first,safe:safe,t:0,ev:{},evList:[],coinsGot:0,unease:0,blackout:0,redOn:false,rlT:9,mwT:10,unkT:15,dblT:18,strT:-1,coinTotal:0,safeT:0,fl:rnd(20,40),shown:{},visit:null,explored:null,wallMat:null};
  L.visit=new Int16Array(L.n*L.n);L.explored=new Uint8Array(L.n*L.n);
- L.wallMat=CARTOON.toonMat(0xffffff,0,{map:CARTOON.makeWallTex(loc.id,loc.wall)});
+ L.wallMat=CARTOON.makeWallMats(loc.id,loc.wall);
  calcOpen();
  const spR=L.rooms[0]||{cx:1,cy:1};const d0=bfs(spR.cx,spR.cy);L.d0=d0;
  let ex=L.open[0],bd=-1;for(const t of L.open){const v=d0[t.i+t.j*L.n];if(v>bd){bd=v;ex=t;}}L.exit=ex;
@@ -138,7 +139,7 @@ function newLevel(){
  buildWalls();
  L.locProps=LOCATIONS_ENGINE.buildLocationInteriors(world,L,S,WH,d0,L.open,pick);
  scene.background=new THREE.Color(loc.fog);scene.fog=new THREE.Fog(loc.fog,32,78);
- amb.intensity=loc.id==='forest'?0.22:0.72;L.baseLight=1.8;plight.distance=loc.light+save.up.lamp*(loc.id==='forest'?1.6:3);
+ amb.intensity=loc.id==='forest'?0.2:0.5;L.baseLight=1.8;plight.distance=loc.light+save.up.lamp*(loc.id==='forest'?1.6:3);
  // exit
  const eg=new THREE.Group();const ring=new THREE.Mesh(new THREE.RingGeometry(1,1.6,28),new THREE.MeshBasicMaterial({color:0x38e8ff,transparent:true,opacity:.8,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.06;
  const beam=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,6,8),new THREE.MeshBasicMaterial({color:0x38e8ff,transparent:true,opacity:.35}));beam.position.y=3;eg.add(ring,beam);eg.position.set(ex.i*S,0,ex.j*S);world.add(eg);L.exitMesh=eg;
@@ -454,9 +455,9 @@ function update(dt){
 function render(){
  CARTOON.animateAll([playerMesh,SHM].concat(monsters.map(function(m){m.mesh.userData.awake=m.awake;return m.mesh;}),D?[D.mesh]:[],STR?[STR.mesh]:[]),performance.now()/1000);
  if(L){const sh=L.unease>0?(Math.random()-.5)*L.unease*1.2:0;const cx=P.x,cz=P.z;
-  camera.position.x+=(cx-camera.position.x)*0.2;camera.position.z+=(cz+9-camera.position.z)*0.2;
-  if(!L._cam){camera.position.set(cx,25,cz+9);L._cam=1;}camera.position.y=25;
-  camera.position.x+=sh;camera.lookAt(camera.position.x-sh,0,camera.position.z-9);
+  camera.position.x+=(cx-camera.position.x)*0.2;camera.position.z+=(cz+CAM_B-camera.position.z)*0.2;
+  if(!L._cam){camera.position.set(cx,CAM_H,cz+CAM_B);L._cam=1;}camera.position.y=CAM_H;
+  camera.position.x+=sh;camera.lookAt(camera.position.x-sh,0.6,camera.position.z-CAM_B-1);
   plight.position.set(P.x,5,P.z);drawArrows();drawMini();}
  renderer.render(scene,camera);}
 let last=performance.now();

@@ -520,13 +520,24 @@
     return finish(g, rig, { sleepFace: sleepFace, awakeFace: awakeFace, snore: snore, z: z });
   }
 
+  function addBlob(g, r) {
+    const blob = new THREE.Mesh(
+      new THREE.CircleGeometry(r, 16),
+      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false })
+    );
+    blob.rotation.x = -Math.PI / 2;
+    blob.position.y = 0.05;
+    g.add(blob);
+    return g;
+  }
+
   function mkCartoonMonster(type) {
-    if (type === 'copy') return mkCopy();
-    if (type === 'follower') return mkFollower();
-    if (type === 'watcher') return mkWatcher();
-    if (type === 'crawler') return mkCrawler();
-    if (type === 'collector') return mkCollector();
-    return mkSleeper();
+    if (type === 'copy') return addBlob(mkCopy(), 0.6);
+    if (type === 'follower') return addBlob(mkFollower(), 0.85);
+    if (type === 'watcher') return addBlob(mkWatcher(), 0.75);
+    if (type === 'crawler') return addBlob(mkCrawler(), 1.0);
+    if (type === 'collector') return addBlob(mkCollector(), 0.95);
+    return addBlob(mkSleeper(), 1.0);
   }
 
   // Called once per frame from game.js render():  CARTOON.animateAll([meshes...], seconds)

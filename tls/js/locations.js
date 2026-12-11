@@ -88,10 +88,20 @@
     const rooms = L.rooms || [];
     const P = PR();
 
-    const place = function (obj, x, z, rotY) {
+    const place = function (obj, x, z, rotY, noShadow) {
       obj.position.set(x, 0, z);
       if (rotY) obj.rotation.y = rotY;
       worldGroup.add(obj);
+      if (!noShadow) { // soft contact shadow so props sit on the floor instead of floating
+        obj.updateMatrixWorld(true);
+        const b = new THREE.Box3().setFromObject(obj), sz = new THREE.Vector3(), ct = new THREE.Vector3();
+        b.getSize(sz); b.getCenter(ct);
+        const r = Math.max(0.5, Math.min(1.7, Math.max(sz.x, sz.z) * 0.58));
+        const sh = new THREE.Mesh(new THREE.CircleGeometry(r, 16), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.26, depthWrite: false }));
+        sh.rotation.x = -Math.PI / 2;
+        sh.position.set(ct.x, 0.035, ct.z);
+        worldGroup.add(sh);
+      }
     };
 
     rooms.forEach(function (r, idx) {
@@ -112,10 +122,10 @@
 
       // floor accent in the middle of the room
       const rugR = Math.min(r.w, r.h) * S * 0.3;
-      if (locId === 'carnival') place(P.rug(idx % 2 ? 0xfacc15 : 0xff66aa, rugR), wx, wz);
-      else if (locId === 'lab') place(P.rug(0x38bdf8, rugR), wx, wz);
-      else if (locId === 'drowned') place(P.puddle(rugR * 0.7), wx + 0.6, wz - 0.4);
-      else if (locId === 'station' && idx % 2 === 0) place(P.rug(0xeab308, rugR * 0.8), wx, wz);
+      if (locId === 'carnival') place(P.rug(idx % 2 ? 0xfacc15 : 0xff66aa, rugR), wx, wz, 0, true);
+      else if (locId === 'lab') place(P.rug(0x38bdf8, rugR), wx, wz, 0, true);
+      else if (locId === 'drowned') place(P.puddle(rugR * 0.7), wx + 0.6, wz - 0.4, 0, true);
+      else if (locId === 'station' && idx % 2 === 0) place(P.rug(0xeab308, rugR * 0.8), wx, wz, 0, true);
 
       // props in the 4 corners (hugging the walls, facing the room)
       const m = 1.2;

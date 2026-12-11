@@ -230,10 +230,10 @@
     } else if (locId === 'drowned') {
       // wet blue bricks, light waterline, moss
       for (let row = 0; row < 8; row++) {
-        const off = (row % 2) * 20;
-        for (let col = -1; col < 4; col++) {
+        const off = (row % 2) * 16;
+        for (let col = -1; col < 5; col++) {
           x.fillStyle = shadeHex(baseHex, ((row * 3 + col) % 3) * 8 - 6);
-          x.fillRect(col * 40 + off + 1, row * 16 + 1, 38, 14);
+          x.fillRect(col * 32 + off + 1, row * 16 + 1, 30, 14);
         }
       }
       x.fillStyle = 'rgba(125,211,252,0.32)';
@@ -277,16 +277,44 @@
       for (let y = 32; y < 128; y += 32) { x.beginPath(); x.moveTo(0, y); x.lineTo(128, y); x.stroke(); }
     }
 
-    // bold cartoon border + soft top highlight on every wall
-    x.strokeStyle = '#0d0e14';
-    x.lineWidth = 6;
-    x.strokeRect(3, 3, 122, 122);
-    x.fillStyle = 'rgba(255,255,255,0.14)';
-    x.fillRect(6, 6, 116, 10);
+    // NO black border any more: walls must join into one solid 3D block.
+    // soft contact-shadow at the foot of the wall + light edge at the top = depth
+    const gr = x.createLinearGradient(0, 70, 0, 128);
+    gr.addColorStop(0, 'rgba(0,0,0,0)');
+    gr.addColorStop(1, 'rgba(0,0,0,0.38)');
+    x.fillStyle = gr;
+    x.fillRect(0, 70, 128, 58);
+    x.fillStyle = 'rgba(255,255,255,0.16)';
+    x.fillRect(0, 0, 128, 8);
 
     const t = new THREE.CanvasTexture(c);
     t.anisotropy = 4;
     return t;
+  }
+
+  // Roof of the wall block: flat, lighter, no lines (so the tops join into one clean surface)
+  function makeWallTopTex(locId, baseHex) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const x = c.getContext('2d');
+    const col = { station: 0x5b6475, carnival: 0xfde7c8, hospital: 0x9fb8b4, drowned: 0x2f6f93, forest: 0x4d7c0f, lab: 0x3b4a78 }[locId];
+    x.fillStyle = shadeHex(col === undefined ? baseHex : col, 12);
+    x.fillRect(0, 0, 64, 64);
+    x.fillStyle = shadeHex(col === undefined ? baseHex : col, -14);
+    for (const p of [[10, 12, 6], [44, 20, 5], [26, 46, 7], [54, 54, 4], [8, 52, 4]]) {
+      x.beginPath(); x.arc(p[0], p[1], p[2], 0, 7); x.fill();
+    }
+    if (locId === 'carnival') { x.fillStyle = '#ef4444'; for (let i = 0; i < 64; i += 16) x.fillRect(i, 0, 8, 64); }
+    if (locId === 'lab') { x.fillStyle = '#38bdf8'; x.fillRect(30, 30, 4, 4); }
+    return new THREE.CanvasTexture(c);
+  }
+
+  // [+x, -x, roof, floor, +z, -z]  ->  BoxGeometry material order
+  function makeWallMats(locId, baseHex) {
+    const side = toonMat(0xffffff, 0, { map: makeWallTex(locId, baseHex) });
+    const top = toonMat(0xffffff, 0, { map: makeWallTopTex(locId, baseHex) });
+    const bottom = toonMat(0x222222);
+    return [side, side, top, bottom, side, side];
   }
 
   /* NOTE: characters (player / shadow / monsters) now live in characters.js.
@@ -297,6 +325,7 @@
     outlineMat: outlineMat,
     part: part,
     makeFloorTex: makeFloorTex,
-    makeWallTex: makeWallTex
+    makeWallTex: makeWallTex,
+    makeWallMats: makeWallMats
   };
 })();
