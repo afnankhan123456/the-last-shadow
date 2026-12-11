@@ -95,3 +95,19 @@ kbd{display:inline-block;min-width:24px;padding:1px 6px;border:1px solid #6b5a75
 #bFire:active{transform:scale(.93)}
 .pwrBar{width:90px;height:8px;background:#1f2937;border-radius:4px;overflow:hidden;display:inline-block}
 .pwrBar i{display:block;height:100%;background:linear-gradient(90deg,#ef4444,#22c55e);transition:width .15s}
+
+/* ---------- AMMO STATES, WEAPON STATION & QUICK BUTTON ---------- */
+#hud .pill.wpn.ammoLow{border-color:#f59e0b;color:#fde68a}
+#hud .pill.wpn.ammoEmpty{border-color:#ef4444;color:#fca5a5}
+#bStation{position:absolute;left:50%;bottom:28%;transform:translateX(-50%);z-index:6;background:linear-gradient(180deg,#d97706,#92400e);color:#fff;border:2px solid #fbbf24;border-radius:10px;padding:9px 18px;font-size:14px;font-weight:bold;letter-spacing:.05em;box-shadow:0 0 18px rgba(251,191,36,.55);cursor:pointer}
+#bStation:hover{filter:brightness(1.12)}
+.wsGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:12px 0;text-align:left}
+.wsCard{background:#121521;border:1px solid #3f3854;border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.wsCard.active{border-color:#38bdf8;box-shadow:0 0 12px rgba(56,189,248,.25)}
+.wsHead{display:flex;justify-content:space-between;align-items:center;font-weight:bold;color:#fff;font-size:15px}
+.wsMeta{font-size:12px;color:#b8b2c8;line-height:1.4}
+.wsActs{display:flex;gap:8px;margin-top:4px;flex-wrap:wrap}
+.wsBtn{background:#1e293b;color:#f8fafc;border:1px solid #64748b;border-radius:5px;padding:6px 10px;font-size:12px;font-weight:bold;cursor:pointer}
+.wsBtn.buy{background:#0284c7;border-color:#38bdf8}
+.wsBtn.ammo{background:#b45309;border-color:#fbbf24}
+.wsBtn:disabled{opacity:.45;cursor:not-allowed}
