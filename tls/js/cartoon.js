@@ -1,26 +1,30 @@
 (function () {
   'use strict';
 
-  // 3-band cel-shading gradient map for Three.js r128 MeshToonMaterial
-  const gradData = new Uint8Array([80, 80, 80, 255, 165, 165, 165, 255, 255, 255, 255, 255]);
-  const toonGrad = new THREE.DataTexture(gradData, 3, 1, THREE.RGBAFormat);
+  // 4-band crisp cel-shading gradient for Three.js r128 MeshToonMaterial
+  const gradData = new Uint8Array([
+    70, 70, 70, 255,
+    135, 135, 135, 255,
+    205, 205, 205, 255,
+    255, 255, 255, 255
+  ]);
+  const toonGrad = new THREE.DataTexture(gradData, 4, 1, THREE.RGBAFormat);
   toonGrad.minFilter = THREE.NearestFilter;
   toonGrad.magFilter = THREE.NearestFilter;
   toonGrad.needsUpdate = true;
 
   function toonMat(color, emissive, opts) {
-    const o = Object.assign({
+    return new THREE.MeshToonMaterial(Object.assign({
       color: color,
       gradientMap: toonGrad,
       emissive: emissive || 0x000000,
-      emissiveIntensity: emissive ? 0.5 : 0
-    }, opts || {});
-    return new THREE.MeshToonMaterial(o);
+      emissiveIntensity: emissive ? 0.45 : 0
+    }, opts || {}));
   }
 
-  const outlineMat = new THREE.MeshBasicMaterial({ color: 0x08080c, side: THREE.BackSide });
+  const outlineMat = new THREE.MeshBasicMaterial({ color: 0x09090d, side: THREE.BackSide });
   function addOutline(mesh, scale) {
-    const s = scale || 1.07;
+    const s = scale || 1.08;
     const out = new THREE.Mesh(mesh.geometry, outlineMat);
     out.position.copy(mesh.position);
     out.rotation.copy(mesh.rotation);
@@ -29,98 +33,116 @@
     return out;
   }
 
-  /* ---------- PROCEDURAL CARTOON FLOOR & WALL TEXTURES ---------- */
+  /* ---------- HIGH-DETAIL 256x256 CARTOON TEXTURES ---------- */
   function makeFloorTex(locId, repeatN) {
     const c = document.createElement('canvas');
-    c.width = c.height = 128;
+    c.width = c.height = 256;
     const x = c.getContext('2d');
 
     if (locId === 'hospital') {
-      // Sterile/grimy hospital tiles with subtle cracks & stains (Screenshots 688-695)
-      x.fillStyle = '#536260';
-      x.fillRect(0, 0, 128, 128);
+      // Grimy hospital square tiles with cracks & bloodstains (Screenshots 688-695)
+      x.fillStyle = '#5a6b68';
+      x.fillRect(0, 0, 256, 256);
       for (let ty = 0; ty < 4; ty++) {
         for (let tx = 0; tx < 4; tx++) {
-          x.fillStyle = (tx + ty) % 2 === 0 ? '#5c6c6a' : '#4b5a58';
-          x.fillRect(tx * 32 + 1, ty * 32 + 1, 30, 30);
+          x.fillStyle = (tx + ty) % 2 === 0 ? '#667874' : '#52625f';
+          x.fillRect(tx * 64 + 2, ty * 64 + 2, 60, 60);
         }
       }
-      x.strokeStyle = '#252f2e';
-      x.lineWidth = 2;
-      for (let i = 0; i <= 128; i += 32) {
-        x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 128); x.stroke();
-        x.beginPath(); x.moveTo(0, i); x.lineTo(128, i); x.stroke();
+      x.strokeStyle = '#242e2c';
+      x.lineWidth = 4;
+      for (let i = 0; i <= 256; i += 64) {
+        x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 256); x.stroke();
+        x.beginPath(); x.moveTo(0, i); x.lineTo(256, i); x.stroke();
       }
-      // Subtle dark stain
-      x.fillStyle = 'rgba(110, 18, 22, 0.28)';
-      x.beginPath(); x.arc(82, 46, 11, 0, 7); x.fill();
+      // Tile cracks & subtle stain
+      x.strokeStyle = '#2d3735';
+      x.lineWidth = 2;
+      x.beginPath(); x.moveTo(74, 80); x.lineTo(96, 102); x.lineTo(88, 118); x.stroke();
+      x.fillStyle = 'rgba(130, 20, 25, 0.32)';
+      x.beginPath(); x.arc(172, 92, 18, 0, 7); x.fill();
+      x.beginPath(); x.arc(188, 104, 8, 0, 7); x.fill();
     } else if (locId === 'forest') {
-      // Mossy grass & stone ruin tiles (Screenshot 687)
-      x.fillStyle = '#4f6d28';
-      x.fillRect(0, 0, 128, 128);
-      // Stone path tiles in center
-      x.fillStyle = '#6f7378';
-      x.fillRect(16, 16, 44, 44);
-      x.fillRect(68, 20, 40, 36);
-      x.fillRect(22, 70, 38, 42);
-      x.strokeStyle = '#2d3238';
-      x.lineWidth = 3;
-      x.strokeRect(16, 16, 44, 44);
-      x.strokeRect(68, 20, 40, 36);
-      x.strokeRect(22, 70, 38, 42);
-      // Grass tufts
-      x.fillStyle = '#698f36';
-      x.fillRect(80, 82, 10, 6);
-      x.fillRect(96, 98, 8, 6);
-      x.fillRect(8, 92, 10, 5);
+      // Mossy green grass + cobblestone ruin tiles (Screenshot 687)
+      x.fillStyle = '#557a2a';
+      x.fillRect(0, 0, 256, 256);
+      // Cobblestone ruin patches
+      const stones = [[24, 24, 86, 86], [126, 32, 92, 74], [34, 136, 80, 92], [134, 132, 94, 88]];
+      for (const [sx, sy, sw, sh] of stones) {
+        x.fillStyle = '#7b8088';
+        x.fillRect(sx, sy, sw, sh);
+        x.fillStyle = '#8e939c';
+        x.fillRect(sx + 6, sy + 6, sw - 16, sh - 16);
+        x.strokeStyle = '#2c3036';
+        x.lineWidth = 5;
+        x.strokeRect(sx, sy, sw, sh);
+      }
+      // Cartoon grass blades
+      x.fillStyle = '#73a338';
+      for (const [gx, gy] of [[10, 120], [220, 20], [116, 232], [230, 140], [12, 220]]) {
+        x.fillRect(gx, gy, 14, 8);
+        x.fillRect(gx + 4, gy - 6, 6, 6);
+      }
     } else if (locId === 'station') {
-      // Old railway cobblestone & platform tiles
-      x.fillStyle = '#3b404a';
-      x.fillRect(0, 0, 128, 128);
+      // Railway cobblestone platform with yellow safety stripe
+      x.fillStyle = '#3f4552';
+      x.fillRect(0, 0, 256, 256);
       for (let ty = 0; ty < 4; ty++) {
         for (let tx = 0; tx < 4; tx++) {
-          x.fillStyle = (tx + ty) % 2 === 0 ? '#454b57' : '#353a44';
-          x.fillRect(tx * 32 + 2, ty * 32 + 2, 28, 28);
+          x.fillStyle = (tx + ty) % 2 === 0 ? '#4d5463' : '#383e4a';
+          x.fillRect(tx * 64 + 3, ty * 64 + 3, 58, 58);
         }
       }
-      // Yellow platform safety stripe on edge
-      x.fillStyle = '#caa030';
-      x.fillRect(0, 116, 128, 8);
+      x.strokeStyle = '#1d2129';
+      x.lineWidth = 4;
+      x.strokeRect(0, 0, 256, 256);
+      x.fillStyle = '#eab308';
+      x.fillRect(0, 228, 256, 18);
+      x.fillStyle = '#1d2129';
+      for (let i = 0; i < 256; i += 32) x.fillRect(i, 228, 12, 18);
     } else if (locId === 'carnival') {
-      // Checkered carnival plaza
+      // Vibrant eerie carnival checkered plaza
       for (let ty = 0; ty < 4; ty++) {
         for (let tx = 0; tx < 4; tx++) {
-          x.fillStyle = (tx + ty) % 2 === 0 ? '#5c2648' : '#3a1830';
-          x.fillRect(tx * 32, ty * 32, 32, 32);
+          x.fillStyle = (tx + ty) % 2 === 0 ? '#6b2852' : '#401835';
+          x.fillRect(tx * 64, ty * 64, 64, 64);
         }
       }
-      x.strokeStyle = '#220b1a';
-      x.lineWidth = 2;
-      x.strokeRect(0, 0, 128, 128);
-    } else if (locId === 'drowned') {
-      // Wet blue-slate tiles with water ripples
-      x.fillStyle = '#153b52';
-      x.fillRect(0, 0, 128, 128);
-      x.strokeStyle = '#0b2230';
-      x.lineWidth = 3;
-      for (let i = 0; i <= 128; i += 32) {
-        x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 128); x.stroke();
-        x.beginPath(); x.moveTo(0, i); x.lineTo(128, i); x.stroke();
+      x.strokeStyle = '#240b1d';
+      x.lineWidth = 4;
+      for (let i = 0; i <= 256; i += 64) {
+        x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 256); x.stroke();
+        x.beginPath(); x.moveTo(0, i); x.lineTo(256, i); x.stroke();
       }
-      x.strokeStyle = 'rgba(110, 210, 255, 0.35)';
-      x.lineWidth = 2;
-      x.beginPath(); x.arc(54, 64, 18, 0.3, 2.5); x.stroke();
-      x.beginPath(); x.arc(90, 32, 12, 0.8, 3.1); x.stroke();
+      x.fillStyle = 'rgba(250, 204, 21, 0.22)';
+      x.beginPath(); x.arc(128, 128, 20, 0, 7); x.fill();
+    } else if (locId === 'drowned') {
+      // Wet blue-slate tiles with cartoon water ripples
+      x.fillStyle = '#184763';
+      x.fillRect(0, 0, 256, 256);
+      for (let ty = 0; ty < 4; ty++) {
+        for (let tx = 0; tx < 4; tx++) {
+          x.fillStyle = (tx + ty) % 2 === 0 ? '#1d5475' : '#143f59';
+          x.fillRect(tx * 64 + 2, ty * 64 + 2, 60, 60);
+        }
+      }
+      x.strokeStyle = '#0a2233';
+      x.lineWidth = 4;
+      x.strokeRect(0, 0, 256, 256);
+      x.strokeStyle = 'rgba(125, 211, 252, 0.45)';
+      x.lineWidth = 3;
+      x.beginPath(); x.arc(96, 112, 28, 0.2, 2.4); x.stroke();
+      x.beginPath(); x.arc(185, 68, 18, 0.8, 3.0); x.stroke();
     } else {
-      // Memory Lab clean sci-fi grid
-      x.fillStyle = '#293048';
-      x.fillRect(0, 0, 128, 128);
-      x.strokeStyle = '#405080';
-      x.lineWidth = 2;
-      x.strokeRect(2, 2, 124, 124);
-      x.strokeRect(32, 32, 64, 64);
-      x.fillStyle = '#5070c0';
-      x.fillRect(60, 60, 8, 8);
+      // Memory Lab sci-fi grid tiles
+      x.fillStyle = '#2b344f';
+      x.fillRect(0, 0, 256, 256);
+      x.strokeStyle = '#47598a';
+      x.lineWidth = 4;
+      x.strokeRect(2, 2, 252, 252);
+      x.strokeRect(64, 64, 128, 128);
+      x.fillStyle = '#38bdf8';
+      x.fillRect(122, 122, 12, 12);
     }
 
     const t = new THREE.CanvasTexture(c);
@@ -135,71 +157,68 @@
     const x = c.getContext('2d');
     x.fillStyle = '#' + baseHex.toString(16).padStart(6, '0');
     x.fillRect(0, 0, 128, 128);
-    // Cartoon brick / panel lines
-    x.strokeStyle = '#121218';
-    x.lineWidth = 4;
+    // Bold cartoon trim & brick lines
+    x.strokeStyle = '#0d0e14';
+    x.lineWidth = 5;
     x.strokeRect(2, 2, 124, 124);
     x.lineWidth = 2;
     for (let y = 32; y < 128; y += 32) {
       x.beginPath(); x.moveTo(0, y); x.lineTo(128, y); x.stroke();
     }
-    if (locId === 'hospital' || locId === 'lab') {
-      // Top trim band
-      x.fillStyle = 'rgba(255,255,255,0.16)';
-      x.fillRect(4, 4, 120, 18);
-    }
+    x.fillStyle = 'rgba(255,255,255,0.18)';
+    x.fillRect(5, 5, 118, 16);
     return new THREE.CanvasTexture(c);
   }
 
   /* ---------- CARTOON CHARACTERS & MONSTERS ---------- */
   function mkCartoonPlayer() {
     const g = new THREE.Group();
-    const shirt = toonMat(0x38bdf8, 0x0a2540);
-    const skin = toonMat(0xfde0c2, 0x2a1a10);
+    const jacket = toonMat(0x38bdf8, 0x0c4a6e);
+    const skin = toonMat(0xfde0c2, 0x2b190e);
     const pants = toonMat(0x1e293b);
-    const pack = toonMat(0xd97706);
-
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.42, 0.85, 10), shirt);
-    torso.position.y = 0.72;
-    g.add(torso); addOutline(torso);
+    const pack = toonMat(0xea580c);
 
     const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.45, 10), pants);
     legs.position.y = 0.22;
     g.add(legs); addOutline(legs);
 
-    // Big expressive cartoon head
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.46, 14, 12), skin);
-    head.position.y = 1.48;
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.44, 0.85, 10), jacket);
+    torso.position.y = 0.72;
+    g.add(torso); addOutline(torso);
+
+    // Expressive cartoon head
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.48, 14, 12), skin);
+    head.position.y = 1.5;
     g.add(head); addOutline(head);
 
-    // Hair cap
-    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.47, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), toonMat(0x2b1d14));
-    hair.position.y = 1.54;
+    const hair = new THREE.Mesh(
+      new THREE.SphereGeometry(0.49, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.56),
+      toonMat(0x291a10)
+    );
+    hair.position.y = 1.56;
     g.add(hair);
 
-    // Cartoon eyes
     const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
     for (const s of [-1, 1]) {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), eyeMat);
-      eye.position.set(s * 0.16, 1.48, 0.41);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), eyeMat);
+      eye.position.set(s * 0.17, 1.5, 0.42);
       g.add(eye);
     }
 
-    // Backpack
-    const bp = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.55, 0.28), pack);
-    bp.position.set(0, 0.78, -0.36);
+    const bp = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.56, 0.28), pack);
+    bp.position.set(0, 0.78, -0.38);
     g.add(bp); addOutline(bp);
 
-    // Handheld warm flashlight
-    const torch = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.35, 8), toonMat(0xfacc15, 0xca8a04));
+    // Lantern / Flashlight
+    const torch = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 0.36, 8), toonMat(0xfacc15, 0xca8a04));
     torch.rotation.x = Math.PI / 2;
-    torch.position.set(0.36, 0.75, 0.38);
+    torch.position.set(0.38, 0.78, 0.4);
     g.add(torch);
 
-    // Warm yellow ground lantern pool (like Screenshot 687!)
+    // Warm yellow lantern pool on floor (Screenshot 687)
     const pool = new THREE.Mesh(
-      new THREE.CircleGeometry(3.2, 24),
-      new THREE.MeshBasicMaterial({ color: 0xffe875, transparent: true, opacity: 0.16, depthWrite: false })
+      new THREE.CircleGeometry(3.6, 28),
+      new THREE.MeshBasicMaterial({ color: 0xffe875, transparent: true, opacity: 0.2, depthWrite: false })
     );
     pool.rotation.x = -Math.PI / 2;
     pool.position.y = 0.04;
@@ -210,49 +229,48 @@
   }
 
   function mkCartoonShadow() {
-    // Spooky-cute cartoon shadow creature with big glowing eyes & jagged grin (Screenshot 687)
+    // Spooky-cute cartoon shadow creature with glowing eyes & jagged grin (Screenshot 687)
     const g = new THREE.Group();
-    const dark = new THREE.MeshBasicMaterial({ color: 0x050508 });
+    const dark = new THREE.MeshBasicMaterial({ color: 0x050509 });
 
-    const body = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.35, 10), dark);
+    const body = new THREE.Mesh(new THREE.ConeGeometry(0.56, 1.35, 10), dark);
     body.position.y = 0.72;
     g.add(body);
 
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.48, 14, 12), dark);
-    head.position.y = 1.48;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 12), dark);
+    head.position.y = 1.5;
     g.add(head);
 
-    // Jagged cartoon shadow horns/wisps
     for (const s of [-1, 1]) {
-      const horn = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.42, 6), dark);
-      horn.position.set(s * 0.3, 1.92, 0);
+      const horn = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.45, 6), dark);
+      horn.position.set(s * 0.32, 1.96, 0);
       horn.rotation.z = -s * 0.35;
       g.add(horn);
 
-      const arm = new THREE.Mesh(new THREE.CapsuleGeometry ? new THREE.CylinderGeometry(0.08, 0.12, 0.55, 6) : new THREE.CylinderGeometry(0.08, 0.12, 0.55, 6), dark);
-      arm.position.set(s * 0.52, 0.95, 0.15);
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 0.58, 6), dark);
+      arm.position.set(s * 0.55, 0.96, 0.16);
       arm.rotation.z = s * 0.65;
       g.add(arm);
     }
 
-    // Glowing eyes + jagged cartoon grin
     const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff2244 });
     for (const s of [-1, 1]) {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), eyeMat);
-      eye.position.set(s * 0.18, 1.54, 0.41);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), eyeMat);
+      eye.position.set(s * 0.19, 1.56, 0.43);
       eye.scale.set(1, 1.3, 0.6);
       g.add(eye);
     }
+
     const grin = new THREE.Mesh(
-      new THREE.BoxGeometry(0.38, 0.09, 0.08),
+      new THREE.BoxGeometry(0.4, 0.1, 0.08),
       new THREE.MeshBasicMaterial({ color: 0xffffff })
     );
-    grin.position.set(0, 1.32, 0.43);
+    grin.position.set(0, 1.34, 0.45);
     g.add(grin);
 
     const ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.75, 1.25, 24),
-      new THREE.MeshBasicMaterial({ color: 0x7a1a7a, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
+      new THREE.RingGeometry(0.78, 1.28, 24),
+      new THREE.MeshBasicMaterial({ color: 0x9333ea, transparent: true, opacity: 0.5, side: THREE.DoubleSide })
     );
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.05;
@@ -269,55 +287,53 @@
       const m = toonMat(0x3b82f6, 0x1d4ed8);
       const b = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.42, 1.0, 10), m);
       b.position.y = 0.55;
-      const h = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), m);
-      h.position.y = 1.38;
+      const h = new THREE.Mesh(new THREE.SphereGeometry(0.44, 12, 10), m);
+      h.position.y = 1.4;
       g.add(b, h); addOutline(b); addOutline(h);
       return g;
     }
 
     if (type === 'follower') {
-      const m = toonMat(0xb91c1c, 0x450a0a);
-      const cloak = new THREE.Mesh(new THREE.ConeGeometry(0.62, 1.75, 10), m);
+      const cloak = new THREE.Mesh(new THREE.ConeGeometry(0.62, 1.75, 10), toonMat(0xb91c1c, 0x450a0a));
       cloak.position.y = 0.88;
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.38, 12, 10), toonMat(0x1f0808));
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.4, 12, 10), toonMat(0x1f0808));
       head.position.y = 1.55;
       g.add(cloak, head); addOutline(cloak); addOutline(head);
       for (const s of [-1, 1]) {
-        const e = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 6), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
-        e.position.set(s * 0.14, 1.56, 0.34);
+        const e = new THREE.Mesh(new THREE.SphereGeometry(0.085, 6, 6), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+        e.position.set(s * 0.15, 1.58, 0.36);
         g.add(e);
       }
     } else if (type === 'watcher') {
       const m = toonMat(0xe2e8f0, 0x334155);
-      const b = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.95, 0.65), m);
-      b.position.y = 1.0;
-      const h = new THREE.Mesh(new THREE.SphereGeometry(0.45, 12, 10), m);
-      h.position.y = 2.1;
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
-      eye.position.set(0, 2.1, 0.38);
-      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 8), new THREE.MeshBasicMaterial({ color: 0x000000 }));
-      pupil.position.set(0, 2.1, 0.55);
+      const b = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.9, 0.65), m);
+      b.position.y = 0.98;
+      const h = new THREE.Mesh(new THREE.SphereGeometry(0.46, 12, 10), m);
+      h.position.y = 2.08;
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+      eye.position.set(0, 2.08, 0.4);
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), new THREE.MeshBasicMaterial({ color: 0x000000 }));
+      pupil.position.set(0, 2.08, 0.58);
       g.add(b, h, eye, pupil); addOutline(b); addOutline(h);
     } else if (type === 'crawler') {
       const m = toonMat(0x10b981, 0x064e3b);
-      const body = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 8), m);
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.56, 10, 8), m);
       body.scale.set(1.2, 0.55, 1.4);
       body.position.y = 0.38;
       g.add(body); addOutline(body);
       for (const s of [-1, 1]) {
         for (let i = -1; i <= 1; i++) {
-          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.1, 0.1), toonMat(0x064e3b));
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.11, 0.11), toonMat(0x064e3b));
           leg.position.set(s * 0.65, 0.25, i * 0.35);
           leg.rotation.z = -s * 0.4;
           g.add(leg);
         }
         const e = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 6), new THREE.MeshBasicMaterial({ color: 0xa7f3d0 }));
-        e.position.set(s * 0.2, 0.48, 0.62);
+        e.position.set(s * 0.2, 0.48, 0.64);
         g.add(e);
       }
     } else if (type === 'collector') {
-      const m = toonMat(0xf59e0b, 0x78350f);
-      const body = new THREE.Mesh(new THREE.SphereGeometry(0.65, 12, 10), m);
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.65, 12, 10), toonMat(0xf59e0b, 0x78350f));
       body.position.y = 0.7;
       const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), toonMat(0xfde68a));
       head.position.y = 1.42;
@@ -325,9 +341,7 @@
       sack.position.set(0, 0.75, -0.55);
       g.add(body, head, sack); addOutline(body); addOutline(head); addOutline(sack);
     } else {
-      // Sleeper
-      const m = toonMat(0x9333ea, 0x3b0764);
-      const body = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.25, 1.35), m);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.25, 1.35), toonMat(0x9333ea, 0x3b0764));
       body.position.y = 0.65;
       g.add(body); addOutline(body);
       for (const s of [-1, 1]) {
@@ -339,133 +353,6 @@
     return g;
   }
 
-  /* ---------- LOCATION-SPECIFIC CARTOON PROPS & ROOMS ---------- */
-  function decorateLocation(worldGroup, L, S, WH, d0, openTiles, pickFn) {
-    const locId = L.loc.id;
-    const props = { train: null, rides: [] };
-
-    // Pick safe open tiles that aren't start (1,1) or exit
-    const candidates = openTiles.filter(t => d0[t.i + t.j * L.n] >= 2 && !(t.i === L.exit.i && t.j === L.exit.j));
-
-    const placeProp = (mesh, x, y, z, rotY) => {
-      mesh.position.set(x, y, z);
-      if (rotY) mesh.rotation.y = rotY;
-      worldGroup.add(mesh);
-    };
-
-    const count = Math.min(14, Math.floor(candidates.length * 0.14));
-    for (let k = 0; k < count; k++) {
-      const t = pickFn(candidates);
-      const px = t.i * S + (Math.random() - 0.5) * 1.1;
-      const pz = t.j * S + (Math.random() - 0.5) * 1.1;
-
-      if (locId === 'hospital') {
-        // Hospital Beds, Desks, Filing Cabinets, Potted Plants (Screenshots 688-696)
-        if (k % 3 === 0) {
-          const bed = new THREE.Group();
-          const frame = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.35, 1.9), toonMat(0xcbd5e1));
-          frame.position.y = 0.22;
-          const blanket = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.18, 1.2), toonMat(0x34d399));
-          blanket.position.set(0, 0.42, 0.25);
-          const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.14, 0.4), toonMat(0xf8fafc));
-          pillow.position.set(0, 0.44, -0.65);
-          bed.add(frame, blanket, pillow); addOutline(frame);
-          placeProp(bed, px, 0, pz, (k % 2) * Math.PI / 2);
-        } else if (k % 3 === 1) {
-          const desk = new THREE.Group();
-          const top = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.65, 0.8), toonMat(0xb45309));
-          top.position.y = 0.35;
-          const paper = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.04, 0.5), toonMat(0xfef3c7));
-          paper.position.set(0.2, 0.7, 0);
-          desk.add(top, paper); addOutline(top);
-          placeProp(desk, px, 0, pz, 0);
-        } else {
-          const plant = new THREE.Group();
-          const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.18, 0.35, 8), toonMat(0x9a3412));
-          pot.position.y = 0.18;
-          const bush = new THREE.Mesh(new THREE.SphereGeometry(0.38, 8, 8), toonMat(0x22c55e));
-          bush.position.y = 0.55;
-          plant.add(pot, bush); addOutline(bush);
-          placeProp(plant, px, 0, pz, 0);
-        }
-      } else if (locId === 'forest') {
-        // Cartoon Stone Pillars, Bushes, Wooden Crates (Screenshot 687!)
-        if (k % 3 === 0) {
-          const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.95, 2.5, 0.95), toonMat(0x78716c));
-          placeProp(pillar, px, 1.25, pz, 0); addOutline(pillar);
-        } else if (k % 3 === 1) {
-          const crate = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 0.9), toonMat(0xb45309));
-          placeProp(crate, px, 0.45, pz, 0.2); addOutline(crate);
-        } else {
-          const bush = new THREE.Mesh(new THREE.SphereGeometry(0.58, 9, 8), toonMat(0x4d7c0f));
-          placeProp(bush, px, 0.42, pz, 0); addOutline(bush);
-        }
-      } else if (locId === 'station') {
-        // Station benches, crates & glowing lantern posts
-        if (k % 2 === 0) {
-          const bench = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.45, 0.6), toonMat(0x92400e));
-          placeProp(bench, px, 0.22, pz, 0); addOutline(bench);
-        } else {
-          const lamp = new THREE.Group();
-          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 2.2, 8), toonMat(0x334155));
-          post.position.y = 1.1;
-          const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
-          bulb.position.y = 2.25;
-          lamp.add(post, bulb);
-          placeProp(lamp, px, 0, pz, 0);
-        }
-      } else if (locId === 'carnival') {
-        // Spinning rides + shadowless cartoon clowns
-        if (k % 3 === 0) {
-          const ride = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.16, 8, 16), toonMat(0xf43f5e, 0x881337));
-          placeProp(ride, px, 1.7, pz, 0); addOutline(ride);
-          props.rides.push(ride);
-        } else if (k % 3 === 1) {
-          const clown = new THREE.Group();
-          const body = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.2, 10), toonMat(0xfacc15));
-          body.position.y = 0.6;
-          const head = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-          head.position.y = 1.35;
-          const nose = new THREE.Mesh(new THREE.SphereGeometry(0.1, 6, 6), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
-          nose.position.set(0, 1.35, 0.34);
-          clown.add(body, head, nose);
-          clown.castShadow = false; // Clown has no shadow!
-          placeProp(clown, px, 0, pz, 0);
-        }
-      } else if (locId === 'drowned') {
-        // Floating wooden crates & streetlamps
-        const crate = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.65, 0.85), toonMat(0x78350f));
-        placeProp(crate, px, 0.25, pz, 0.4); addOutline(crate);
-      } else {
-        // Memory Lab: glowing consoles & server racks
-        const cons = new THREE.Group();
-        const box = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.6, 0.7), toonMat(0x1e3a8a));
-        box.position.y = 0.8;
-        const scr = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.5, 0.08), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
-        scr.position.set(0, 1.15, 0.36);
-        cons.add(box, scr); addOutline(box);
-        placeProp(cons, px, 0, pz, 0);
-      }
-    }
-
-    // Ghost Train for Forgotten Station
-    if (locId === 'station') {
-      const train = new THREE.Group();
-      const car = new THREE.Mesh(new THREE.BoxGeometry(11, 2.4, 2.8), toonMat(0x475569));
-      car.position.y = 1.4;
-      const win = new THREE.Mesh(new THREE.BoxGeometry(9.5, 0.8, 2.9), new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.55 }));
-      win.position.y = 1.7;
-      const innerShadow = new THREE.Mesh(new THREE.SphereGeometry(0.42, 8, 8), new THREE.MeshBasicMaterial({ color: 0x000000 }));
-      innerShadow.position.set(0, 1.6, 0);
-      train.add(car, win, innerShadow); addOutline(car);
-      train.position.set(-30, 0, Math.floor(L.n / 2) * S);
-      worldGroup.add(train);
-      props.train = train;
-    }
-
-    return props;
-  }
-
   window.CARTOON = {
     toonMat: toonMat,
     addOutline: addOutline,
@@ -473,7 +360,6 @@
     makeWallTex: makeWallTex,
     mkCartoonPlayer: mkCartoonPlayer,
     mkCartoonShadow: mkCartoonShadow,
-    mkCartoonMonster: mkCartoonMonster,
-    decorateLocation: decorateLocation
+    mkCartoonMonster: mkCartoonMonster
   };
 })();

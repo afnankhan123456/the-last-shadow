@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const S=4,WH=3,D4=[[1,0],[-1,0],[0,1],[0,-1]],TR=0.15;
+const S=4,WH=2.0,D4=[[1,0],[-1,0],[0,1],[0,-1]],TR=0.15;
 const $=id=>document.getElementById(id);
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -22,7 +22,7 @@ renderer.domElement.id='c3d';
 $('game').insertBefore(renderer.domElement,$('game').firstChild);
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(50,1,0.1,160);
-const amb=new THREE.AmbientLight(0x7a8bb8,0.48);scene.add(amb);
+const amb=new THREE.AmbientLight(0xa3b4d8,0.72);scene.add(amb);
 const dirL=new THREE.DirectionalLight(0xfff4d6,0.55);dirL.position.set(12,24,10);scene.add(dirL);
 const plight=new THREE.PointLight(0xffe0a8,1.8,22,1.5);scene.add(plight);
 const world=new THREE.Group();scene.add(world);
@@ -126,18 +126,19 @@ function newLevel(){
  const safe=!first&&depth>=3&&Math.random()<0.12;
  const cells=first?5:Math.min(6+Math.floor(depth/1.5),14);
  const loc=first?STORY.locations[0]:pick(STORY.locations);
- L={g:genMaze(cells),n:cells*2+1,cells:cells,loc:loc,first:first,safe:safe,t:0,ev:{},evList:[],coinsGot:0,unease:0,blackout:0,redOn:false,rlT:9,mwT:10,unkT:15,dblT:18,strT:-1,coinTotal:0,safeT:0,fl:rnd(20,40),shown:{},visit:null,explored:null,wallMat:null};
+ const rm=LOCATIONS_ENGINE.generateRoomsMap(cells);
+ L={g:rm.g,n:rm.n,rooms:rm.rooms,cells:cells,loc:loc,first:first,safe:safe,t:0,ev:{},evList:[],coinsGot:0,unease:0,blackout:0,redOn:false,rlT:9,mwT:10,unkT:15,dblT:18,strT:-1,coinTotal:0,safeT:0,fl:rnd(20,40),shown:{},visit:null,explored:null,wallMat:null};
  L.visit=new Int16Array(L.n*L.n);L.explored=new Uint8Array(L.n*L.n);
  L.wallMat=CARTOON.toonMat(0xffffff,0,{map:CARTOON.makeWallTex(loc.id,loc.wall)});
  calcOpen();
- const d0=bfs(1,1);L.d0=d0;
+ const spR=L.rooms[0]||{cx:1,cy:1};const d0=bfs(spR.cx,spR.cy);L.d0=d0;
  let ex=L.open[0],bd=-1;for(const t of L.open){const v=d0[t.i+t.j*L.n];if(v>bd){bd=v;ex=t;}}L.exit=ex;
  // floor
  const fl=new THREE.Mesh(new THREE.PlaneGeometry(L.n*S,L.n*S),CARTOON.toonMat(0xffffff,0,{map:CARTOON.makeFloorTex(loc.id,L.n)}));fl.rotation.x=-Math.PI/2;fl.position.set((L.n-1)/2*S,0,(L.n-1)/2*S);world.add(fl);
  buildWalls();
- L.locProps=CARTOON.decorateLocation(world,L,S,WH,d0,L.open,pick);
- scene.background=new THREE.Color(loc.fog);scene.fog=new THREE.Fog(loc.fog,24,55);
- amb.intensity=loc.amb;L.baseLight=1.8;plight.distance=loc.light+save.up.lamp*(loc.id==='forest'?1.6:3);
+ L.locProps=LOCATIONS_ENGINE.buildLocationInteriors(world,L,S,WH,d0,L.open,pick);
+ scene.background=new THREE.Color(loc.fog);scene.fog=new THREE.Fog(loc.fog,32,78);
+ amb.intensity=loc.id==='forest'?0.22:0.72;L.baseLight=1.8;plight.distance=loc.light+save.up.lamp*(loc.id==='forest'?1.6:3);
  // exit
  const eg=new THREE.Group();const ring=new THREE.Mesh(new THREE.RingGeometry(1,1.6,28),new THREE.MeshBasicMaterial({color:0x38e8ff,transparent:true,opacity:.8,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.06;
  const beam=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,6,8),new THREE.MeshBasicMaterial({color:0x38e8ff,transparent:true,opacity:.35}));beam.position.y=3;eg.add(ring,beam);eg.position.set(ex.i*S,0,ex.j*S);world.add(eg);L.exitMesh=eg;
@@ -145,7 +146,7 @@ function newLevel(){
  const ne=(first||safe)?0:1+(depth>3?1:0)+(depth>7?1:0);const pool=STORY.events.slice();
  for(let k=0;k<ne&&pool.length;k++){const e=pool.splice(ri(0,pool.length-1),1)[0];L.ev[e.id]=true;L.evList.push(e);}
  // player & trail
- P.x=S;P.z=S;P.hidden=false;P.hideT=0;P.slow=0;P.dist=0;P.sampT=0;P.tile=-1;P.face={x:0,z:-1};P.vx=P.vz=0;P.lastCoinT=-9;playerMesh.visible=true;playerMesh.position.set(P.x,P.moving?Math.abs(Math.sin(L.t*12))*0.18:0,P.z);tutHidden=false;
+ P.x=(L.rooms[0]?L.rooms[0].cx:1)*S;P.z=(L.rooms[0]?L.rooms[0].cy:1)*S;P.hidden=false;P.hideT=0;P.slow=0;P.dist=0;P.sampT=0;P.tile=-1;P.face={x:0,z:-1};P.vx=P.vz=0;P.lastCoinT=-9;playerMesh.visible=true;playerMesh.position.set(P.x,P.moving?Math.abs(Math.sin(L.t*12))*0.18:0,P.z);tutHidden=false;
  trail=[];
  // spots
  const far=(mn,mx)=>{const c=L.open.filter(t=>{const v=d0[t.i+t.j*L.n];return v>=mn&&v<=mx&&!(t.i===ex.i&&t.j===ex.j);});return c.length?pick(c):pick(L.open);};
@@ -179,8 +180,8 @@ function newLevel(){
  }
  // shadow
  SH.lureT=0;SH.lureCd=6;SH.lureM=null;SH.wp=null;SH.wait=0;SH.nx=null;SH.rt=0;SH.noLure=false;SH.symT=rnd(25,60);SH.mt=0;
- if(first){SH.x=S;SH.z=S;SH.mode='guard';SH.noLure=true;SHM.scale.y=0.7;}
- else{const t=save.deaths>0?far(4,9):{i:1,j:1};SH.x=t.i*S;SH.z=t.j*S;SHM.scale.y=1;
+ if(first){SH.x=P.x;SH.z=P.z;SH.mode='guard';SH.noLure=true;SHM.scale.y=0.7;}
+ else{const t=save.deaths>0?far(4,9):{i:L.rooms[0]?L.rooms[0].cx:1,j:L.rooms[0]?L.rooms[0].cy:1};SH.x=t.i*S;SH.z=t.j*S;SHM.scale.y=1;
   const tr=clamp(save.trust,0,9);const wH=Math.max(0.15,0.8-tr*0.08),wG=0.3+tr*0.05,wW=0.2,wF=0.12;const tot=wH+wG+wW+wF;let r=Math.random()*tot;
   SH.mode=safe?'wander':(r<wH?'hunt':(r<wH+wG?'guard':(r<wH+wG+wW?'wander':'flee')));}
  SHM.position.set(SH.x,0,SH.z);
@@ -367,7 +368,7 @@ function shiftWalls(){const n=L.n;
  const near=(x,z,r)=>{if(Math.hypot(x-P.x,z-P.z)<r)return true;if(Math.hypot(x-SH.x,z-SH.z)<r)return true;for(const m of monsters)if(Math.hypot(x-m.x,z-m.z)<r)return true;for(const c of coins)if(Math.hypot(x-c.x,z-c.z)<2.6)return true;for(const h of hides)if(Math.hypot(x-h.x,z-h.z)<2.6)return true;for(const it of items)if(Math.hypot(x-it.x,z-it.z)<2.6)return true;for(const d of doors)if(Math.hypot(x-d.x,z-d.z)<2.6)return true;if(Math.hypot(x-L.exit.i*S,z-L.exit.j*S)<5)return true;if(Math.hypot(x-S,z-S)<5)return true;return false;};
  let closed=0;for(let k=0;k<40&&closed<5;k++){const i=ri(2,n-3),j=ri(2,n-3);if(L.g[j][i]||near(i*S,j*S,7))continue;L.g[j][i]=true;const d=bfs(tileOf(P.x),tileOf(P.z));if(d[L.exit.i+L.exit.j*n]<0)L.g[j][i]=false;else closed++;}
  calcOpen();L.dEx=null;buildWalls();
- L.locProps=CARTOON.decorateLocation(world,L,S,WH,d0,L.open,pick);tone(70,.7,'sawtooth',.09,40);showMsg('Moving Walls — corridor ka layout badal gaya.',3000);}
+ L.locProps=LOCATIONS_ENGINE.buildLocationInteriors(world,L,S,WH,d0,L.open,pick);tone(70,.7,'sawtooth',.09,40);showMsg('Moving Walls — corridor ka layout badal gaya.',3000);}
 
 /* ---------- LEVEL FLOW ---------- */
 function exitReached(){if(state!=='play')return;state='shop';
