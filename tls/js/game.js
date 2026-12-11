@@ -39,7 +39,7 @@ const doorGeo=sg(new THREE.BoxGeometry(2.4,3,.35));
 const wallGeo=sg(new THREE.BoxGeometry(S,WH,S));
 const MS=(c,e,r)=>CARTOON.toonMat(c,e);
 
-function mkHuman(c,e){const g=new THREE.Group();const m=MS(c,e,.6);const b=new THREE.Mesh(new THREE.CylinderGeometry(.4,.45,1.1,12),m);b.position.y=.55;const h=new THREE.Mesh(new THREE.SphereGeometry(.38,12,10),m);h.position.y=1.35;g.add(b,h);return g;}
+function mkHuman(c,e){return CARTOON.mkCartoonHuman(c,e);}
 const playerMesh=CARTOON.mkCartoonPlayer();scene.add(playerMesh);
 function mkShadow(){const g=new THREE.Group();const m=MS(0x000000,0x120012,1);const b=new THREE.Mesh(new THREE.CylinderGeometry(.4,.55,1.2,12),m);b.position.y=.6;const h=new THREE.Mesh(new THREE.SphereGeometry(.4,12,10),m);h.position.y=1.45;const em=new THREE.MeshBasicMaterial({color:0xff2244});for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.08,6,6),em);e.position.set(s*.16,1.5,.33);g.add(e);}
  const ring=new THREE.Mesh(new THREE.RingGeometry(.7,1.2,24),new THREE.MeshBasicMaterial({color:0x7a1a7a,transparent:true,opacity:.5,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.05;g.add(b,h,ring);g.userData.eye=em;return g;}
@@ -452,6 +452,7 @@ function update(dt){
  hudT+=dt;if(hudT>0.1){hudT=0;updHud();}
 }
 function render(){
+ CARTOON.animateAll([playerMesh,SHM].concat(monsters.map(function(m){m.mesh.userData.awake=m.awake;return m.mesh;}),D?[D.mesh]:[],STR?[STR.mesh]:[]),performance.now()/1000);
  if(L){const sh=L.unease>0?(Math.random()-.5)*L.unease*1.2:0;const cx=P.x,cz=P.z;
   camera.position.x+=(cx-camera.position.x)*0.2;camera.position.z+=(cz+9-camera.position.z)*0.2;
   if(!L._cam){camera.position.set(cx,25,cz+9);L._cam=1;}camera.position.y=25;
