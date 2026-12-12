@@ -282,7 +282,7 @@ function makeSmokeTex(){
 
 const CHUNK_SZ=100;
 const worldChunks={};
-let chunkCtx=null,glbProto=null,glbLocalBoxes=[],glbLocalDecks=[];
+let chunkCtx=null,glbProto=null,glbLocalBoxes=[],glbLocalDecks=[],glbLocalRamps=[];
 
 function initLocationModel(){
   const concDirty1=std(0xffffff,0.9,0.08,{map:loadLocTex('deewar_gandha_concrete_albedo_1.jpg',2,3,true),normalMap:loadLocTex('deewar_gandha_concrete_normal_1.jpg',2,3,false),roughnessMap:loadLocTex('overlay_dirt_dust_mask_1.jpg',2,3,false)});
@@ -307,10 +307,10 @@ function initLocationModel(){
   const fenceMat=new THREE.MeshStandardMaterial({map:loadLocTex('chainlink_jaali_albedo.jpg',4,2,true),alphaMap:loadLocTex('chainlink_jaali_alpha.jpg',4,2,false),normalMap:loadLocTex('chainlink_jaali_normal.jpg',4,2,false),transparent:true,alphaTest:0.35,side:THREE.DoubleSide,roughness:0.55,metalness:0.65});
   const solarMat1=std(0xffffff,0.2,0.78,{map:loadLocTex('solar_panel_albedo_1.jpg',1,1,true),normalMap:loadLocTex('solar_panel_normal.jpg',1,1,false),emissive:0x0a2040,emissiveIntensity:0.35});
   const solarMat2=std(0xffffff,0.22,0.75,{map:loadLocTex('solar_panel_albedo_2.jpg',1,1,true),emissive:0x0a2040,emissiveIntensity:0.35});
-  // PURE BRIGHT RED drums & gas cylinders (no dark grey map multiplying the red!)
-  const barrelRed=std(0xef233c,0.45,0.4,{normalMap:loadLocTex('drum_barrel_normal.jpg',1,1,false),emissive:0x380408,emissiveIntensity:0.5});
-  const barrelRust=std(0xdc2626,0.55,0.35,{normalMap:loadLocTex('drum_barrel_normal.jpg',1,1,false),emissive:0x2b0406,emissiveIntensity:0.4});
-  const cylRedMat=std(0xff1e2d,0.38,0.45,{normalMap:loadLocTex('gas_cylinder_grey_metal_normal.jpg',1,1,false),emissive:0x45050a,emissiveIntensity:0.6});
+  // PURE DEEP INDUSTRIAL RED drums & gas cylinders (zero green/blue so never pink!)
+  const barrelRed=std(0xb80000,0.42,0.25,{normalMap:loadLocTex('drum_barrel_normal.jpg',1,1,false),emissive:0x1a0000,emissiveIntensity:0.18});
+  const barrelRust=std(0x990000,0.52,0.22,{normalMap:loadLocTex('drum_barrel_normal.jpg',1,1,false),emissive:0x140000,emissiveIntensity:0.15});
+  const cylRedMat=std(0xcc0000,0.36,0.30,{normalMap:loadLocTex('gas_cylinder_grey_metal_normal.jpg',1,1,false),emissive:0x1e0000,emissiveIntensity:0.20});
   const boxBrown=std(0xffffff,0.88,0.05,{map:loadLocTex('cardboard_box_brown_albedo.jpg',1,1,true),normalMap:loadLocTex('cardboard_box_normal.jpg',1,1,false)});
   const boxWhite=std(0xffffff,0.88,0.05,{map:loadLocTex('cardboard_box_safed_albedo.jpg',1,1,true)});
   const woodDark=std(0xffffff,0.88,0.05,{map:loadLocTex('lakdi_takhte_albedo_dark.jpg',2,1,true),normalMap:loadLocTex('lakdi_takhte_normal.jpg',2,1,false)});
@@ -394,7 +394,7 @@ function initLocationModel(){
     metalnessMap:loadLocTex('Post_apocalypse_city_metalness.jpg',1,1,false),
     side:THREE.DoubleSide
   });
-  const glbMats=[cityPbrDark,corrRust,steelRiveted1,concDirty1,solarMat1,cylRedMat];
+  const glbMats=[cityPbrDark,corrRust,steelRiveted1,cityPbrLight,solarMat1,cylRedMat];
   gltfLoader.load('textures/modal/location/fbx/12.glb',gltf=>{
     const proto=gltf.scene;
     const box=new THREE.Box3().setFromObject(proto);
@@ -407,28 +407,34 @@ function initLocationModel(){
     proto.updateMatrixWorld(true);
     const pBox=new THREE.Box3();
     let mIdx=0;
-    glbLocalBoxes=[];glbLocalDecks=[];
+    glbLocalBoxes=[];glbLocalDecks=[];glbLocalRamps=[];
     proto.traverse(n=>{
       if(n.isMesh){
         n.castShadow=false;n.receiveShadow=false;
         pBox.setFromObject(n);
         const h=pBox.max.y-pBox.min.y,w=pBox.max.x-pBox.min.x,d=pBox.max.z-pBox.min.z;
         const maxD=Math.max(w,h,d);
+        const isFlatDeck=(h<2.2&&w>2.4&&d>2.4);
+        const isStairStep=(w>4.0&&d>0.2&&d<1.6&&h<4.2&&pBox.min.y>2);
+        const isRedProp=(pBox.min.y<26&&maxD<9.5&&h>0.4&&h<7.5&&w<8.5&&d<8.5&&!isFlatDeck&&!isStairStep);
         if(pBox.min.y>55&&maxD<16&&mIdx%3===0)n.material=glbMats[4];
+        else if(isRedProp)n.material=glbMats[5]; // ALL drums, cylinders, racks, buckets -> PURE RED!
         else if(h>16&&w<12&&d<12)n.material=glbMats[2];
         else if(pBox.min.y>34)n.material=glbMats[mIdx%2===0?1:0];
-        else if(maxD<4.2&&h>1.2&&w<2.5&&d<2.5)n.material=glbMats[5]; // small cylinder/tank props in 12.glb -> RED!
-        else n.material=glbMats[mIdx%3===0?3:0];
-        // Precompute exact solid colliders & walkable upper decks from 12.glb (zero runtime lag!)
-        if(isFinite(w)&&w>0.8&&d>0.8&&h>0.8&&pBox.min.y<18&&w<45&&d<45){
-          glbLocalBoxes.push({cx:(pBox.min.x+pBox.max.x)/2,cz:(pBox.min.z+pBox.max.z)/2,w,d,y0:Math.max(0,pBox.min.y),y1:pBox.max.y});
-        }
-        if(isFinite(w)&&w>3.0&&d>3.0&&h<1.8&&pBox.max.y>2.5&&pBox.max.y<22){
-          glbLocalDecks.push({cx:(pBox.min.x+pBox.max.x)/2,cz:(pBox.min.z+pBox.max.z)/2,w,d,y:pBox.max.y});
+        else n.material=glbMats[mIdx%4===0?3:0]; // cityPbrDark / cityPbrLight (never white concDirty1!)
+        // Walkable flat decks & stair steps across ALL heights of 12.glb
+        if(isFinite(w)&&(isFlatDeck||isStairStep)&&pBox.max.y>1.2&&pBox.max.y<88){
+          glbLocalDecks.push({cx:(pBox.min.x+pBox.max.x)/2,cz:(pBox.min.z+pBox.max.z)/2,w:w+(isStairStep?0.6:0.4),d:d+(isStairStep?1.8:0.4),y:pBox.max.y});
+        }else if(isFinite(w)&&w>0.05&&d>0.05&&h>0.5&&pBox.min.y<85&&w<65&&d<65){
+          // Solid colliders including thin corrugated tin walls (min 0.55m thickness!)
+          glbLocalBoxes.push({cx:(pBox.min.x+pBox.max.x)/2,cz:(pBox.min.z+pBox.max.z)/2,w:Math.max(0.55,w),d:Math.max(0.55,d),y0:Math.max(0,pBox.min.y),y1:pBox.max.y});
         }
         mIdx++;
       }
     });
+    // Continuous climbable ramp along 12.glb main staircase (y=29.8..79.7) + access ramp from ground to 12.glb deck
+    glbLocalRamps.push({cx:46.8,cz:-75.2,w:12.0,d:48.5,axis:'z',y0:79.7,y1:29.8});
+    glbLocalRamps.push({cx:46.8,cz:-33.5,w:10.0,d:34.0,axis:'z',y0:29.8,y1:0});
     glbProto=proto;
     Object.values(worldChunks).forEach(ch=>{if(ch.needsGlb&&!ch.hasGlb)attachGlbToChunk(ch);});
   },undefined,e=>console.warn('Location load err:',e));
@@ -453,6 +459,13 @@ function attachGlbToChunk(ch){
     const rx=px+d.cx*cs+d.cz*sn, rz=pz-d.cx*sn+d.cz*cs;
     const rw=Math.abs(cs*d.w)+Math.abs(sn*d.d), rd=Math.abs(sn*d.w)+Math.abs(cs*d.d);
     addDeck(rx,rz,rw,rd,d.y);
+  }
+  for(const r of glbLocalRamps){
+    const rx=px+r.cx*cs+r.cz*sn, rz=pz-r.cx*sn+r.cz*cs;
+    const rw=Math.abs(cs*r.w)+Math.abs(sn*r.d), rd=Math.abs(sn*r.w)+Math.abs(cs*r.d);
+    const rotAxis=(Math.abs(sn)>0.7)?(r.axis==='z'?'x':'z'):r.axis;
+    const flip=(r.axis==='z'&&(cs<-0.5||sn<-0.5))||(r.axis==='x'&&(cs<-0.5||sn>0.5));
+    addRamp(rx,rz,rw,rd,rotAxis,flip?r.y1:r.y0,flip?r.y0:r.y1);
   }
   if(typeof player!=='undefined')push(player.position,.6);
 }
@@ -587,10 +600,18 @@ function buildWorldChunk(cx,cz){
     registerBoxCollider(mx,mz,9.5,9.5,mh,10);
   }
 
-  // Block 4 (ox+85, oz+35): Base Ghar around 12.glb + Stairs + Ladder
-  buildGhar(ox+85,oz+35,28,10,26,c.corrRust,false);
-  buildLadder(ox+85,oz+35+13.4,10.32,'z');
-  buildStairs(ox+85-16.2,oz+35,'z+',3.4,10.32,16,c.diamondLight);
+  // Block 4 (ox+85, oz+35): Roof deck + Stairs + Ladder around 12.glb (without burying 12.glb ground!)
+  {
+    const b4x=ox+85,b4z=oz+35;
+    const deck=mkBox(28.8,0.4,26.8,c.diamondDark,b4x,10.12,b4z);g.add(deck);
+    addDeck(b4x,b4z,28.8,26.8,10.32);
+    for(const sx of [-13.5,13.5])for(const sz of [-12.5,12.5]){
+      g.add(mkBox(1.2,10.2,1.2,c.steelRiveted1,b4x+sx,5.1,b4z+sz));
+      registerBoxCollider(b4x+sx,b4z+sz,1.4,1.4,10.2,0);
+    }
+    buildLadder(b4x,b4z+13.4,10.32,'z');
+    buildStairs(b4x-16.2,b4z,'z+',3.4,10.32,16,c.diamondLight);
+  }
 
   const bridges=[
     [ox+60,oz+35,22,4.2,0],
