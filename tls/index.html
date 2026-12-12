@@ -236,10 +236,10 @@ function makeGlowTex(col){
 function initLocationModel(){
   // Clean dark industrial PBR materials (matching Title_09 dark steel, rust & concrete)
   const steelDark=std(0x282c32,0.62,0.55,{side:THREE.DoubleSide});
-  const steelMid=std(0x3a4048,0.58,0.62,{side:THREE.DoubleSide});
+  const steelMid=std(0x2c3138,0.62,0.62,{side:THREE.DoubleSide});
   const modelMat=std(0x4b5158,0.68,0.42,{side:THREE.DoubleSide});
   const rustMat=std(0x5c3626,0.85,0.45,{side:THREE.DoubleSide});
-  const concMat=std(0x4f5256,0.92,0.08);
+  const concMat=std(0x3c3f43,0.92,0.08);
   const pipeMat=std(0x363b42,0.52,0.68);
   const solarMat=std(0x163459,0.2,0.72,{emissive:0x091d38,emissiveIntensity:0.35});
   const barrelBlue=std(0x1d4ed8,0.55,0.42);
@@ -376,9 +376,9 @@ function initLocationModel(){
   // Dense 4x4 grid of city blocks (centers at 38, 86, 134, 182)
   const bCenters=[38,86,134,182];
   let vIdx=0;
-  for(const bx of bCenters)for(const bz of bCenters){
-    if((bx===38&&bz===38)||(bx===134&&bz===86)||(bx===86&&bz===134)||(bx===182&&bz===182)){vIdx++;continue;}
-    buildOutpost(bx,bz,rr(15,20),rr(11,16),rr(14,18),(vIdx%4)*Math.PI/2,vIdx);
+  for(let bi=0;bi<bCenters.length;bi++)for(let bj=0;bj<bCenters.length;bj++){
+    if((bi+bj)%2===0){vIdx++;continue;}
+    buildOutpost(bCenters[bi],bCenters[bj],rr(15,20),rr(11,16),rr(14,18),(vIdx%4)*Math.PI/2,vIdx);
     vIdx++;
   }
 
@@ -444,8 +444,16 @@ function initLocationModel(){
   vfxAsh=new THREE.Points(ashGeo,new THREE.PointsMaterial({color:0xe5dfd5,size:0.35,transparent:true,opacity:0.5}));
   cityGrp.add(vfxAsh);
 
-  // ---- Load Real 3D Model (12.glb) with clean dark steel/concrete PBR material (no noisy UV static)
+  // ---- Load Real 3D Model (12.glb) with realistic multi-part colors & 11 placements
   if(!gltfLoader)return;
+  const glbMats=[
+    std(0x24282e,0.58,0.65,{side:THREE.DoubleSide}), // dark gunmetal steel
+    std(0x523122,0.78,0.45,{side:THREE.DoubleSide}), // rusted corrugated iron
+    std(0x363e38,0.68,0.42,{side:THREE.DoubleSide}), // weathered olive-slate metal
+    std(0x3a3c40,0.88,0.14,{side:THREE.DoubleSide}), // dark weathered concrete
+    std(0x1b3b66,0.24,0.72,{side:THREE.DoubleSide}), // solar panel blue
+    std(0x633824,0.72,0.48,{side:THREE.DoubleSide})  // copper/rust tank accent
+  ];
   gltfLoader.load('textures/modal/location/fbx/12.glb',gltf=>{
     const proto=gltf.scene;
     const box=new THREE.Box3().setFromObject(proto);
@@ -456,13 +464,27 @@ function initLocationModel(){
     const c2=new THREE.Vector3();box2.getCenter(c2);
     proto.position.x-=c2.x;proto.position.z-=c2.z;proto.position.y-=box2.min.y;
     proto.updateMatrixWorld(true);
+    const pBox=new THREE.Box3();
+    let mIdx=0;
     proto.traverse(n=>{
       if(n.isMesh){
         n.castShadow=false;n.receiveShadow=false;
-        n.material=modelMat;
+        pBox.setFromObject(n);
+        const h=pBox.max.y-pBox.min.y,w=pBox.max.x-pBox.min.x,d=pBox.max.z-pBox.min.z;
+        const maxD=Math.max(w,h,d);
+        if(pBox.min.y>16&&maxD<4.5&&mIdx%3===0)n.material=glbMats[4];       // upper solar/panel blue
+        else if(h>4.5&&w<3.5&&d<3.5)n.material=glbMats[2];                  // tall tanks/cylinders
+        else if(pBox.min.y>10)n.material=glbMats[mIdx%2===0?1:0];           // upper rusted roof & steel
+        else if(maxD<1.8)n.material=glbMats[mIdx%2===0?5:2];                // small drums/crates/props
+        else n.material=glbMats[mIdx%3===0?3:0];                            // base concrete & gunmetal
+        mIdx++;
       }
     });
-    const placements=[[38,38,0],[134,86,Math.PI/2],[86,134,Math.PI],[182,182,-Math.PI/2]];
+    const placements=[
+      [38,38,0],[134,38,Math.PI/2],[86,86,Math.PI],[182,86,-Math.PI/2],
+      [38,134,Math.PI/2],[134,134,0],[86,182,-Math.PI/2],[182,182,Math.PI],
+      [38,230,0],[134,230,Math.PI/2],[230,134,Math.PI]
+    ];
     const mb=new THREE.Box3();
     placements.forEach(([px,pz,ry],idx)=>{
       const inst=idx===0?proto:proto.clone(true);
