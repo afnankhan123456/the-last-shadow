@@ -97,16 +97,16 @@ Abhi koi kisi ko nuksan nahi pahunchayega (No Damage) taaki aap models aur movem
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/utils/SkeletonUtils.js"></script>
 <script>
 const $=id=>document.getElementById(id),R=Math.random,rr=(a,b)=>a+R()*(b-a),pick=a=>a[Math.floor(R()*a.length)];
-const N=16,P=58,RW=14,W=N*P,SRGB=THREE.sRGBEncoding;
+const N=10,P=50,RW=12,W=N*P,SRGB=THREE.sRGBEncoding;
 const TEST_NO_DAMAGE=true;
 const SHOWCASE_INTERVAL=5.5;
 const ren=new THREE.WebGLRenderer({antialias:true});ren.setPixelRatio(Math.min(devicePixelRatio,1.75));ren.setSize(innerWidth,innerHeight);
-ren.outputEncoding=SRGB;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.34;document.body.prepend(ren.domElement);
-const scene=new THREE.Scene(),SK=0x9aa6b2;scene.background=new THREE.Color(SK);scene.fog=new THREE.FogExp2(0x8e99a4,0.0024);
+ren.outputEncoding=SRGB;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.15;document.body.prepend(ren.domElement);
+const scene=new THREE.Scene(),SK=0x828d98;scene.background=new THREE.Color(SK);scene.fog=new THREE.FogExp2(0x7c8792,0.0046);
 const cam=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.3,700);
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight)});
-scene.add(new THREE.HemisphereLight(0xf2f6fa,0x645d52,2.1));
-const moon=new THREE.DirectionalLight(0xfff6e8,1.5);moon.position.set(-60,110,50);scene.add(moon);
+scene.add(new THREE.HemisphereLight(0xdce4ec,0x453f38,1.65));
+const moon=new THREE.DirectionalLight(0xfff2de,1.25);moon.position.set(-60,110,50);scene.add(moon);
 const plL=new THREE.PointLight(0xffd9a0,1.2,32);scene.add(plL);
 const std=(c,r=.9,m=0,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:r,metalness:m},o));
 function cv(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=SRGB;t.anisotropy=4;return t}
@@ -187,7 +187,7 @@ function load3DModel(path,targetHeight,centerY,onDone){
   }catch(e){onDone(null,[]);}
 }
 
-// ---- 3D Location (12.glb @ 3x) + Chunk-Based Progressive Streaming (Zero Hang) + All 81 PBR Textures
+// ---- 3D Location (500x500 Dense Industrial City, 12.glb @ 3x, 4x4 Chunk Streaming, Zero Hang)
 const cell={},occMeshes=[],flyBoxes=[],walkables=[];
 const rect=(i,j,x,z,w,d,h,y0)=>{const k=i+','+j;(cell[k]||(cell[k]=[])).push({x0:x-w/2,x1:x+w/2,y0:y0||0,y1:h||40,z0:z-d/2,z1:z+d/2});};
 function addDeck(x,z,w,d,y){walkables.push({type:'deck',x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,y});}
@@ -222,30 +222,31 @@ function loadLocTex(file,rx,ry,isSRGB){
   return t;
 }
 
+// Dark gritty earth ground (matching Title_07 - Title_10, not bright desert)
 const gnd=new THREE.Mesh(
-  new THREE.PlaneGeometry(W+600,W+600),
-  std(0xffffff,0.9,0.06,{
-    map:loadLocTex('zameen_sookhi_mitti_albedo.jpg',110,110,true),
-    normalMap:loadLocTex('zameen_sookhi_mitti_normal_1.jpg',110,110,false),
-    roughnessMap:loadLocTex('overlay_dirt_dust_mask_1.jpg',110,110,false)
+  new THREE.PlaneGeometry(W+500,W+500),
+  std(0x6b6358,0.92,0.06,{
+    map:loadLocTex('zameen_sookhi_mitti_albedo.jpg',80,80,true),
+    normalMap:loadLocTex('zameen_sookhi_mitti_normal_1.jpg',80,80,false),
+    roughnessMap:loadLocTex('overlay_dirt_dust_mask_1.jpg',80,80,false)
   })
 );
 gnd.rotation.x=-Math.PI/2;gnd.position.set(W/2,-.02,W/2);scene.add(gnd);
-const sea=new THREE.Mesh(new THREE.PlaneGeometry(500,W+600),std(0x22303c,.25,.4));sea.rotation.x=-Math.PI/2;sea.position.set(-30-250,-.4,W/2);scene.add(sea);
+const sea=new THREE.Mesh(new THREE.PlaneGeometry(400,W+500),std(0x22303c,.25,.4));sea.rotation.x=-Math.PI/2;sea.position.set(-30-200,-.4,W/2);scene.add(sea);
 
 const skyTex=cv(512,256,g=>{
   const gr=g.createLinearGradient(0,0,0,256);
-  gr.addColorStop(0,'#7b8896');gr.addColorStop(0.52,'#b8c2cc');gr.addColorStop(1,'#949fa9');
+  gr.addColorStop(0,'#6e7a86');gr.addColorStop(0.52,'#a4aeb8');gr.addColorStop(1,'#828c96');
   g.fillStyle=gr;g.fillRect(0,0,512,256);
   for(let k=0;k<70;k++){
-    g.fillStyle='rgba(245,248,252,'+rr(0.06,0.2)+')';
+    g.fillStyle='rgba(235,240,245,'+rr(0.05,0.18)+')';
     g.beginPath();g.ellipse(R()*512,R()*200,rr(30,115),rr(10,34),0,0,6.28);g.fill();
   }
 });
-const skyDome=new THREE.Mesh(new THREE.SphereGeometry(950,18,10),new THREE.MeshBasicMaterial({map:skyTex,side:THREE.BackSide,depthWrite:false,fog:false}));
+const skyDome=new THREE.Mesh(new THREE.SphereGeometry(720,18,10),new THREE.MeshBasicMaterial({map:skyTex,side:THREE.BackSide,depthWrite:false,fog:false}));
 skyDome.position.set(W/2,0,W/2);scene.add(skyDome);
 
-const vfxBeacons=[],vfxFires=[],vfxSmoke=[],vfxSparks=[];
+const vfxBeacons=[],vfxFires=[],vfxSmoke=[];
 let vfxAsh=null;
 
 function registerBoxCollider(x,z,w,d,h,y0){
@@ -266,20 +267,19 @@ function makeSmokeTex(){
   const c=document.createElement('canvas');c.width=128;c.height=128;
   const g=c.getContext('2d');
   const gr=g.createRadialGradient(64,64,6,64,64,62);
-  gr.addColorStop(0,'rgba(225,230,236,0.85)');
-  gr.addColorStop(0.45,'rgba(182,190,198,0.45)');
+  gr.addColorStop(0,'rgba(220,226,232,0.85)');
+  gr.addColorStop(0.45,'rgba(175,182,190,0.45)');
   gr.addColorStop(1,'rgba(120,126,134,0)');
   g.fillStyle=gr;g.fillRect(0,0,128,128);
   const t=new THREE.CanvasTexture(c);t.encoding=SRGB;return t;
 }
 
-// ---- Chunk Streaming State
-const CHUNK_SZ=186,CHUNK_N=5;
+// ---- 4x4 Chunk Grid covering 500x500 (each chunk 125x125)
+const CHUNK_SZ=125,CHUNK_N=4;
 const worldChunks={};
 let chunkCtx=null,glbProto=null;
 
 function initLocationModel(){
-  // ---- All 81 Location Textures (lightweight PBR so zero shader hang)
   const concDirty1=std(0xffffff,0.9,0.08,{map:loadLocTex('deewar_gandha_concrete_albedo_1.jpg',2,3,true),normalMap:loadLocTex('deewar_gandha_concrete_normal_1.jpg',2,3,false),roughnessMap:loadLocTex('overlay_dirt_dust_mask_1.jpg',2,3,false)});
   const concDirty2=std(0xffffff,0.88,0.1,{map:loadLocTex('deewar_gandha_concrete_albedo_2.jpg',2,2,true),normalMap:loadLocTex('deewar_gandha_concrete_normal_2.jpg',2,2,false),roughnessMap:loadLocTex('overlay_dirt_dust_mask_2.jpg',2,2,false)});
   const concDirty3=std(0xffffff,0.88,0.12,{map:loadLocTex('deewar_gandha_concrete_albedo_3.jpg',2,2,true),roughnessMap:loadLocTex('overlay_dirt_dust_mask_3.jpg',2,2,false)});
@@ -329,36 +329,33 @@ function initLocationModel(){
   const cityGrp=new THREE.Group();
   scene.add(cityGrp);
 
-  // ---- Global Roads: Alternating Kaali Sadak & Tooti Concrete Sadak
+  // ---- Tight 500x500 Street Grid (walking alleys every 50m: 15, 65, 115, ..., 465)
   const blackRoadTex=cv(128,128,g=>{
     g.fillStyle='#14161a';g.fillRect(0,0,128,128);
-    for(let k=0;k<360;k++){
-      g.fillStyle=R()<0.5?'#0d0f12':'#1e2128';
-      g.fillRect(R()*128,R()*128,rr(1,3),rr(1,3));
-    }
+    for(let k=0;k<360;k++){g.fillStyle=R()<0.5?'#0d0f12':'#1e2128';g.fillRect(R()*128,R()*128,rr(1,3),rr(1,3));}
     g.fillStyle='#2a2d34';g.fillRect(0,0,6,128);g.fillRect(122,0,6,128);
     g.fillStyle='#d4a93a';g.fillRect(62,10,4,34);g.fillRect(62,80,4,34);
   });
-  blackRoadTex.repeat.set(1,55);
+  blackRoadTex.repeat.set(1,32);
   const kaaliSadakMat=std(0xffffff,0.88,0.08,{map:blackRoadTex});
   const concreteSadakMat=std(0xffffff,0.88,0.08,{
-    map:loadLocTex('zameen_tooti_concrete_sadak_albedo.jpg',1,55,true),
-    normalMap:loadLocTex('zameen_tooti_concrete_sadak_normal.jpg',1,55,false),
-    bumpMap:loadLocTex('zameen_tooti_concrete_sadak_height.jpg',1,55,false),
+    map:loadLocTex('zameen_tooti_concrete_sadak_albedo.jpg',1,32,true),
+    normalMap:loadLocTex('zameen_tooti_concrete_sadak_normal.jpg',1,32,false),
+    bumpMap:loadLocTex('zameen_tooti_concrete_sadak_height.jpg',1,32,false),
     bumpScale:0.08
   });
-  const roadCoords=[14,110,206,302,398,494,590,686,782,878];
+  const roadCoords=[15,65,115,165,215,265,315,365,415,465];
   roadCoords.forEach((rx,idx)=>{
-    const r=new THREE.Mesh(new THREE.PlaneGeometry(13,W+40),idx%2===0?kaaliSadakMat:concreteSadakMat);
+    const r=new THREE.Mesh(new THREE.PlaneGeometry(11,W+20),idx%2===0?kaaliSadakMat:concreteSadakMat);
     r.rotation.x=-Math.PI/2;r.position.set(rx,0.02,W/2);cityGrp.add(r);
   });
   roadCoords.forEach((rz,idx)=>{
-    const r=new THREE.Mesh(new THREE.PlaneGeometry(13,W+40),idx%2===1?kaaliSadakMat:concreteSadakMat);
+    const r=new THREE.Mesh(new THREE.PlaneGeometry(11,W+20),idx%2===1?kaaliSadakMat:concreteSadakMat);
     r.rotation.x=-Math.PI/2;r.rotation.z=Math.PI/2;r.position.set(W/2,0.03,rz);cityGrp.add(r);
   });
 
-  // ---- Lightweight Atmospheric Ash Drift (120 particles)
-  const ashCount=120,ashPos=new Float32Array(ashCount*3);
+  // ---- Lightweight Atmospheric Ash Drift (100 particles)
+  const ashCount=100,ashPos=new Float32Array(ashCount*3);
   for(let i=0;i<ashCount;i++){ashPos[i*3]=rr(0,W);ashPos[i*3+1]=rr(0.5,38);ashPos[i*3+2]=rr(0,W);}
   const ashGeo=new THREE.BufferGeometry();
   ashGeo.setAttribute('position',new THREE.BufferAttribute(ashPos,3));
@@ -376,10 +373,9 @@ function initLocationModel(){
     wallPool:[concDirty1,concDirty2,concOldGrey,concOldCream,wallGreyPaint,wallWhiteFlake,wallWhiteClean,chipMetal,chipMetal2]
   };
 
-  // Build ONLY starting chunk (0,0) immediately so game loads instantly with zero hang!
+  // Build starting chunk (0,0) immediately so spawn (15,15) is surrounded by dense towers & alleys!
   buildWorldChunk(0,0);
 
-  // Load 12.glb (3x = 72u) once in background, then attach to loaded & future chunks
   if(!gltfLoader)return;
   const cityPbrDark=std(0xffffff,0.6,0.55,{
     map:loadLocTex('Post_apocalypse_city_color_dark.jpg',1,1,true),
@@ -401,7 +397,7 @@ function initLocationModel(){
     const proto=gltf.scene;
     const box=new THREE.Box3().setFromObject(proto);
     const size=new THREE.Vector3();box.getSize(size);
-    const sc=72/(size.y||1); // 3x scale
+    const sc=68/(size.y||1); // ~3x scale
     proto.scale.multiplyScalar(sc);proto.updateMatrixWorld(true);
     const box2=new THREE.Box3().setFromObject(proto);
     const c2=new THREE.Vector3();box2.getCenter(c2);
@@ -415,16 +411,15 @@ function initLocationModel(){
         pBox.setFromObject(n);
         const h=pBox.max.y-pBox.min.y,w=pBox.max.x-pBox.min.x,d=pBox.max.z-pBox.min.z;
         const maxD=Math.max(w,h,d);
-        if(pBox.min.y>42&&maxD<12&&mIdx%3===0)n.material=glbMats[4];
+        if(pBox.min.y>40&&maxD<12&&mIdx%3===0)n.material=glbMats[4];
         else if(h>12&&w<9&&d<9)n.material=glbMats[2];
-        else if(pBox.min.y>26)n.material=glbMats[mIdx%2===0?1:0];
+        else if(pBox.min.y>24)n.material=glbMats[mIdx%2===0?1:0];
         else if(maxD<5)n.material=glbMats[mIdx%2===0?5:2];
         else n.material=glbMats[mIdx%3===0?3:0];
         mIdx++;
       }
     });
     glbProto=proto;
-    // Attach 12.glb to already-built chunks that need it
     Object.values(worldChunks).forEach(ch=>{if(ch.needsGlb&&!ch.hasGlb)attachGlbToChunk(ch);});
   },undefined,e=>console.warn('Location load err:',e));
 }
@@ -433,11 +428,11 @@ function attachGlbToChunk(ch){
   if(!glbProto||ch.hasGlb)return;
   ch.hasGlb=true;
   const inst=glbProto.clone(true);
-  const px=ch.cx*CHUNK_SZ+93,pz=ch.cz*CHUNK_SZ+93;
+  const px=ch.cx*CHUNK_SZ+90,pz=ch.cz*CHUNK_SZ+40;
   inst.position.set(px,0,pz);
   inst.rotation.y=((ch.cx+ch.cz)%4)*Math.PI/2;
   ch.grp.add(inst);
-  registerBoxCollider(px,pz,18,18,45,0);
+  registerBoxCollider(px,pz,16,16,42,0);
   if(typeof player!=='undefined')push(player.position,.6);
 }
 
@@ -446,7 +441,7 @@ function buildWorldChunk(cx,cz){
   if(worldChunks[key]||!chunkCtx)return;
   const c=chunkCtx,g=new THREE.Group();
   c.cityGrp.add(g);
-  const ch={cx,cz,grp:g,needsGlb:((cx+cz)%2===0),hasGlb:false};
+  const ch={cx,cz,grp:g,needsGlb:true,hasGlb:false};
   worldChunks[key]=ch;
 
   const mkBox=(w,h,d,mat,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);return m;};
@@ -454,9 +449,9 @@ function buildWorldChunk(cx,cz){
     const bulb=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.22,0.34,7),isRed?c.redBeaconMat:c.amberBeaconMat);
     bulb.position.set(x,y,z);parent.add(bulb);
     const sp=new THREE.Sprite(isRed?c.redGlowMat:c.amberGlowMat);
-    sp.position.set(x,y+0.12,z);sp.scale.setScalar(scale||5.5);
+    sp.position.set(x,y+0.12,z);sp.scale.setScalar(scale||5.2);
     parent.add(sp);
-    vfxBeacons.push({sp,base:scale||5.5,ph:R()*6.28,blink:isRed,wx:wx||0,wz:wz||0});
+    vfxBeacons.push({sp,base:scale||5.2,ph:R()*6.28,blink:isRed,wx:wx||0,wz:wz||0});
   };
   const buildStairs=(x,z,dir,width,height,length,mat)=>{
     const steps=6,sg=new THREE.Group();
@@ -473,133 +468,139 @@ function buildWorldChunk(cx,cz){
   const seed=cx*7+cz*13;
 
   // Wet ground patch
-  const wp=new THREE.Mesh(new THREE.CircleGeometry(13,12),c.wetGroundMat);
-  wp.rotation.x=-Math.PI/2;wp.position.set(ox+60,0.04,oz+130);g.add(wp);
+  const wp=new THREE.Mesh(new THREE.CircleGeometry(12,12),c.wetGroundMat);
+  wp.rotation.x=-Math.PI/2;wp.position.set(ox+40,0.04,oz+90);g.add(wp);
 
-  // Tall Minar / Smokestack in chunk
-  const mh=58+(seed%3)*9,mx=ox+145,mz=oz+48;
-  if(!(cx===0&&cz===0)){
+  // Fill ALL 4 quadrants of this 125x125 chunk tightly so NO empty desert exists!
+  // Quadrant 1 (ox+40, oz+40): Walkable Multi-Story Dabba + Stairs + Solar + Barrels
+  {
+    const bx=ox+40,bz=oz+40,w=22,h=9.5,d=20;
+    const og=new THREE.Group();
+    og.add(mkBox(w,h,d,c.wallPool[seed%c.wallPool.length],0,h/2,0));
+    og.add(mkBox(w+0.6,0.35,d+0.6,c.diamondDark,0,h+0.1,0));
+    og.add(mkBox(w+0.8,1.5,0.14,c.fenceMat,0,h+0.9,d/2+0.3));
+    og.add(mkBox(9,5.5,9,seed%2?c.corrGrey:c.steelRiveted2,w*0.2,h+2.75,-d*0.18));
+    const rf=mkBox(11,0.3,11,c.corrRust,w*0.2,h+5.7,-d*0.18);rf.rotation.z=-0.12;og.add(rf);
+    for(let s=0;s<2;s++){const sp=mkBox(2.6,0.12,1.8,s%2?c.solarMat1:c.solarMat2,-w*0.22+s*3.2,h+0.45,d*0.25);sp.rotation.x=0.35;og.add(sp);}
+    og.add(mkBox(3.4,0.45,1.2,c.woodLight,-w*0.26,h+0.35,-d*0.25));
+    og.add(mkBox(3.2,0.3,1.0,c.plantMat,-w*0.26,h+0.6,-d*0.25));
+    og.add(mkBox(1.2,1.3,0.08,c.clothMat,w*0.25,h*0.6,d/2+0.35));
+    og.add(mkBox(1.5,1.1,1.5,c.boxBrown,-w/2-1.1,0.55,d*0.2));
+    og.add(mkBox(1.1,0.7,1.3,c.sackMat,-w/2-1.2,0.35,-d*0.2));
+    const b1=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,1.35,8),c.barrelBlue);b1.position.set(w/2+1.0,0.67,-d*0.15);og.add(b1);
+    addGlow(og,w*0.2,h+6.2,-d*0.18,true,5.2,bx,bz);
+    og.position.set(bx,0,bz);g.add(og);
+    registerBoxCollider(bx,bz,w,d,h,0);
+    addDeck(bx,bz,w+0.8,d+0.8,h+0.28);
+    buildStairs(bx,bz+d/2+6,'z-',3.8,h+0.28,12,c.diamondLight);
+  }
+
+  // Quadrant 2 (ox+90, oz+90): Scrapyard Stacked Containers / Concrete Bunker + Stairs
+  {
+    const bx=ox+90,bz=oz+90;
+    const sg=new THREE.Group();
+    if(seed%2===0){
+      sg.add(mkBox(14,4.2,5.0,c.corrRust,-3,2.1,0));
+      sg.add(mkBox(14,4.2,5.0,c.chipMetal,-3,6.3,0));
+      sg.add(mkBox(12,4.2,5.0,c.steelRiveted1,5,2.1,6));
+      addGlow(sg,-3,8.6,0,false,4.6,bx,bz);
+      sg.position.set(bx,0,bz);g.add(sg);
+      registerBoxCollider(bx-3,bz,14,5.0,8.4,0);
+      registerBoxCollider(bx+5,bz+6,12,5.0,4.2,0);
+      addDeck(bx-3,bz,14,5.0,8.4);
+      addDeck(bx+5,bz+6,12,5.0,4.2);
+      buildStairs(bx+5,bz+13.5,'z-',3.4,4.2,10,c.woodDark);
+    }else{
+      sg.add(mkBox(18,6.0,15,c.concOldCream,0,3.0,0));
+      for(let sx=-5;sx<=5;sx+=5){const sp=mkBox(2.8,0.14,2.2,sx%2?c.solarMat1:c.solarMat2,sx,6.4,0);sp.rotation.x=0.35;sg.add(sp);}
+      addGlow(sg,6,7.0,-5,true,4.8,bx,bz);
+      sg.position.set(bx,0,bz);g.add(sg);
+      registerBoxCollider(bx,bz,18,15,6.0,0);
+      addDeck(bx,bz,18,15,6.0);
+      buildStairs(bx-14.5,bz,'x+',3.4,6.0,11,c.diamondDark);
+    }
+  }
+
+  // Quadrant 3 (ox+40, oz+90): Tall Lambi Minar (60-74u) + Silo Dome
+  {
+    const mh=60+(seed%3)*7,mx=ox+40,mz=oz+90;
     const mg=new THREE.Group();
-    const base=new THREE.Mesh(new THREE.CylinderGeometry(3.2,4.2,mh*0.36,12),seed%2?c.steelRiveted1:c.steelRiveted2);
+    const base=new THREE.Mesh(new THREE.CylinderGeometry(3.4,4.4,mh*0.36,12),seed%2?c.steelRiveted1:c.steelRiveted2);
     base.position.y=mh*0.18;mg.add(base);
-    const mid=new THREE.Mesh(new THREE.CylinderGeometry(2.1,2.9,mh*0.64,12),seed%2?c.concDirty1:c.concRust);
+    const mid=new THREE.Mesh(new THREE.CylinderGeometry(2.2,3.0,mh*0.64,12),seed%2?c.concDirty1:c.concRust);
     mid.position.y=mh*0.36+mh*0.32;mg.add(mid);
     for(const ry of [mh*0.42,mh*0.82]){
-      const ring=new THREE.Mesh(new THREE.CylinderGeometry(3.8,3.8,1.0,12,1,true),c.fenceMat);
+      const ring=new THREE.Mesh(new THREE.CylinderGeometry(4.0,4.0,1.0,12,1,true),c.fenceMat);
       ring.position.y=ry+0.6;mg.add(ring);
-      const deck=new THREE.Mesh(new THREE.CylinderGeometry(3.8,3.8,0.24,12),c.diamondDark);
+      const deck=new THREE.Mesh(new THREE.CylinderGeometry(4.0,4.0,0.24,12),c.diamondDark);
       deck.position.y=ry;mg.add(deck);
-      addGlow(mg,3.4,ry+0.6,0,false,3.8,mx,mz);
+      addGlow(mg,3.6,ry+0.6,0,false,3.8,mx,mz);
     }
     addGlow(mg,0,mh+0.9,0,true,6.5,mx,mz);
     const puffs=[];
     for(let k=0;k<4;k++){
       const sm=new THREE.SpriteMaterial({map:c.smokeTex,transparent:true,opacity:0.45,depthWrite:false,color:0xdce2e8});
       const sp=new THREE.Sprite(sm);
-      sp.position.set(rr(-0.5,0.5),mh+k*4.5,rr(-0.5,0.5));sp.scale.setScalar(4.5);mg.add(sp);
+      sp.position.set(rr(-0.5,0.5),mh+k*4.5,rr(-0.5,0.5));sp.scale.setScalar(4.8);mg.add(sp);
       puffs.push({m:sp,mat:sm,ph:k/4,sp:rr(0.16,0.24),h0:mh,driftX:rr(0.9,1.5),wx:mx,wz:mz});
     }
     vfxSmoke.push(puffs);
     mg.position.set(mx,0,mz);g.add(mg);
-    registerBoxCollider(mx,mz,7.8,7.8,mh,0);
+    registerBoxCollider(mx,mz,8.2,8.2,mh,0);
   }
 
-  // Distinct Zone Building per chunk (not same-same!)
-  const zone=seed%4;
-  const bx=ox+62,bz=oz+62;
-  if(!(cx===0&&cz===0)){
-    if(zone===0||zone===1){
-      // Walkable Outpost Dabba + Stairs + Solar + Planters + Cloth
-      const w=16,h=9,d=14;
-      const og=new THREE.Group();
-      og.add(mkBox(w,h,d,c.wallPool[seed%c.wallPool.length],0,h/2,0));
-      og.add(mkBox(w+0.6,0.35,d+0.6,c.diamondDark,0,h+0.1,0));
-      og.add(mkBox(w+0.8,1.5,0.14,c.fenceMat,0,h+0.9,d/2+0.3));
-      og.add(mkBox(7,5,7,seed%2?c.corrGrey:c.steelRiveted2,w*0.2,h+2.5,-d*0.18));
-      const rf=mkBox(9,0.3,9,c.corrRust,w*0.2,h+5.2,-d*0.18);rf.rotation.z=-0.12;og.add(rf);
-      for(let s=0;s<2;s++){const sp=mkBox(2.4,0.12,1.6,s%2?c.solarMat1:c.solarMat2,-w*0.22+s*2.8,h+0.45,d*0.25);sp.rotation.x=0.35;og.add(sp);}
-      og.add(mkBox(3.2,0.45,1.2,c.woodLight,-w*0.26,h+0.35,-d*0.25));
-      og.add(mkBox(3.0,0.3,1.0,c.plantMat,-w*0.26,h+0.6,-d*0.25));
-      og.add(mkBox(1.2,1.3,0.08,c.clothMat,w*0.25,h*0.6,d/2+0.35));
-      og.add(mkBox(1.4,1.1,1.4,c.boxBrown,-w/2-1.1,0.55,d*0.2));
-      og.add(mkBox(1.1,0.7,1.3,c.sackMat,-w/2-1.2,0.35,-d*0.2));
-      const b1=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,1.35,8),c.barrelBlue);b1.position.set(w/2+1.0,0.67,-d*0.15);og.add(b1);
-      addGlow(og,w*0.2,h+5.8,-d*0.18,true,5.2,bx,bz);
-      og.position.set(bx,0,bz);g.add(og);
-      registerBoxCollider(bx,bz,w,d,h,0);
-      addDeck(bx,bz,w+0.8,d+0.8,h+0.28);
-      buildStairs(bx,bz+d/2+6.5,'z-',3.6,h+0.28,13,c.diamondLight);
-    }else if(zone===2){
-      // Scrapyard Stacked Containers + Wooden Ramp
-      const sg=new THREE.Group();
-      sg.add(mkBox(10,3.6,3.6,c.corrRust,-4,1.8,0));
-      sg.add(mkBox(10,3.6,3.6,c.chipMetal,-4,5.4,0));
-      sg.add(mkBox(10,3.6,3.6,c.steelRiveted1,6,1.8,4));
-      addGlow(sg,-4,7.6,0,false,4.4,bx,bz);
-      sg.position.set(bx,0,bz);g.add(sg);
-      registerBoxCollider(bx-4,bz,10,3.6,7.2,0);
-      registerBoxCollider(bx+6,bz+4,10,3.6,3.6,0);
-      addDeck(bx-4,bz,10,3.6,7.2);
-      addDeck(bx+6,bz+4,10,3.6,3.6);
-      buildStairs(bx+6,bz+10.8,'z-',3.2,3.6,10,c.woodDark);
-    }else{
-      // Solar & Concrete Bunker + Stairs
-      const bg=new THREE.Group();
-      bg.add(mkBox(14,5.5,12,seed%2?c.concOldCream:c.wallWhiteFlake,0,2.75,0));
-      for(let sx=-4;sx<=4;sx+=4){const sp=mkBox(2.6,0.14,2.2,sx%2?c.solarMat1:c.solarMat2,sx,5.9,0);sp.rotation.x=0.35;bg.add(sp);}
-      addGlow(bg,5,6.5,-4,true,4.8,bx,bz);
-      bg.position.set(bx,0,bz);g.add(bg);
-      registerBoxCollider(bx,bz,14,12,5.5,0);
-      addDeck(bx,bz,14,12,5.5);
-      buildStairs(bx-12.5,bz,'x+',3.4,5.5,11,c.diamondDark);
-    }
-  }
-
-  // Gas Cylinder + Red Danger Cross (X) Hazard in every chunk
-  const hx=ox+136,hz=oz+142;
-  const hg=new THREE.Group();
-  for(let i=0;i<3;i++){
-    const cy=new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.32,1.9,8),c.cylMat);
-    cy.position.set(-0.7+i*0.7,0.95,0);hg.add(cy);
-  }
-  const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.1,3.2,6),c.pipeMat);pole.position.set(0,1.6,-0.6);hg.add(pole);
-  const b1=mkBox(1.5,0.22,0.14,c.dangerCrossMat,0,3.2,-0.6);b1.rotation.z=Math.PI/4;
-  const b2=mkBox(1.5,0.22,0.14,c.dangerCrossMat,0,3.2,-0.6);b2.rotation.z=-Math.PI/4;
-  hg.add(b1,b2);
-  addGlow(hg,0,3.5,-0.6,true,5.8,hx,hz);
-  hg.position.set(hx,0,hz);g.add(hg);
-  registerBoxCollider(hx,hz,2.8,1.8,2.2,0);
-
-  // Burning Barrel with Zero PointLight (Sprite Flame Only -> 60 FPS!)
-  const fx=ox+36,fz=oz+146;
-  const br=new THREE.Mesh(new THREE.CylinderGeometry(0.58,0.58,1.45,8),c.barrelRust);
-  br.position.set(fx,0.72,fz);g.add(br);
-  const fParts=[];
-  for(let k=0;k<4;k++){
-    const fm=new THREE.SpriteMaterial({map:c.flameTex,color:k%2?0xff9a2e:0xff5511,blending:THREE.AdditiveBlending,transparent:true,opacity:0.88,depthWrite:false});
-    const p=new THREE.Sprite(fm);p.position.set(fx+rr(-0.2,0.2),1.45+k*0.25,fz+rr(-0.2,0.2));p.scale.setScalar(1.4);g.add(p);
-    fParts.push({m:p,mat:fm,ph:R()*6.28,sp:rr(1.6,3.0)});
-  }
-  vfxFires.push({parts:fParts,fx,fz});
-
-  // Walkable Catwalk Bridge on alternating chunks
-  if((cx+cz)%2===1){
-    const cx0=ox+100,cz0=oz+100;
+  // Elevated Walkable Catwalk Bridge spanning the street inside every chunk
+  {
+    const cx0=ox+65,cz0=oz+40;
     const brg=new THREE.Group();
-    brg.add(mkBox(24,0.4,3.6,c.diamondDark,0,8.2,0));
-    brg.add(mkBox(24,1.2,0.14,c.fenceMat,0,8.95,1.75));
-    brg.add(mkBox(24,1.2,0.14,c.fenceMat,0,8.95,-1.75));
+    brg.add(mkBox(22,0.4,3.6,c.diamondDark,0,8.2,0));
+    brg.add(mkBox(22,1.2,0.14,c.fenceMat,0,8.95,1.75));
+    brg.add(mkBox(22,1.2,0.14,c.fenceMat,0,8.95,-1.75));
     brg.position.set(cx0,0,cz0);g.add(brg);
-    addDeck(cx0,cz0,24,3.6,8.4);
-    buildStairs(cx0-18,cz0,'x+',3.4,8.4,12,c.diamondLight);
+    addDeck(cx0,cz0,22,3.6,8.4);
+  }
+
+  // Gas Cylinder + Red Danger Cross (X) Hazard right along street corner
+  {
+    const hx=ox+24,hz=oz+65;
+    const hg=new THREE.Group();
+    for(let i=0;i<3;i++){
+      const cy=new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.32,1.9,8),c.cylMat);
+      cy.position.set(-0.7+i*0.7,0.95,0);hg.add(cy);
+    }
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.1,3.2,6),c.pipeMat);pole.position.set(0,1.6,-0.6);hg.add(pole);
+    const b1=mkBox(1.5,0.22,0.14,c.dangerCrossMat,0,3.2,-0.6);b1.rotation.z=Math.PI/4;
+    const b2=mkBox(1.5,0.22,0.14,c.dangerCrossMat,0,3.2,-0.6);b2.rotation.z=-Math.PI/4;
+    hg.add(b1,b2);
+    addGlow(hg,0,3.5,-0.6,true,5.6,hx,hz);
+    hg.position.set(hx,0,hz);g.add(hg);
+    registerBoxCollider(hx,hz,2.8,1.8,2.2,0);
+  }
+
+  // Burning Barrel (Sprite Fire Only -> Zero PointLight)
+  {
+    const fx=ox+54,fz=oz+26;
+    const br=new THREE.Mesh(new THREE.CylinderGeometry(0.58,0.58,1.45,8),c.barrelRust);
+    br.position.set(fx,0.72,fz);g.add(br);
+    const fParts=[];
+    for(let k=0;k<4;k++){
+      const fm=new THREE.SpriteMaterial({map:c.flameTex,color:k%2?0xff9a2e:0xff5511,blending:THREE.AdditiveBlending,transparent:true,opacity:0.88,depthWrite:false});
+      const p=new THREE.Sprite(fm);p.position.set(fx+rr(-0.2,0.2),1.45+k*0.25,fz+rr(-0.2,0.2));p.scale.setScalar(1.4);g.add(p);
+      fParts.push({m:p,mat:fm,ph:R()*6.28,sp:rr(1.6,3.0)});
+    }
+    vfxFires.push({parts:fParts,fx,fz});
   }
 
   // Utility Pole + Hanging Cable
-  const px=ox+26,pz=oz+26;
-  const poleG=new THREE.Group();
-  const tr=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.24,14,6),c.pipeMat);tr.position.y=7;poleG.add(tr);
-  poleG.add(mkBox(3.4,0.2,0.2,c.pipeMat,0,13.5,0));
-  poleG.position.set(px,0,pz);g.add(poleG);
+  {
+    const px=ox+22,pz=oz+22;
+    const poleG=new THREE.Group();
+    const tr=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.24,14,6),c.pipeMat);tr.position.y=7;poleG.add(tr);
+    poleG.add(mkBox(3.4,0.2,0.2,c.pipeMat,0,13.5,0));
+    poleG.position.set(px,0,pz);g.add(poleG);
+    const curve=new THREE.QuadraticBezierCurve3(new THREE.Vector3(px,13.5,pz),new THREE.Vector3(px+16,10.5,pz+16),new THREE.Vector3(ox+40,13.5,oz+40));
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(curve,8,0.06,4,false),c.cableMat));
+  }
 
   if(ch.needsGlb&&glbProto)attachGlbToChunk(ch);
 }
@@ -614,7 +615,7 @@ function updateWorldChunks(px,pz){
     const key=cx+','+cz;
     if(!worldChunks[key]&&!builtOne){
       buildWorldChunk(cx,cz);
-      builtOne=true; // stream max 1 new chunk per frame -> zero stutter!
+      builtOne=true;
     }
   }
   for(const k in worldChunks){
@@ -624,7 +625,7 @@ function updateWorldChunks(px,pz){
 }
 
 // ---- exit gate
-const EX=225,EZ=225,gate=new THREE.Group(),beamM=new THREE.MeshBasicMaterial({color:0xff3030,transparent:true,opacity:.35});
+const EX=465,EZ=465,gate=new THREE.Group(),beamM=new THREE.MeshBasicMaterial({color:0xff3030,transparent:true,opacity:.35});
 const beam=new THREE.Mesh(new THREE.CylinderGeometry(5,5,120,16,1,true),beamM);beam.position.y=60;gate.add(beam);
 for(const sx of[-6,6]){const q=new THREE.Mesh(new THREE.BoxGeometry(2,16,2),std(0x999,.6,.4));q.position.set(sx,8,0);gate.add(q)}
 const arch=new THREE.Mesh(new THREE.BoxGeometry(14,2,2),std(0x999,.6,.4));arch.position.y=16;gate.add(arch);gate.position.set(EX,0,EZ);scene.add(gate);
