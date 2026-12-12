@@ -102,7 +102,7 @@ const TEST_NO_DAMAGE=true;
 const SHOWCASE_INTERVAL=5.5;
 const ren=new THREE.WebGLRenderer({antialias:true});ren.setPixelRatio(Math.min(devicePixelRatio,1.75));ren.setSize(innerWidth,innerHeight);
 ren.outputEncoding=SRGB;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.18;document.body.prepend(ren.domElement);
-const scene=new THREE.Scene(),SK=0x11172a;scene.background=new THREE.Color(SK);scene.fog=new THREE.FogExp2(SK,.0022);
+const scene=new THREE.Scene(),SK=0x11172a;scene.background=new THREE.Color(SK);scene.fog=null;
 const cam=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.3,700);
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight)});
 scene.add(new THREE.HemisphereLight(0xb8c8ee,0x3a3d4a,1.55));
@@ -193,48 +193,230 @@ const rect=(i,j,x,z,w,d,h)=>{const k=i+','+j;(cell[k]||(cell[k]=[])).push({x0:x-
 const gnd=new THREE.Mesh(new THREE.PlaneGeometry(W+600,W+600),std(0x1e1f22,1));gnd.rotation.x=-Math.PI/2;gnd.position.set(W/2,-.02,W/2);scene.add(gnd);
 const sea=new THREE.Mesh(new THREE.PlaneGeometry(500,W+600),std(0x0d2c4a,.15,.5));sea.rotation.x=-Math.PI/2;sea.position.set(-30-250,-.4,W/2);scene.add(sea);
 
+function applyBoxUV(geo,scale){
+  if(!geo||!geo.attributes||!geo.attributes.position||geo.attributes.uv)return;
+  const pos=geo.attributes.position,nrm=geo.attributes.normal;
+  const uvs=new Float32Array(pos.count*2);
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
+    const nx=nrm?Math.abs(nrm.getX(i)):0,ny=nrm?Math.abs(nrm.getY(i)):0,nz=nrm?Math.abs(nrm.getZ(i)):1;
+    let u=0,v=0;
+    if(ny>=nx&&ny>=nz){u=x*scale;v=z*scale;}
+    else if(nx>=ny&&nx>=nz){u=z*scale;v=y*scale;}
+    else{u=x*scale;v=y*scale;}
+    uvs[i*2]=u;uvs[i*2+1]=v;
+  }
+  geo.setAttribute('uv',new THREE.BufferAttribute(uvs,2));
+}
+
+const vfxBeacons=[],vfxFires=[];
+let vfxAsh=null;
+
+function registerBoxCollider(x,z,w,d,h){
+  const i0=Math.floor((x-w/2)/P),i1=Math.floor((x+w/2)/P);
+  const j0=Math.floor((z-d/2)/P),j1=Math.floor((z+d/2)/P);
+  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)rect(i,j,x,z,w,d,h);
+}
+
 function initLocationModel(){
-  if(!gltfLoader)return;
   const locTexBase='textures/modal/location/textures/';
-  const cMap=texLoader.load(locTexBase+'Post_apocalypse_city_color_light.jpg');cMap.encoding=SRGB;cMap.flipY=false;
-  const nMap=texLoader.load(locTexBase+'Post_apocalypse_city_normal.jpg');nMap.flipY=false;
-  const rMap=texLoader.load(locTexBase+'Post_apocalypse_city_roughness.jpg');rMap.flipY=false;
-  const mMap=texLoader.load(locTexBase+'Post_apocalypse_city_metalness.jpg');mMap.flipY=false;
-  const cityMat=new THREE.MeshStandardMaterial({map:cMap,normalMap:nMap,roughnessMap:rMap,metalnessMap:mMap,roughness:0.85,metalness:0.2,side:THREE.DoubleSide});
+  const wrapTex=t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.flipY=false;return t;};
+  const cLight=wrapTex(texLoader.load(locTexBase+'Post_apocalypse_city_color_light.jpg'));cLight.encoding=SRGB;
+  const cDark=wrapTex(texLoader.load(locTexBase+'Post_apocalypse_city_color_dark.jpg'));cDark.encoding=SRGB;
+  const nMap=wrapTex(texLoader.load(locTexBase+'Post_apocalypse_city_normal.jpg'));
+  const rMap=wrapTex(texLoader.load(locTexBase+'Post_apocalypse_city_roughness.jpg'));
+  const mMap=wrapTex(texLoader.load(locTexBase+'Post_apocalypse_city_metalness.jpg'));
 
+  const cityMatLight=new THREE.MeshStandardMaterial({map:cLight,normalMap:nMap,roughnessMap:rMap,metalnessMap:mMap,roughness:0.82,metalness:0.25,side:THREE.DoubleSide});
+  const cityMatDark=new THREE.MeshStandardMaterial({map:cDark,normalMap:nMap,roughnessMap:rMap,metalnessMap:mMap,roughness:0.88,metalness:0.3,side:THREE.DoubleSide});
+  const rustMat=std(0x6b3d28,0.85,0.45,{side:THREE.DoubleSide});
+  const metalMat=std(0x3b4048,0.55,0.72);
+  const concMat=std(0x55585e,0.95,0.05);
+  const solarMat=std(0x1e3a5f,0.22,0.65,{emissive:0x0b1f3a,emissiveIntensity:0.35});
+  const barrelBlue=std(0x1d4ed8,0.6,0.4);
+  const crateMat=std(0x5c4732,0.9,0.1);
+
+  const cityGrp=new THREE.Group();
+  scene.add(cityGrp);
+
+  // ---- Roads & Outpost Concrete Pads
+  const roadTex=cv(128,128,g=>{
+    g.fillStyle='#24262b';g.fillRect(0,0,128,128);
+    g.fillStyle='#1b1d21';for(let k=0;k<45;k++)g.fillRect(R()*128,R()*128,rr(3,14),rr(2,8));
+    g.fillStyle='#8c7a3b';g.fillRect(61,8,6,42);g.fillRect(61,78,6,42);
+  });
+  roadTex.repeat.set(1,16);
+  const roadMat=std(0xffffff,0.94,0,{map:roadTex});
+  for(const rx of [18,110,205,300]){
+    const r=new THREE.Mesh(new THREE.PlaneGeometry(16,380),roadMat);
+    r.rotation.x=-Math.PI/2;r.position.set(rx,0.02,190);cityGrp.add(r);
+  }
+  for(const rz of [18,110,205,300]){
+    const r=new THREE.Mesh(new THREE.PlaneGeometry(380,16),roadMat);
+    r.rotation.x=-Math.PI/2;r.position.set(190,0.03,rz);cityGrp.add(r);
+  }
+
+  // ---- Helper: Build Post-Apocalyptic Outpost Building (inspired by preview photos)
+  const mkBox=(w,h,d,mat,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);return m;};
+  function buildOutpost(x,z,w,h,d,rotY,variant){
+    const g=new THREE.Group();
+    const bodyMat=variant%2===0?cityMatDark:cityMatLight;
+    // Main concrete/container block
+    const body=mkBox(w,h,d,bodyMat,0,h/2,0);
+    applyBoxUV(body.geometry,0.08);
+    g.add(body);
+    // Upper shack / second tier
+    const uw=w*0.65,uh=h*0.55,ud=d*0.65;
+    const upper=mkBox(uw,uh,ud,variant%2===0?cityMatLight:cityMatDark,w*0.1,h+uh/2,-d*0.08);
+    applyBoxUV(upper.geometry,0.08);
+    g.add(upper);
+    // Slanted corrugated metal roof
+    const roof=mkBox(uw+2.2,0.3,ud+2.4,rustMat,w*0.1,h+uh+0.25,-d*0.08);
+    roof.rotation.z=-0.16;g.add(roof);
+    // Side awning
+    const awn=mkBox(w*0.45,0.2,3.4,rustMat,-w*0.2,h*0.48,d/2+1.4);
+    awn.rotation.x=0.25;g.add(awn);
+    // Rooftop Water Tank / Silo
+    const tank=new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.6,4.2,12),metalMat);
+    tank.position.set(-w*0.28,h+2.1,d*0.22);g.add(tank);
+    const tankStand=mkBox(2.8,1.2,2.8,rustMat,-w*0.28,h+0.6,d*0.22);g.add(tankStand);
+    // Solar Panels on roof
+    for(let s=0;s<2;s++){
+      const sp=mkBox(2.6,0.14,1.8,solarMat,-w*0.15+s*3.0,h+uh+0.9,d*0.18);
+      sp.rotation.x=0.45;g.add(sp);
+    }
+    // Radio Tower + Blinking Red VFX Beacon
+    const mast=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.25,7.5,6),metalMat);
+    mast.position.set(w*0.22,h+uh+3.7,-d*0.18);g.add(mast);
+    const beacon=new THREE.Mesh(new THREE.SphereGeometry(0.32,8,8),new THREE.MeshBasicMaterial({color:0xff2a2a}));
+    beacon.position.set(w*0.22,h+uh+7.5,-d*0.18);g.add(beacon);
+    vfxBeacons.push(beacon);
+    // Street crates & barrels
+    g.add(mkBox(1.8,1.4,1.8,crateMat,-w/2-1.3,0.7,d*0.2));
+    const b1=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.55,1.4,10),barrelBlue);
+    b1.position.set(w/2+1.2,0.7,-d*0.15);g.add(b1);
+
+    g.position.set(x,0,z);g.rotation.y=rotY;
+    cityGrp.add(g);
+    const cw=Math.abs(Math.cos(rotY)*w)+Math.abs(Math.sin(rotY)*d);
+    const cd=Math.abs(Math.sin(rotY)*w)+Math.abs(Math.cos(rotY)*d);
+    registerBoxCollider(x,z,cw,cd,h+uh);
+  }
+
+  // Place procedural outpost buildings around the streets (matching preview style)
+  const outposts=[
+    [64,62,16,12,14,0,0],
+    [156,62,18,14,14,Math.PI/2,1],
+    [252,64,16,16,16,Math.PI,2],
+    [64,158,18,13,15,-Math.PI/2,3],
+    [254,158,17,15,14,0,4],
+    [64,252,16,14,16,Math.PI,5],
+    [158,254,20,16,14,Math.PI/2,6],
+    [256,254,18,13,16,-Math.PI/2,7]
+  ];
+  outposts.forEach(o=>buildOutpost(...o));
+
+  // ---- Shipping Containers & Concrete Barriers along streets
+  const containers=[[36,108,0],[135,28,Math.PI/2],[230,112,0],[112,215,Math.PI/2],[280,195,0]];
+  containers.forEach(([cx,cz,ry],idx)=>{
+    const c=mkBox(8.5,3.4,3.4,idx%2?rustMat:cityMatDark,cx,1.7,cz);
+    if(idx%2===0)applyBoxUV(c.geometry,0.12);
+    c.rotation.y=ry;cityGrp.add(c);
+    registerBoxCollider(cx,cz,ry?3.4:8.5,ry?8.5:3.4,3.4);
+  });
+
+  // ---- Utility Poles + Hanging Power Cables (from preview photos)
+  const polePts=[[27,32],[27,88],[27,145],[27,205],[27,265],[118,27],[196,27],[285,27]];
+  for(let i=0;i<polePts.length;i++){
+    const [px,pz]=polePts[i];
+    const pole=new THREE.Group();
+    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.24,13,6),metalMat);
+    trunk.position.y=6.5;pole.add(trunk);
+    pole.add(mkBox(3.4,0.2,0.2,metalMat,0,12.2,0));
+    pole.add(mkBox(2.4,0.18,0.18,metalMat,0,10.8,0));
+    pole.position.set(px,0,pz);cityGrp.add(pole);
+    if(i>0&&(i<5||i>5)){
+      const [qx,qz]=polePts[i-1];
+      const curve=new THREE.QuadraticBezierCurve3(
+        new THREE.Vector3(px,12.2,pz),
+        new THREE.Vector3((px+qx)/2,9.8,(pz+qz)/2),
+        new THREE.Vector3(qx,12.2,qz)
+      );
+      const wire=new THREE.Mesh(new THREE.TubeGeometry(curve,8,0.04,4,false),concMat);
+      cityGrp.add(wire);
+    }
+  }
+
+  // ---- VFX: Burning Barrels (Flame + Embers + Flicker Light)
+  const fireSpots=[[28,54],[102,102],[196,118],[120,200],[286,285]];
+  fireSpots.forEach(([fx,fz])=>{
+    const barrel=new THREE.Mesh(new THREE.CylinderGeometry(0.6,0.6,1.45,10),rustMat);
+    barrel.position.set(fx,0.72,fz);cityGrp.add(barrel);
+    const fl=new THREE.PointLight(0xff7a22,2.2,24,1.6);
+    fl.position.set(fx,2.1,fz);cityGrp.add(fl);
+    const parts=[];
+    const fMat=new THREE.MeshBasicMaterial({color:0xff9a2e,transparent:true,opacity:0.85});
+    for(let k=0;k<6;k++){
+      const p=new THREE.Mesh(new THREE.SphereGeometry(0.24,6,5),fMat);
+      p.position.set(fx+rr(-0.2,0.2),1.5+k*0.25,fz+rr(-0.2,0.2));
+      cityGrp.add(p);
+      parts.push({m:p,ph:R()*6.28,sp:rr(1.5,3.2)});
+    }
+    vfxFires.push({l:fl,parts,fx,fz});
+  });
+
+  // ---- VFX: Floating Ash / Dust Motes across the city
+  const ashCount=180,ashPos=new Float32Array(ashCount*3);
+  for(let i=0;i<ashCount;i++){
+    ashPos[i*3]=rr(0,340);ashPos[i*3+1]=rr(0.5,24);ashPos[i*3+2]=rr(0,340);
+  }
+  const ashGeo=new THREE.BufferGeometry();
+  ashGeo.setAttribute('position',new THREE.BufferAttribute(ashPos,3));
+  vfxAsh=new THREE.Points(ashGeo,new THREE.PointsMaterial({color:0xffcfa0,size:0.45,transparent:true,opacity:0.65}));
+  cityGrp.add(vfxAsh);
+
+  // ---- Load Real 3D Model (12.glb) & place 4 rotated instances across blocks
+  if(!gltfLoader)return;
   gltfLoader.load('textures/modal/location/fbx/12.glb',gltf=>{
-    const root=gltf.scene;
-    const box=new THREE.Box3().setFromObject(root);
-    const size=new THREE.Vector3();
-    box.getSize(size);
-    const maxXZ=Math.max(size.x,size.z)||1;
-    const targetSpan=320;
-    const sc=targetSpan/maxXZ;
-    root.scale.multiplyScalar(sc);
-    root.updateMatrixWorld(true);
-
-    const box2=new THREE.Box3().setFromObject(root);
-    root.position.x+=30-box2.min.x;
-    root.position.z+=30-box2.min.z;
-    root.position.y-=box2.min.y;
-    root.updateMatrixWorld(true);
-
-    const mb=new THREE.Box3();
-    root.traverse(n=>{
+    const proto=gltf.scene;
+    const box=new THREE.Box3().setFromObject(proto);
+    const size=new THREE.Vector3();box.getSize(size);
+    const sc=26/(size.y||1);
+    proto.scale.multiplyScalar(sc);
+    proto.updateMatrixWorld(true);
+    const box2=new THREE.Box3().setFromObject(proto);
+    const c2=new THREE.Vector3();box2.getCenter(c2);
+    proto.position.x-=c2.x;proto.position.z-=c2.z;proto.position.y-=box2.min.y;
+    proto.updateMatrixWorld(true);
+    proto.traverse(n=>{
       if(n.isMesh){
         n.castShadow=false;n.receiveShadow=false;
-        n.material=cityMat;
-        mb.setFromObject(n);
-        const sx=mb.max.x-mb.min.x,sy=mb.max.y-mb.min.y,sz=mb.max.z-mb.min.z;
-        if(!mb.isEmpty()&&isFinite(sx)&&sx>0.5&&sz>0.5&&sy>0.5&&sx<P*3&&sz<P*3&&mb.min.y<8){
-          const bx=(mb.min.x+mb.max.x)/2,bz=(mb.min.z+mb.max.z)/2;
-          const i0=Math.floor(mb.min.x/P),i1=Math.floor(mb.max.x/P);
-          const j0=Math.floor(mb.min.z/P),j1=Math.floor(mb.max.z/P);
-          for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)rect(i,j,bx,bz,sx,sz,mb.max.y);
-        }
+        applyBoxUV(n.geometry,0.025);
+        n.material=cityMatLight;
       }
     });
-    scene.add(root);
+
+    const placements=[[42,42,0],[158,158,Math.PI/2],[248,118,Math.PI],[158,205,-Math.PI/2]];
+    const mb=new THREE.Box3();
+    placements.forEach(([px,pz,ry],idx)=>{
+      const inst=idx===0?proto:proto.clone(true);
+      const wrap=new THREE.Group();wrap.add(inst);
+      wrap.position.set(px,0,pz);wrap.rotation.y=ry;
+      wrap.updateMatrixWorld(true);
+      wrap.traverse(n=>{
+        if(n.isMesh){
+          mb.setFromObject(n);
+          const sx=mb.max.x-mb.min.x,sy=mb.max.y-mb.min.y,sz=mb.max.z-mb.min.z;
+          if(!mb.isEmpty()&&isFinite(sx)&&sx>0.5&&sz>0.5&&sy>0.5&&sx<P*3&&sz<P*3&&mb.min.y<8){
+            const bx=(mb.min.x+mb.max.x)/2,bz=(mb.min.z+mb.max.z)/2;
+            const i0=Math.floor(mb.min.x/P),i1=Math.floor(mb.max.x/P);
+            const j0=Math.floor(mb.min.z/P),j1=Math.floor(mb.max.z/P);
+            for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)rect(i,j,bx,bz,sx,sz,mb.max.y);
+          }
+        }
+      });
+      cityGrp.add(wrap);
+    });
     if(typeof player!=='undefined')push(player.position,.6);
   },undefined,e=>console.warn('Location load err:',e));
 }
@@ -818,6 +1000,29 @@ function tick(now){
     radar();
   }
 
+  const vt=now*0.001;
+  for(let i=0;i<vfxBeacons.length;i++){
+    const on=((vt*2.2+i*0.7)%1)<0.45;
+    vfxBeacons[i].visible=on;
+  }
+  for(let i=0;i<vfxFires.length;i++){
+    const f=vfxFires[i];
+    f.l.intensity=1.7+Math.sin(vt*14+i)*0.55;
+    for(const p of f.parts){
+      p.ph+=dt*p.sp;
+      const t=(p.ph%1);
+      p.m.position.y=1.45+t*1.8;
+      p.m.scale.setScalar(1-t*0.65);
+    }
+  }
+  if(vfxAsh){
+    const ap=vfxAsh.geometry.attributes.position;
+    for(let i=0;i<ap.count;i++){
+      let y=ap.getY(i)+dt*0.8;if(y>24)y=0.5;
+      ap.setY(i,y);
+    }
+    ap.needsUpdate=true;
+  }
   shake*=.9;plL.position.set(pp.x,5,pp.z);
   updateSmartCamera(dt,pp);
   ren.render(scene,cam);
