@@ -37,6 +37,11 @@ button,.card{background:var(--acc);color:#111;border:0;border-radius:10px;paddin
 .badge{display:inline-block;margin-top:6px;padding:2px 7px;border-radius:6px;font-size:11px;font-weight:800;background:#334155;color:#fff}
 .card.equipped .badge{background:#16a34a}
 .card.owned .badge{background:#0284c7}
+.ammo-row{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:6px;background:#0f172a;padding:4px 6px;border-radius:6px;border:1px solid #334155}
+.qty-btn{background:#334155;color:#fff;border:0;border-radius:4px;padding:2px 7px;font-size:13px;font-weight:800;cursor:pointer}
+.qty-btn:hover{background:#475569}
+.add-ammo-btn{background:#22c55e;color:#052e16;border:0;border-radius:5px;padding:4px 8px;font-size:11px;font-weight:800;cursor:pointer;width:100%;margin-top:5px}
+.add-ammo-btn:hover{background:#4ade80}
 #js{position:fixed;width:100px;height:100px;margin:-50px 0 0 -50px;border:2px solid #fff4;border-radius:50%;display:none;pointer-events:none;z-index:5}
 #js i{position:absolute;left:30px;top:30px;width:40px;height:40px;border-radius:50%;background:#fff6}
 #dmgFlash{position:fixed;inset:0;pointer-events:none;background:radial-gradient(transparent 45%,rgba(220,20,40,.65));opacity:0;transition:opacity .15s;z-index:3}
@@ -508,7 +513,10 @@ function reset(){
     hp:100+meta.hp*20,max:100+meta.hp*20,
     sp:7.2*(1+meta.spd*.06),dm:1+meta.dmg*.15,rm:1,ex:0,mg:4.0,
     xp:0,need:8,lv:1,t:0,k:0,c:500,d:5,
-    wpIdx:0,unlocked:WEAPONS.map(w=>w.id),power:100,grabCd:0,
+    wpIdx:0,unlocked:WEAPONS.map(w=>w.id),
+    ammo:{0:30,1:45,2:20,3:30,4:15,5:25,6:25,7:20,8:50,9:45},
+    ammoQty:{0:10,1:15,2:10,3:15,4:10,5:10,6:10,7:10,8:20,9:20},
+    power:100,grabCd:0,
     fr:0,open:false,face:0,hit:0,fuel:0
   };
   player.position.set(2,0,2);yaw=Math.PI/4;hintT=0;
@@ -545,6 +553,12 @@ function spawnPowerOrb(x,z){
 function fireWeapon(){
   if(!running||paused||S.fr>0)return;
   const w=WEAPONS[S.wpIdx];
+  if((S.ammo[S.wpIdx]||0)<=0){
+    S.fr=0.45;
+    hint(w.name+' ki goli khatam! Shop [U] se goli lein',1.8);
+    return;
+  }
+  S.ammo[S.wpIdx]--;
   S.fr=w.cd*S.rm;
   const pp=player.position;
   let aimAngle=S.face;
@@ -605,11 +619,38 @@ function renderUpgradeMenu(){
   const wBox=$('wpCards');wBox.innerHTML='';
   WEAPONS.forEach(w=>{
     const equipped=S.wpIdx===w.id;
+    const curAmmo=S.ammo[w.id]||0;
+    const qty=S.ammoQty[w.id]||10;
     const e=document.createElement('div');
     e.className='card'+(equipped?' equipped':' owned');
     const badge=equipped?'EQUIPPED ✓':'USE / EQUIP (FREE)';
-    e.innerHTML='<div class="wp-pic"><img alt="'+w.name+'"></div><b>'+w.name+'</b>Dmg: '+w.dmg+' · '+w.desc+'<br><span class="badge">'+badge+'</span>';
+    e.innerHTML=
+      '<div class="wp-pic"><img alt="'+w.name+'"></div>'+
+      '<b>'+w.name+'</b>'+
+      'Dmg: '+w.dmg+' · <span style="color:'+(curAmmo<=5?'#f87171':'#38bdf8')+';font-weight:700">Goli: '+curAmmo+'</span>'+
+      '<div class="ammo-row">'+
+        '<button class="qty-btn q-dec" type="button">-</button>'+
+        '<span style="font-weight:800;font-size:12px">Qty: '+qty+'</span>'+
+        '<button class="qty-btn q-inc" type="button">+</button>'+
+      '</div>'+
+      '<button class="add-ammo-btn" type="button">+ '+qty+' Goli Lein (Free)</button>'+
+      '<span class="badge">'+badge+'</span>';
     loadWeaponThumb(w,e.querySelector('img'));
+    e.querySelector('.q-dec').onclick=(ev)=>{
+      ev.stopPropagation();
+      S.ammoQty[w.id]=Math.max(5,(S.ammoQty[w.id]||10)-5);
+      renderUpgradeMenu();
+    };
+    e.querySelector('.q-inc').onclick=(ev)=>{
+      ev.stopPropagation();
+      S.ammoQty[w.id]=Math.min(200,(S.ammoQty[w.id]||10)+5);
+      renderUpgradeMenu();
+    };
+    e.querySelector('.add-ammo-btn').onclick=(ev)=>{
+      ev.stopPropagation();
+      S.ammo[w.id]=(S.ammo[w.id]||0)+(S.ammoQty[w.id]||10);
+      renderUpgradeMenu();
+    };
     e.onclick=()=>{
       if(!S.unlocked.includes(w.id))S.unlocked.push(w.id);
       S.wpIdx=w.id;setPlayerWeaponMesh(w.id);renderUpgradeMenu();
@@ -939,7 +980,9 @@ function tick(now){
     const curMon=MONSTER_SEQUENCE[monSeqIdx];
     $('t').textContent=fmt(S.t);
     $('l').textContent='Lv '+S.lv;
-    $('wp').textContent='🔫 '+WEAPONS[S.wpIdx].name;
+    const curA=S.ammo[S.wpIdx]||0;
+    $('wp').textContent='🔫 '+WEAPONS[S.wpIdx].name+' ('+curA+')';
+    $('wp').style.color=curA<=5?'#f87171':'#eceef4';
     $('monHud').textContent='👾 '+(monSeqIdx+1)+'/'+MONSTER_SEQUENCE.length+': '+curMon.name;
     $('c').textContent='Coins: '+S.c;
     $('dm').textContent='💎 '+S.d;
