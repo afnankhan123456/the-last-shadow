@@ -334,31 +334,17 @@ function initLocationModel(){
   const fenceMat=new THREE.MeshStandardMaterial({map:loadLocTex('chainlink_jaali_albedo.jpg',4,2,true),alphaMap:loadLocTex('chainlink_jaali_alpha.jpg',4,2,false),normalMap:loadLocTex('chainlink_jaali_normal.jpg',4,2,false),transparent:true,alphaTest:0.35,side:THREE.DoubleSide,roughness:0.55,metalness:0.65});
   const solarMat1=std(0xffffff,0.2,0.78,{map:loadLocTex('solar_panel_albedo_1.jpg',1,1,true),normalMap:loadLocTex('solar_panel_normal.jpg',1,1,false),emissive:0x0a2040,emissiveIntensity:0.35});
   const solarMat2=std(0xffffff,0.22,0.75,{map:loadLocTex('solar_panel_albedo_2.jpg',1,1,true),emissive:0x0a2040,emissiveIntensity:0.35});
-  // Shared procedural dust/grime texture (created once, zero FPS cost) for aged matte drums & cylinders
-  const dustyPaintTex=cv(128,128,g=>{
-    g.fillStyle='#e2dfd8';g.fillRect(0,0,128,128);
-    const bot=g.createLinearGradient(0,0,0,128);
-    bot.addColorStop(0,'rgba(155,146,132,0.52)');bot.addColorStop(0.22,'rgba(180,172,158,0.10)');
-    bot.addColorStop(0.75,'rgba(165,155,140,0.14)');bot.addColorStop(1,'rgba(115,106,94,0.68)');
-    g.fillStyle=bot;g.fillRect(0,0,128,128);
-    for(let k=0;k<48;k++){
-      g.fillStyle=k%2?'rgba(130,122,110,0.28)':'rgba(236,232,224,0.22)';
-      g.fillRect(R()*128,R()*128,rr(1,4),rr(10,44));
-    }
-    for(let k=0;k<180;k++){
-      g.fillStyle=k%3?'rgba(120,112,100,0.34)':'rgba(205,198,186,0.35)';
-      g.fillRect(R()*128,R()*128,rr(1,3),rr(1,3));
-    }
-  });
-  // Light, dusty, matte industrial colors (low B on red so never pink, zero shine!)
-  const barrelRed=std(0xd62e1e,0.90,0.06,{map:dustyPaintTex,normalMap:loadLocTex('drum_barrel_normal.jpg',1,1,false),roughnessMap:loadLocTex('overlay_rust_mask_2.jpg',1,1,false)});
-  const barrelRust=std(0xc4582c,0.92,0.06,{map:dustyPaintTex,normalMap:loadLocTex('drum_barrel_normal.jpg',1,1,false),roughnessMap:loadLocTex('overlay_dirt_dust_mask_1.jpg',1,1,false)});
-  const barrelInstMat=std(0xffffff,0.90,0.06,{map:dustyPaintTex,normalMap:loadLocTex('drum_barrel_normal.jpg',1,1,false),roughnessMap:loadLocTex('overlay_rust_mask_2.jpg',1,1,false)});
-  const cylRedMat=std(0xd62e1e,0.90,0.06,{map:dustyPaintTex,normalMap:loadLocTex('gas_cylinder_grey_metal_normal.jpg',1,1,false),roughnessMap:loadLocTex('overlay_dirt_dust_mask_1.jpg',1,1,false)});
-  const cylYellowMat=std(0xe0b228,0.90,0.06,{map:dustyPaintTex,normalMap:loadLocTex('gas_cylinder_grey_metal_normal.jpg',1,1,false),roughnessMap:loadLocTex('overlay_dirt_dust_mask_1.jpg',1,1,false)});
-  const cylGreenMat=std(0x4fa348,0.90,0.06,{map:dustyPaintTex,normalMap:loadLocTex('gas_cylinder_grey_metal_normal.jpg',1,1,false),roughnessMap:loadLocTex('overlay_dirt_dust_mask_1.jpg',1,1,false)});
-  const cylBlueMat=std(0x4282bd,0.90,0.06,{map:dustyPaintTex,normalMap:loadLocTex('gas_cylinder_grey_metal_normal.jpg',1,1,false),roughnessMap:loadLocTex('overlay_dirt_dust_mask_1.jpg',1,1,false)});
-  const cylInstMat=std(0xffffff,0.90,0.06,{map:dustyPaintTex,normalMap:loadLocTex('gas_cylinder_grey_metal_normal.jpg',1,1,false),roughnessMap:loadLocTex('overlay_dirt_dust_mask_1.jpg',1,1,false)});
+  // Old rusted iron & chipped paint texture (zero shine, dead-matte roughness=1.0, metalness=0.0)
+  const rustPaintTex=loadLocTex('dhaatu_chipping_paint_albedo_1.jpg',1,1,true);
+  const rustMaskTex=loadLocTex('overlay_rust_mask_2.jpg',1,1,false);
+  const barrelRed=std(0xa8382c,1.0,0.0,{map:rustPaintTex,normalMap:loadLocTex('drum_barrel_normal.jpg',1,1,false),roughnessMap:rustMaskTex});
+  const barrelRust=std(0x8e4c32,1.0,0.0,{map:rustPaintTex,normalMap:loadLocTex('drum_barrel_normal.jpg',1,1,false),roughnessMap:rustMaskTex});
+  const barrelInstMat=std(0xffffff,1.0,0.0,{map:rustPaintTex,normalMap:loadLocTex('drum_barrel_normal.jpg',1,1,false),roughnessMap:rustMaskTex});
+  const cylRedMat=std(0xa8382c,1.0,0.0,{map:rustPaintTex,normalMap:loadLocTex('gas_cylinder_grey_metal_normal.jpg',1,1,false),roughnessMap:rustMaskTex});
+  const cylYellowMat=std(0xb59236,1.0,0.0,{map:rustPaintTex,normalMap:loadLocTex('gas_cylinder_grey_metal_normal.jpg',1,1,false),roughnessMap:rustMaskTex});
+  const cylGreenMat=std(0x4d7d46,1.0,0.0,{map:rustPaintTex,normalMap:loadLocTex('gas_cylinder_grey_metal_normal.jpg',1,1,false),roughnessMap:rustMaskTex});
+  const cylBlueMat=std(0x446d96,1.0,0.0,{map:rustPaintTex,normalMap:loadLocTex('gas_cylinder_grey_metal_normal.jpg',1,1,false),roughnessMap:rustMaskTex});
+  const cylInstMat=std(0xffffff,1.0,0.0,{map:rustPaintTex,normalMap:loadLocTex('gas_cylinder_grey_metal_normal.jpg',1,1,false),roughnessMap:rustMaskTex});
   const boxBrown=std(0xffffff,0.88,0.05,{map:loadLocTex('cardboard_box_brown_albedo.jpg',1,1,true),normalMap:loadLocTex('cardboard_box_normal.jpg',1,1,false)});
   const boxWhite=std(0xffffff,0.88,0.05,{map:loadLocTex('cardboard_box_safed_albedo.jpg',1,1,true)});
   const woodDark=std(0xffffff,0.88,0.05,{map:loadLocTex('lakdi_takhte_albedo_dark.jpg',2,1,true),normalMap:loadLocTex('lakdi_takhte_normal.jpg',2,1,false)});
@@ -601,7 +587,8 @@ function buildWorldChunk(cx,cz){
       const uw=w*0.55,uh=6.2,ud=d*0.55;
       og.add(mkBox(uw,uh,ud,c.corrGrey,w*0.15,h+uh/2,-d*0.15));
       const rf=mkBox(uw+2.4,0.35,ud+2.4,c.corrRust,w*0.15,h+uh+0.25,-d*0.15);rf.rotation.z=-0.14;og.add(rf);
-      addGlow(og,w*0.15,h+uh+1.2,-d*0.15,true,5.6,bx,bz);
+      addGlow(og,w*0.15,h+uh+1.2,-d*0.15,true,5.8,bx,bz);
+    addGlow(og,-w*0.36,h+1.3,d/2+0.3,false,5.2,bx,bz);
       // Solid collider on Uper Ghar so player cannot walk inside upper shack on roof!
       registerBoxCollider(bx+w*0.15,bz-d*0.15,uw,ud,h+uh,h);
     }
@@ -628,12 +615,12 @@ function buildWorldChunk(cx,cz){
   wp.rotation.x=-Math.PI/2;wp.position.set(ox+35,0.04,oz+85);g.add(wp);
 
   buildGhar(ox+35,oz+35,32,10,30,c.wallPool[seed%c.wallPool.length],true);
-  buildStairs(ox+35-18.2,oz+35,'z-',3.4,10.32,16,c.diamondLight);
+  buildStairs(ox+35,oz+35-17.4,'x+',3.4,10.32,16,c.diamondLight);
   buildLadder(ox+35+16.4,oz+35,10.32,'x');
 
   buildGhar(ox+85,oz+85,32,10,30,c.wallPool[(seed+3)%c.wallPool.length],true);
   buildLadder(ox+85-16.4,oz+85,10.32,'x');
-  buildStairs(ox+85,oz+85-17.2,'x+',3.4,10.32,16,c.woodDark);
+  buildStairs(ox+85,oz+85+17.4,'x-',3.4,10.32,16,c.woodDark);
 
   {
     const mh=68+(seed%3)*7,mx=ox+35,mz=oz+85;
@@ -674,7 +661,9 @@ function buildWorldChunk(cx,cz){
       registerBoxCollider(b4x+sx,b4z+sz,1.4,1.4,10.2,0);
     }
     buildLadder(b4x,b4z+13.4,10.32,'z');
-    buildStairs(b4x-16.2,b4z,'z+',3.4,10.32,16,c.diamondLight);
+    buildStairs(b4x,b4z-17.4,'x+',3.4,10.32,16,c.diamondLight);
+    addGlow(g,b4x-12,11.4,b4z-12,true,5.4,b4x,b4z);
+    addGlow(g,b4x+12,11.4,b4z+12,false,5.4,b4x,b4z);
   }
 
   const bridges=[
@@ -699,7 +688,7 @@ function buildWorldChunk(cx,cz){
 
   // ---- Solid InstancedMesh Clutter (EVERY single prop registers its collider so player NEVER clips inside!)
   const dummy=new THREE.Object3D();
-  const propCols=[0xd62e1e,0xe0b228,0x4fa348,0x4282bd];
+  const propCols=[0xa8382c,0xb59236,0x4d7d46,0x446d96];
   const tmpCol=new THREE.Color();
   const barrelSpots=[[ox+17,oz+22],[ox+53,oz+22],[ox+53,oz+48],[ox+68,oz+72],[ox+98,oz+70],[ox+18,oz+72],[ox+48,oz+98],[ox+68,oz+98]];
   const bInst=new THREE.InstancedMesh(c.instGeos.barrel,c.barrelInstMat,barrelSpots.length);
@@ -775,6 +764,7 @@ function buildWorldChunk(cx,cz){
     const poleG=new THREE.Group();
     const tr=new THREE.Mesh(c.instGeos.pipe,c.pipeMat);tr.position.y=6.5;poleG.add(tr);
     poleG.add(mkBox(3.6,0.22,0.22,c.pipeMat,0,12.5,0));
+    addGlow(poleG,0,12.8,0,seed%2===0,5.5,px,pz);
     poleG.position.set(px,0,pz);g.add(poleG);
     registerBoxCollider(px,pz,0.9,0.9,13,0);
     const c1=new THREE.QuadraticBezierCurve3(new THREE.Vector3(px,12.5,pz),new THREE.Vector3(px+10,9.8,pz+10),new THREE.Vector3(ox+35,12.5,oz+35));
