@@ -190,22 +190,18 @@ function load3DModel(path,targetHeight,centerY,onDone){
 // ---- 3D Location (12.glb) + shared PBR textures (non-blocking background load)
 const cell={},occMeshes=[],flyBoxes=[];
 const rect=(i,j,x,z,w,d,h)=>{const k=i+','+j;(cell[k]||(cell[k]=[])).push({x0:x-w/2,x1:x+w/2,y0:0,y1:h||30,z0:z-d/2,z1:z+d/2});};
-// Gritty industrial dirt/gravel ground (matching Title_07 / Title_09)
+// Fine gritty industrial earth ground (no big dots)
 const gndTex=cv(256,256,g=>{
-  g.fillStyle='#4a4339';g.fillRect(0,0,256,256);
-  for(let k=0;k<900;k++){
-    g.fillStyle=R()<0.5?'#3b352c':'#5e5548';
-    g.fillRect(R()*256,R()*256,rr(1,4),rr(1,4));
-  }
-  for(let k=0;k<90;k++){
-    g.fillStyle='#2e2923';
-    g.beginPath();g.arc(R()*256,R()*256,rr(2,7),0,6.28);g.fill();
+  g.fillStyle='#2b2823';g.fillRect(0,0,256,256);
+  for(let k=0;k<2200;k++){
+    g.fillStyle=R()<0.5?'#221f1b':'#37332d';
+    g.fillRect(R()*256,R()*256,rr(1,2.5),rr(1,2.5));
   }
 });
-gndTex.repeat.set(90,90);
+gndTex.repeat.set(140,140);
 const gnd=new THREE.Mesh(new THREE.PlaneGeometry(W+600,W+600),std(0xffffff,0.96,0.04,{map:gndTex}));
 gnd.rotation.x=-Math.PI/2;gnd.position.set(W/2,-.02,W/2);scene.add(gnd);
-const sea=new THREE.Mesh(new THREE.PlaneGeometry(500,W+600),std(0x283a47,.25,.4));sea.rotation.x=-Math.PI/2;sea.position.set(-30-250,-.4,W/2);scene.add(sea);
+const sea=new THREE.Mesh(new THREE.PlaneGeometry(500,W+600),std(0x22303c,.25,.4));sea.rotation.x=-Math.PI/2;sea.position.set(-30-250,-.4,W/2);scene.add(sea);
 
 // Overcast cloudy sky dome (matching Title_07 - Title_10)
 const skyTex=cv(512,256,g=>{
@@ -218,23 +214,7 @@ const skyTex=cv(512,256,g=>{
   }
 });
 const skyDome=new THREE.Mesh(new THREE.SphereGeometry(580,20,12),new THREE.MeshBasicMaterial({map:skyTex,side:THREE.BackSide,depthWrite:false}));
-skyDome.position.set(160,0,160);scene.add(skyDome);
-
-function applyBoxUV(geo,scale){
-  if(!geo||!geo.attributes||!geo.attributes.position||geo.attributes.uv)return;
-  const pos=geo.attributes.position,nrm=geo.attributes.normal;
-  const uvs=new Float32Array(pos.count*2);
-  for(let i=0;i<pos.count;i++){
-    const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
-    const nx=nrm?Math.abs(nrm.getX(i)):0,ny=nrm?Math.abs(nrm.getY(i)):0,nz=nrm?Math.abs(nrm.getZ(i)):1;
-    let u=0,v=0;
-    if(ny>=nx&&ny>=nz){u=x*scale;v=z*scale;}
-    else if(nx>=ny&&nx>=nz){u=z*scale;v=y*scale;}
-    else{u=x*scale;v=y*scale;}
-    uvs[i*2]=u;uvs[i*2+1]=v;
-  }
-  geo.setAttribute('uv',new THREE.BufferAttribute(uvs,2));
-}
+skyDome.position.set(110,0,110);scene.add(skyDome);
 
 const vfxBeacons=[],vfxFires=[],vfxSmoke=[];
 let vfxAsh=null;
@@ -254,28 +234,21 @@ function makeGlowTex(col){
 }
 
 function initLocationModel(){
-  const locTexBase='textures/modal/location/textures/';
-  const wrapTex=t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.flipY=false;return t;};
-  const cLight=wrapTex(texLoader.load(locTexBase+'Post_apocalypse_city_color_light.jpg'));cLight.encoding=SRGB;
-  const cDark=wrapTex(texLoader.load(locTexBase+'Post_apocalypse_city_color_dark.jpg'));cDark.encoding=SRGB;
-  const nMap=wrapTex(texLoader.load(locTexBase+'Post_apocalypse_city_normal.jpg'));
-  const rMap=wrapTex(texLoader.load(locTexBase+'Post_apocalypse_city_roughness.jpg'));
-  const mMap=wrapTex(texLoader.load(locTexBase+'Post_apocalypse_city_metalness.jpg'));
-
-  const cityMatLight=new THREE.MeshStandardMaterial({map:cLight,normalMap:nMap,roughnessMap:rMap,metalnessMap:mMap,roughness:0.8,metalness:0.3,side:THREE.DoubleSide});
-  const cityMatDark=new THREE.MeshStandardMaterial({map:cDark,normalMap:nMap,roughnessMap:rMap,metalnessMap:mMap,roughness:0.86,metalness:0.35,side:THREE.DoubleSide});
-  const rustMat=std(0x633c2a,0.85,0.48,{side:THREE.DoubleSide});
-  const metalMat=std(0x3a3f46,0.52,0.72);
-  const pipeMat=std(0x4c5259,0.58,0.65);
-  const concMat=std(0x64676b,0.92,0.08);
-  const solarMat=std(0x1b3b66,0.2,0.7,{emissive:0x0a2142,emissiveIntensity:0.3});
-  const barrelBlue=std(0x1e40af,0.55,0.45);
-  const crateMat=std(0x6e563a,0.9,0.08);
-  const plantMat=std(0x3a6b2c,0.9,0.05);
+  // Clean dark industrial PBR materials (matching Title_09 dark steel, rust & concrete)
+  const steelDark=std(0x282c32,0.62,0.55,{side:THREE.DoubleSide});
+  const steelMid=std(0x3a4048,0.58,0.62,{side:THREE.DoubleSide});
+  const modelMat=std(0x4b5158,0.68,0.42,{side:THREE.DoubleSide});
+  const rustMat=std(0x5c3626,0.85,0.45,{side:THREE.DoubleSide});
+  const concMat=std(0x4f5256,0.92,0.08);
+  const pipeMat=std(0x363b42,0.52,0.68);
+  const solarMat=std(0x163459,0.2,0.72,{emissive:0x091d38,emissiveIntensity:0.35});
+  const barrelBlue=std(0x1d4ed8,0.55,0.42);
+  const crateMat=std(0x6b5338,0.9,0.08);
+  const plantMat=std(0x356129,0.9,0.05);
 
   // Chain-link wire mesh texture (matching Title_08 & Title_10 cages)
   const fenceTex=cv(64,64,g=>{
-    g.clearRect(0,0,64,64);g.strokeStyle='#2c3138';g.lineWidth=3;
+    g.clearRect(0,0,64,64);g.strokeStyle='#22262b';g.lineWidth=3;
     for(let k=-64;k<128;k+=16){
       g.beginPath();g.moveTo(k,0);g.lineTo(k+64,64);g.stroke();
       g.beginPath();g.moveTo(k+64,0);g.lineTo(k,64);g.stroke();
@@ -299,106 +272,100 @@ function initLocationModel(){
     vfxBeacons.push({sp,base:scale||4.5,ph:R()*6.28,blink:isRed});
   };
 
-  // ---- Concrete yard slabs & dirty industrial roads
+  // ---- Clean Dark Black Asphalt Roads ("kali sadke", zero stretched stripes)
   const roadTex=cv(128,128,g=>{
-    g.fillStyle='#38342e';g.fillRect(0,0,128,128);
-    g.fillStyle='#2a2621';for(let k=0;k<65;k++)g.fillRect(R()*128,R()*128,rr(4,16),rr(3,10));
-    g.fillStyle='#5c564c';g.fillRect(0,0,128,4);g.fillRect(0,124,128,4);
+    g.fillStyle='#15171b';g.fillRect(0,0,128,128);
+    for(let k=0;k<400;k++){
+      g.fillStyle=R()<0.5?'#101215':'#1d2026';
+      g.fillRect(R()*128,R()*128,rr(1,3),rr(1,3));
+    }
+    g.fillStyle='#2a2d33';g.fillRect(0,0,6,128);g.fillRect(122,0,6,128);
+    g.fillStyle='#5c5640';g.fillRect(62,10,4,36);g.fillRect(62,82,4,36);
   });
-  roadTex.repeat.set(1,16);
-  const roadMat=std(0xffffff,0.95,0,{map:roadTex});
-  for(const rx of [20,105,195,285]){
-    const r=new THREE.Mesh(new THREE.PlaneGeometry(16,350),roadMat);
-    r.rotation.x=-Math.PI/2;r.position.set(rx,0.02,175);cityGrp.add(r);
+  roadTex.repeat.set(1,20);
+  const roadMat=std(0xffffff,0.92,0.05,{map:roadTex});
+  const roadCoords=[14,62,110,158,206];
+  for(const rx of roadCoords){
+    const r=new THREE.Mesh(new THREE.PlaneGeometry(11,230),roadMat);
+    r.rotation.x=-Math.PI/2;r.position.set(rx,0.02,110);cityGrp.add(r);
   }
-  for(const rz of [20,105,195,285]){
-    const r=new THREE.Mesh(new THREE.PlaneGeometry(350,16),roadMat);
-    r.rotation.x=-Math.PI/2;r.position.set(175,0.03,rz);cityGrp.add(r);
+  for(const rz of roadCoords){
+    const r=new THREE.Mesh(new THREE.PlaneGeometry(11,230),roadMat);
+    r.rotation.x=-Math.PI/2;r.rotation.z=Math.PI/2;r.position.set(110,0.03,rz);cityGrp.add(r);
   }
 
-  // ---- Giant Industrial Refinery Smokestacks + Ring Catwalks + Smoke Plumes (Title_07)
+  // ---- Tall Refinery Smokestacks + Ring Catwalks + Smoke Plumes
   function buildSmokestack(x,z,h){
     const g=new THREE.Group();
-    const base=new THREE.Mesh(new THREE.CylinderGeometry(2.8,3.4,h*0.35,12),metalMat);
+    const base=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.7,h*0.35,12),steelDark);
     base.position.y=h*0.175;g.add(base);
-    const mid=new THREE.Mesh(new THREE.CylinderGeometry(2.1,2.6,h*0.65,12),concMat);
+    const mid=new THREE.Mesh(new THREE.CylinderGeometry(1.6,2.0,h*0.65,12),concMat);
     mid.position.y=h*0.35+h*0.325;g.add(mid);
-    // Ring catwalk platforms & vertical pipes
     for(const ry of [h*0.36,h*0.62,h*0.86]){
-      const ring=new THREE.Mesh(new THREE.CylinderGeometry(3.4,3.4,0.4,14,1,true),fenceMat);
+      const ring=new THREE.Mesh(new THREE.CylinderGeometry(2.7,2.7,0.4,12,1,true),fenceMat);
       ring.position.y=ry+0.8;g.add(ring);
-      const deck=new THREE.Mesh(new THREE.CylinderGeometry(3.4,3.4,0.22,14),metalMat);
+      const deck=new THREE.Mesh(new THREE.CylinderGeometry(2.7,2.7,0.2,12),steelMid);
       deck.position.y=ry;g.add(deck);
-      addGlow(g,3.2,ry+0.5,0,false,3.2);
+      addGlow(g,2.5,ry+0.5,0,false,2.8);
     }
-    const vPipe=new THREE.Mesh(new THREE.CylinderGeometry(0.45,0.45,h*0.85,8),pipeMat);
-    vPipe.position.set(2.4,h*0.425,0);g.add(vPipe);
-    addGlow(g,0,h+0.8,0,true,5.5);
-
-    // Rising Smoke Plume VFX
+    const vPipe=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.35,h*0.85,8),pipeMat);
+    vPipe.position.set(1.9,h*0.425,0);g.add(vPipe);
+    addGlow(g,0,h+0.8,0,true,5.0);
     const puffs=[];
-    for(let k=0;k<7;k++){
-      const p=new THREE.Mesh(new THREE.SphereGeometry(rr(1.6,2.8),7,6),smokeMat);
-      p.position.set(rr(-0.6,0.6),h+k*2.5,rr(-0.6,0.6));
-      g.add(p);
-      puffs.push({m:p,ph:k/7,sp:rr(0.22,0.34),h0:h});
+    for(let k=0;k<6;k++){
+      const p=new THREE.Mesh(new THREE.SphereGeometry(rr(1.4,2.4),7,6),smokeMat);
+      p.position.set(rr(-0.5,0.5),h+k*2.4,rr(-0.5,0.5));g.add(p);
+      puffs.push({m:p,ph:k/6,sp:rr(0.22,0.34),h0:h});
     }
     vfxSmoke.push(puffs);
     g.position.set(x,0,z);cityGrp.add(g);
-    registerBoxCollider(x,z,7.2,7.2,h);
+    registerBoxCollider(x,z,5.6,5.6,h);
   }
-  [[52,44,44],[138,52,50],[225,58,46],[58,142,48],[230,152,52],[145,235,45]].forEach(s=>buildSmokestack(...s));
+  [[46,32,40],[132,34,46],[46,128,44],[178,132,48],[92,178,42]].forEach(s=>buildSmokestack(...s));
 
-  // ---- Giant Domed Storage Silos in skyline (Title_08 & Title_10)
-  [[88,285,14],[180,295,16],[295,145,15],[295,250,17]].forEach(([dx,dz,r])=>{
+  // ---- Giant Domed Storage Silos in skyline
+  [[78,225,13],[165,230,15],[230,85,14],[230,175,16]].forEach(([dx,dz,r])=>{
     const dg=new THREE.Group();
     const dome=new THREE.Mesh(new THREE.SphereGeometry(r,16,12,0,6.28,0,Math.PI*0.65),concMat);
     dome.position.y=r*0.65;dg.add(dome);
-    const band=new THREE.Mesh(new THREE.CylinderGeometry(r*1.02,r*1.02,1.2,16),metalMat);
+    const band=new THREE.Mesh(new THREE.CylinderGeometry(r*1.02,r*1.02,1.1,16),steelDark);
     band.position.y=r*0.65;dg.add(band);
     for(let k=0;k<6;k++){
       const a=k*Math.PI/3;
-      const leg=new THREE.Mesh(new THREE.CylinderGeometry(0.6,0.7,r*0.7,6),metalMat);
+      const leg=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.65,r*0.7,6),steelDark);
       leg.position.set(Math.cos(a)*r*0.85,r*0.35,Math.sin(a)*r*0.85);dg.add(leg);
     }
     dg.position.set(dx,0,dz);cityGrp.add(dg);
     registerBoxCollider(dx,dz,r*1.8,r*1.8,r*1.5);
   });
 
-  // ---- Layered Post-Apocalyptic Outpost Compounds (Title_07, 08, 09, 10)
+  // ---- Dense Layered Post-Apocalyptic Outpost Blocks (packed along every street like Title_09)
   function buildOutpost(x,z,w,h,d,rotY,variant){
     const g=new THREE.Group();
-    const bodyMat=variant%2===0?cityMatDark:cityMatLight;
-    const body=mkBox(w,h,d,bodyMat,0,h/2,0);applyBoxUV(body.geometry,0.08);g.add(body);
-    // Steel scaffolding / pipe cage frame & chain-link mesh
-    const cage=mkBox(w+1.2,h*0.45,d+1.2,fenceMat,0,h+h*0.225,0);g.add(cage);
-    const uw=w*0.68,uh=h*0.5,ud=d*0.68;
-    const upper=mkBox(uw,uh,ud,variant%2===0?cityMatLight:cityMatDark,w*0.08,h+uh/2,-d*0.08);
-    applyBoxUV(upper.geometry,0.08);g.add(upper);
-    // Corrugated rusted metal roof & side awning
-    const roof=mkBox(uw+2.6,0.32,ud+2.6,rustMat,w*0.08,h+uh+0.28,-d*0.08);roof.rotation.z=-0.14;g.add(roof);
-    const awn=mkBox(w*0.5,0.22,3.6,rustMat,-w*0.2,h*0.52,d/2+1.5);awn.rotation.x=0.22;g.add(awn);
-    // Exterior horizontal & vertical industrial pipes
-    const hp=new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.32,w+1.6,8),pipeMat);
-    hp.rotation.z=Math.PI/2;hp.position.set(0,h*0.82,d/2+0.45);g.add(hp);
-    // Solar panels + rooftop planter boxes (green plants like Title_08)
+    const bMat=variant%3===0?steelDark:variant%3===1?steelMid:rustMat;
+    g.add(mkBox(w,h,d,bMat,0,h/2,0));
+    g.add(mkBox(w+0.9,h*0.42,d+0.9,fenceMat,0,h+h*0.21,0));
+    const uw=w*0.68,uh=h*0.52,ud=d*0.68;
+    g.add(mkBox(uw,uh,ud,variant%2===0?steelMid:steelDark,w*0.08,h+uh/2,-d*0.08));
+    const roof=mkBox(uw+2.2,0.3,ud+2.2,rustMat,w*0.08,h+uh+0.25,-d*0.08);roof.rotation.z=-0.14;g.add(roof);
+    const awn=mkBox(w*0.55,0.2,3.2,rustMat,-w*0.18,h*0.5,d/2+1.4);awn.rotation.x=0.22;g.add(awn);
+    const hp=new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.28,w+1.2,8),pipeMat);
+    hp.rotation.z=Math.PI/2;hp.position.set(0,h*0.82,d/2+0.4);g.add(hp);
     for(let s=0;s<3;s++){
-      const sp=mkBox(2.4,0.12,1.7,solarMat,-w*0.22+s*2.8,h+uh+0.9,d*0.2);sp.rotation.x=0.45;g.add(sp);
+      const sp=mkBox(2.2,0.12,1.6,solarMat,-w*0.22+s*2.5,h+uh+0.85,d*0.2);sp.rotation.x=0.45;g.add(sp);
     }
-    const planter=mkBox(3.6,0.5,1.4,plantMat,-w*0.25,h+0.4,d*0.32);g.add(planter);
-    // Dish antenna + tall mast + Red & Amber glow lights
-    const mast=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.28,9.5,6),metalMat);
-    mast.position.set(w*0.24,h+uh+4.7,-d*0.18);g.add(mast);
-    const dish=new THREE.Mesh(new THREE.ConeGeometry(1.4,0.7,12,1,true),concMat);
-    dish.rotation.x=Math.PI*0.65;dish.position.set(-w*0.2,h+uh+2.2,d*0.15);g.add(dish);
-    addGlow(g,w*0.24,h+uh+9.6,-d*0.18,true,5.2);
-    addGlow(g,0,h*0.72,d/2+0.8,false,4.2);
-    // Street crates, barrels, gas cylinders
-    g.add(mkBox(1.8,1.3,1.8,crateMat,-w/2-1.4,0.65,d*0.2));
-    const b1=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.55,1.4,10),barrelBlue);
-    b1.position.set(w/2+1.2,0.7,-d*0.15);g.add(b1);
-    const b2=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.55,1.4,10),rustMat);
-    b2.position.set(w/2+2.4,0.7,-d*0.05);g.add(b2);
+    g.add(mkBox(3.4,0.45,1.2,plantMat,-w*0.25,h+0.35,d*0.32));
+    const mast=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.24,8.5,6),steelMid);
+    mast.position.set(w*0.24,h+uh+4.2,-d*0.18);g.add(mast);
+    const dish=new THREE.Mesh(new THREE.ConeGeometry(1.2,0.6,10,1,true),concMat);
+    dish.rotation.x=Math.PI*0.65;dish.position.set(-w*0.2,h+uh+2.0,d*0.15);g.add(dish);
+    addGlow(g,w*0.24,h+uh+8.6,-d*0.18,true,4.8);
+    addGlow(g,0,h*0.72,d/2+0.7,false,3.8);
+    g.add(mkBox(1.6,1.2,1.6,crateMat,-w/2-1.1,0.6,d*0.2));
+    const b1=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,1.3,10),barrelBlue);
+    b1.position.set(w/2+1.0,0.65,-d*0.15);g.add(b1);
+    const b2=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,1.3,10),rustMat);
+    b2.position.set(w/2+2.1,0.65,-d*0.05);g.add(b2);
 
     g.position.set(x,0,z);g.rotation.y=rotY;cityGrp.add(g);
     const cw=Math.abs(Math.cos(rotY)*w)+Math.abs(Math.sin(rotY)*d);
@@ -406,83 +373,84 @@ function initLocationModel(){
     registerBoxCollider(x,z,cw,cd,h+uh);
   }
 
-  const outposts=[
-    [62,62,16,13,14,0,0],[150,62,18,15,14,Math.PI/2,1],[242,64,17,16,16,Math.PI,2],
-    [62,150,18,14,15,-Math.PI/2,3],[242,150,17,15,14,0,4],[62,240,16,14,16,Math.PI,5],
-    [150,242,20,16,14,Math.PI/2,6],[244,242,18,13,16,-Math.PI/2,7]
-  ];
-  outposts.forEach(o=>buildOutpost(...o));
+  // Dense 4x4 grid of city blocks (centers at 38, 86, 134, 182)
+  const bCenters=[38,86,134,182];
+  let vIdx=0;
+  for(const bx of bCenters)for(const bz of bCenters){
+    if((bx===38&&bz===38)||(bx===134&&bz===86)||(bx===86&&bz===134)||(bx===182&&bz===182)){vIdx++;continue;}
+    buildOutpost(bx,bz,rr(15,20),rr(11,16),rr(14,18),(vIdx%4)*Math.PI/2,vIdx);
+    vIdx++;
+  }
 
-  // ---- Elevated Steel Catwalk Bridges spanning streets (Title_09 & Title_10)
-  [[105,62,28,0],[105,150,28,0],[62,105,28,Math.PI/2],[195,150,28,0]].forEach(([bx,bz,len,ry])=>{
+  // ---- Elevated Steel Catwalk Bridges spanning the dark streets
+  [[62,38,24,0],[62,86,24,0],[110,86,24,0],[38,62,24,Math.PI/2],[134,110,24,Math.PI/2],[158,134,24,0]].forEach(([bx,bz,len,ry])=>{
     const br=new THREE.Group();
-    br.add(mkBox(len,0.35,3.2,metalMat,0,8.5,0));
-    br.add(mkBox(len,1.3,0.12,fenceMat,0,9.3,1.55));
-    br.add(mkBox(len,1.3,0.12,fenceMat,0,9.3,-1.55));
-    addGlow(br,0,9.2,1.6,false,3.6);
+    br.add(mkBox(len,0.32,3.0,steelDark,0,8.2,0));
+    br.add(mkBox(len,1.2,0.12,fenceMat,0,8.95,1.45));
+    br.add(mkBox(len,1.2,0.12,fenceMat,0,8.95,-1.45));
+    addGlow(br,0,8.9,1.5,false,3.4);
     br.position.set(bx,0,bz);br.rotation.y=ry;cityGrp.add(br);
   });
 
-  // ---- Shipping Containers & Street Cover
-  [[36,108,0],[135,28,Math.PI/2],[230,112,0],[112,215,Math.PI/2],[270,195,0]].forEach(([cx,cz,ry],idx)=>{
-    const c=mkBox(8.5,3.4,3.4,idx%2?rustMat:cityMatDark,cx,1.7,cz);
-    if(idx%2===0)applyBoxUV(c.geometry,0.12);
+  // ---- Shipping Containers along streets
+  [[24,72,0],[96,24,Math.PI/2],[168,72,0],[72,168,Math.PI/2],[196,144,0]].forEach(([cx,cz,ry],idx)=>{
+    const c=mkBox(8.0,3.2,3.2,idx%2?rustMat:steelDark,cx,1.6,cz);
     c.rotation.y=ry;cityGrp.add(c);
-    registerBoxCollider(cx,cz,ry?3.4:8.5,ry?8.5:3.4,3.4);
+    registerBoxCollider(cx,cz,ry?3.2:8.0,ry?8.0:3.2,3.2);
   });
 
-  // ---- Utility Poles + Hanging Power Cables (Title_07 & Title_09)
-  const polePts=[[27,32],[27,88],[27,145],[27,205],[27,265],[118,27],[196,27],[275,27]];
+  // ---- Utility Poles + Hanging Power Cables
+  const polePts=[[20,26],[20,76],[20,126],[20,176],[74,20],[124,20],[174,20]];
   for(let i=0;i<polePts.length;i++){
     const [px,pz]=polePts[i];
     const pole=new THREE.Group();
-    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.24,14,6),metalMat);
-    trunk.position.y=7;pole.add(trunk);
-    pole.add(mkBox(3.6,0.2,0.2,metalMat,0,13.2,0));
-    pole.add(mkBox(2.6,0.18,0.18,metalMat,0,11.6,0));
-    addGlow(pole,0,12.2,0.3,false,3.0);
+    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.22,13.5,6),steelMid);
+    trunk.position.y=6.75;pole.add(trunk);
+    pole.add(mkBox(3.4,0.18,0.18,steelMid,0,12.8,0));
+    pole.add(mkBox(2.4,0.16,0.16,steelMid,0,11.3,0));
+    addGlow(pole,0,11.8,0.25,false,2.8);
     pole.position.set(px,0,pz);cityGrp.add(pole);
-    if(i>0&&(i<5||i>5)){
+    if(i>0&&i!==4){
       const [qx,qz]=polePts[i-1];
       const curve=new THREE.QuadraticBezierCurve3(
-        new THREE.Vector3(px,13.2,pz),
-        new THREE.Vector3((px+qx)/2,10.2,(pz+qz)/2),
-        new THREE.Vector3(qx,13.2,qz)
+        new THREE.Vector3(px,12.8,pz),
+        new THREE.Vector3((px+qx)/2,9.8,(pz+qz)/2),
+        new THREE.Vector3(qx,12.8,qz)
       );
-      cityGrp.add(new THREE.Mesh(new THREE.TubeGeometry(curve,8,0.05,4,false),concMat));
+      cityGrp.add(new THREE.Mesh(new THREE.TubeGeometry(curve,8,0.045,4,false),steelDark));
     }
   }
 
   // ---- VFX: Burning Barrels
-  [[28,54],[102,102],[196,118],[120,200],[266,265]].forEach(([fx,fz])=>{
-    const barrel=new THREE.Mesh(new THREE.CylinderGeometry(0.6,0.6,1.45,10),rustMat);
-    barrel.position.set(fx,0.72,fz);cityGrp.add(barrel);
-    const fl=new THREE.PointLight(0xff7a22,2.2,24,1.6);
-    fl.position.set(fx,2.1,fz);cityGrp.add(fl);
+  [[22,48],[68,68],[118,68],[68,118],[168,168]].forEach(([fx,fz])=>{
+    const barrel=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.55,1.4,10),rustMat);
+    barrel.position.set(fx,0.7,fz);cityGrp.add(barrel);
+    const fl=new THREE.PointLight(0xff7a22,2.0,22,1.6);
+    fl.position.set(fx,2.0,fz);cityGrp.add(fl);
     const parts=[],fMat=new THREE.MeshBasicMaterial({color:0xff9a2e,transparent:true,opacity:0.85});
     for(let k=0;k<6;k++){
-      const p=new THREE.Mesh(new THREE.SphereGeometry(0.24,6,5),fMat);
-      p.position.set(fx+rr(-0.2,0.2),1.5+k*0.25,fz+rr(-0.2,0.2));cityGrp.add(p);
+      const p=new THREE.Mesh(new THREE.SphereGeometry(0.22,6,5),fMat);
+      p.position.set(fx+rr(-0.2,0.2),1.4+k*0.25,fz+rr(-0.2,0.2));cityGrp.add(p);
       parts.push({m:p,ph:R()*6.28,sp:rr(1.5,3.2)});
     }
     vfxFires.push({l:fl,parts,fx,fz});
   });
 
   // ---- VFX: Atmospheric Dust / Ash Drift
-  const ashCount=200,ashPos=new Float32Array(ashCount*3);
-  for(let i=0;i<ashCount;i++){ashPos[i*3]=rr(0,320);ashPos[i*3+1]=rr(0.5,26);ashPos[i*3+2]=rr(0,320);}
+  const ashCount=180,ashPos=new Float32Array(ashCount*3);
+  for(let i=0;i<ashCount;i++){ashPos[i*3]=rr(0,220);ashPos[i*3+1]=rr(0.5,24);ashPos[i*3+2]=rr(0,220);}
   const ashGeo=new THREE.BufferGeometry();
   ashGeo.setAttribute('position',new THREE.BufferAttribute(ashPos,3));
-  vfxAsh=new THREE.Points(ashGeo,new THREE.PointsMaterial({color:0xe5dfd5,size:0.4,transparent:true,opacity:0.55}));
+  vfxAsh=new THREE.Points(ashGeo,new THREE.PointsMaterial({color:0xe5dfd5,size:0.35,transparent:true,opacity:0.5}));
   cityGrp.add(vfxAsh);
 
-  // ---- Load Real 3D Model (12.glb) & place 4 instances
+  // ---- Load Real 3D Model (12.glb) with clean dark steel/concrete PBR material (no noisy UV static)
   if(!gltfLoader)return;
   gltfLoader.load('textures/modal/location/fbx/12.glb',gltf=>{
     const proto=gltf.scene;
     const box=new THREE.Box3().setFromObject(proto);
     const size=new THREE.Vector3();box.getSize(size);
-    const sc=26/(size.y||1);
+    const sc=24/(size.y||1);
     proto.scale.multiplyScalar(sc);proto.updateMatrixWorld(true);
     const box2=new THREE.Box3().setFromObject(proto);
     const c2=new THREE.Vector3();box2.getCenter(c2);
@@ -491,11 +459,10 @@ function initLocationModel(){
     proto.traverse(n=>{
       if(n.isMesh){
         n.castShadow=false;n.receiveShadow=false;
-        applyBoxUV(n.geometry,0.025);
-        n.material=cityMatLight;
+        n.material=modelMat;
       }
     });
-    const placements=[[42,42,0],[150,150,Math.PI/2],[238,118,Math.PI],[150,198,-Math.PI/2]];
+    const placements=[[38,38,0],[134,86,Math.PI/2],[86,134,Math.PI],[182,182,-Math.PI/2]];
     const mb=new THREE.Box3();
     placements.forEach(([px,pz,ry],idx)=>{
       const inst=idx===0?proto:proto.clone(true);
@@ -520,7 +487,7 @@ function initLocationModel(){
 }
 
 // ---- exit gate
-const EX=360,EZ=360,gate=new THREE.Group(),beamM=new THREE.MeshBasicMaterial({color:0xff3030,transparent:true,opacity:.35});
+const EX=225,EZ=225,gate=new THREE.Group(),beamM=new THREE.MeshBasicMaterial({color:0xff3030,transparent:true,opacity:.35});
 const beam=new THREE.Mesh(new THREE.CylinderGeometry(5,5,120,16,1,true),beamM);beam.position.y=60;gate.add(beam);
 for(const sx of[-6,6]){const q=new THREE.Mesh(new THREE.BoxGeometry(2,16,2),std(0x999,.6,.4));q.position.set(sx,8,0);gate.add(q)}
 const arch=new THREE.Mesh(new THREE.BoxGeometry(14,2,2),std(0x999,.6,.4));arch.position.y=16;gate.add(arch);gate.position.set(EX,0,EZ);scene.add(gate);
