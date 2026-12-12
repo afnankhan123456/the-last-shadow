@@ -137,6 +137,15 @@
         place(dabba, farX, 0, farZ, 0.2);
         place(cyl(0.35, 0.35, 0.95, barrelMat, 0, 0.47, 0, 12), cornerX + 1.2, 0, cornerZ + 0.4, 0);
         place(box(0.8, 0.7, 0.8, boxMat, 0, 0.35, 0), farX - 1.3, 0, farZ + 0.5, 0.4);
+        const gc = new THREE.Group();
+        const gcMat = rm(0xffffff, 0, { map: lt('gas_cylinder_grey_metal_albedo.jpg'), normalMap: lt('gas_cylinder_grey_metal_normal.jpg'), roughness: 0.45, metalness: 0.7 });
+        gc.add(cyl(0.22, 0.22, 1.3, gcMat, -0.25, 0.65, 0, 10));
+        gc.add(cyl(0.22, 0.22, 1.3, gcMat, 0.25, 0.65, 0, 10));
+        const xMat = new THREE.MeshBasicMaterial({ color: 0xff2222 });
+        const xb1 = box(0.9, 0.14, 0.08, xMat, 0, 1.75, 0); xb1.rotation.z = Math.PI / 4;
+        const xb2 = box(0.9, 0.14, 0.08, xMat, 0, 1.75, 0); xb2.rotation.z = -Math.PI / 4;
+        gc.add(xb1, xb2);
+        place(gc, cornerX + 1.8, 0, farZ - 0.5, 0);
       } else if (locId === 'hospital') {
         const sheet = rm(0xd9ddd6, 0, { roughness: 0.95 });
         const blanketM = rm(idx % 2 === 0 ? 0x6d8a7a : 0x6b7f96, 0, { roughness: 1 });
