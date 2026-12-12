@@ -187,60 +187,63 @@ function load3DModel(path,targetHeight,centerY,onDone){
   }catch(e){onDone(null,[]);}
 }
 
-// ---- buildings
-const facs=[.25,.4,.55].map(pr=>{const lit=[];for(let i=0;i<64;i++)lit.push(R()<pr);
- const base=cv(256,256,g=>{g.fillStyle='#bdb6a8';g.fillRect(0,0,256,256);for(let a=0;a<8;a++)for(let b=0;b<8;b++){g.fillStyle='#232c3a';g.fillRect(a*32+6,b*32+6,20,21);g.fillStyle='#8c8678';g.fillRect(a*32,b*32+29,32,3)}});
- const em=cv(256,256,g=>{g.fillStyle='#000';g.fillRect(0,0,256,256);for(let a=0;a<8;a++)for(let b=0;b<8;b++)if(lit[a*8+b]){g.fillStyle=R()<.3?'#cfe6ff':'#ffcf7a';g.fillRect(a*32+6,b*32+6,20,21)}});
- return[base,em]});
-const tints=[0xffffff,0xf0dfc0,0xc4cbd6,0xd8a090,0xa8d0c4,0x6fa0e0,0xe8d890],bk={},cell={};
-function addB(x,z,w,d,h,vi,ti){const key=vi+'_'+ti,b=bk[key]||(bk[key]={vi,ti,p:[],u:[],n:[],x:[]});
- const g=new THREE.BoxGeometry(w,h,d),p=g.attributes.position,u=g.attributes.uv,n=g.attributes.normal,o=b.p.length/3;
- for(let i=0;i<p.count;i++){const f=i>>2;let U=u.getX(i),V=u.getY(i);if(f===2||f===3)U=V=.02;else{U*=(f<2?d:w)/16;V*=h/20}
-  b.p.push(p.getX(i)+x,p.getY(i)+h/2,p.getZ(i)+z);b.n.push(n.getX(i),n.getY(i),n.getZ(i));b.u.push(U,V)}
- for(const k of g.index.array)b.x.push(k+o);g.dispose()}
-const occMeshes=[],flyBoxes=[];
-const rect=(i,j,x,z,w,d,h)=>cell[i+','+j].push({x0:x-w/2,x1:x+w/2,y0:0,y1:h||30,z0:z-d/2,z1:z+d/2});
-const greens=[];
-for(let i=0;i<N;i++)for(let j=0;j<N;j++){
- const nz=Math.sin(i*1.7+.5)+Math.cos(j*1.3)+Math.sin((i+j)*.9),ty=(i+j)%7===3&&R()<.6?'park':nz>1.2?'tower':nz<-.9?'slum':'mid';
- const B=P-RW,x0=i*P+RW/2,z0=j*P+RW/2,L=B/2-.8;cell[i+','+j]=[];
- if(ty==='park'){greens.push([x0+B/2,z0+B/2,B]);continue}
- addB(x0+B/2,z0+B/2,B,B,.35,0,0);
- for(let a=0;a<2;a++)for(let b=0;b<2;b++){const cx=x0+L/2+a*(L+1.6),cz=z0+L/2+b*(L+1.6);
-  if(ty==='slum'){for(let c=0;c<2;c++)for(let e=0;e<2;e++){const s=L/2-.3,x=cx-L/4+c*L/2,z=cz-L/4+e*L/2,bh=rr(3.5,8);addB(x,z,s,s,bh,0|R()*3,pick([3,4,5,6]));rect(i,j,x,z,s,s,bh)}}
-  else{const h=ty==='tower'?rr(26,42):rr(13,26);addB(cx,cz,L,L,h,0|R()*3,pick(ty==='tower'?[0,2]:[0,1,6,3]));rect(i,j,cx,cz,L,L,h)}}}
-for(const k in bk){const b=bk[k],g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(b.n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(b.u,2));g.setIndex(new THREE.BufferAttribute(new Uint32Array(b.x),1));
- const bm=new THREE.Mesh(g,std(tints[b.ti],.85,.05,{map:facs[b.vi][0],emissive:0xffffff,emissiveMap:facs[b.vi][1],emissiveIntensity:.95}));
- scene.add(bm);occMeshes.push({m:bm,a:1,fh:0});}
-const gm=std(0x2f4f2a,1);greens.forEach(([x,z,s])=>{const m=new THREE.Mesh(new THREE.BoxGeometry(s,.3,s),gm);m.position.set(x,.15,z);scene.add(m)});
-
-// ---- roads, sea, lamps, flyovers
-const rt=cv(64,16,g=>{g.fillStyle='#2a2b2f';g.fillRect(0,0,64,16);g.fillStyle='#d9c25a';g.fillRect(8,7,28,2);g.fillStyle='#9a9a9a';g.fillRect(0,0,64,1);g.fillRect(0,15,64,1)});rt.repeat.set(W/16,1);
-const rm=std(0xffffff,.92,0,{map:rt}),rg=new THREE.PlaneGeometry(W+RW,RW);
+// ---- 3D Location (12.glb) + shared PBR textures (non-blocking background load)
+const cell={},occMeshes=[],flyBoxes=[];
+const rect=(i,j,x,z,w,d,h)=>{const k=i+','+j;(cell[k]||(cell[k]=[])).push({x0:x-w/2,x1:x+w/2,y0:0,y1:h||30,z0:z-d/2,z1:z+d/2});};
 const gnd=new THREE.Mesh(new THREE.PlaneGeometry(W+600,W+600),std(0x1e1f22,1));gnd.rotation.x=-Math.PI/2;gnd.position.set(W/2,-.02,W/2);scene.add(gnd);
-for(let k=0;k<=N;k++){const a=new THREE.Mesh(rg,rm);a.rotation.x=-Math.PI/2;a.position.set(W/2,.02,k*P);scene.add(a);
- const b=new THREE.Mesh(rg,rm);b.rotation.x=-Math.PI/2;b.rotation.z=Math.PI/2;b.position.set(k*P,.03,W/2);scene.add(b)}
 const sea=new THREE.Mesh(new THREE.PlaneGeometry(500,W+600),std(0x0d2c4a,.15,.5));sea.rotation.x=-Math.PI/2;sea.position.set(-30-250,-.4,W/2);scene.add(sea);
-const nl=Math.floor(W/29)+1,LN=(N+1)*nl*2,lampM=new THREE.InstancedMesh(new THREE.SphereGeometry(.4,8,6),new THREE.MeshBasicMaterial({color:0xffd58a}),LN),poleM=new THREE.InstancedMesh(new THREE.CylinderGeometry(.08,.1,6,5),std(0x333338),LN),dm=new THREE.Object3D();let li=0;
-for(let k=0;k<=N;k++)for(let s=0;s<nl;s++)for(let ax=0;ax<2;ax++){const t=s*29,off=(s%2?1:-1)*(RW/2-.6),x=ax?k*P+off:t,z=ax?t:k*P+off;
- dm.position.set(x,6.1,z);dm.updateMatrix();lampM.setMatrixAt(li,dm.matrix);dm.position.y=3;dm.updateMatrix();poleM.setMatrixAt(li++,dm.matrix)}
-scene.add(lampM,poleM);
-const conc=std(0x8a8780,.95),flys=[[0,6],[1,3],[1,12]];
-flys.forEach(([ax,k])=>{const d=new THREE.Mesh(new THREE.BoxGeometry(ax?9:W,1.4,ax?W:9),conc.clone());d.position.set(ax?k*P:W/2,8.5,ax?W/2:k*P);scene.add(d);occMeshes.push({m:d,a:1,fh:0});
- for(const sd of[-4.6,4.6]){const r=new THREE.Mesh(new THREE.BoxGeometry(ax?.4:W,1,ax?W:.4),std(0x55544f));r.position.set(ax?k*P+sd:W/2,9.7,ax?W/2:k*P+sd);scene.add(r);occMeshes.push({m:r,a:1,fh:0});}
- for(let t=10;t<W;t+=24){const px=ax?k*P:t,pz=ax?t:k*P;const p=new THREE.Mesh(new THREE.BoxGeometry(2,8,2),conc.clone());p.position.set(px,4,pz);scene.add(p);occMeshes.push({m:p,a:1,fh:0});flyBoxes.push({x0:px-1,x1:px+1,y0:0,y1:8,z0:pz-1,z1:pz+1});}});
+
+function initLocationModel(){
+  if(!gltfLoader)return;
+  const locTexBase='textures/modal/location/textures/';
+  const cMap=texLoader.load(locTexBase+'Post_apocalypse_city_color_dark.jpg');cMap.encoding=SRGB;cMap.flipY=false;
+  const nMap=texLoader.load(locTexBase+'Post_apocalypse_city_normal.jpg');nMap.flipY=false;
+  const rMap=texLoader.load(locTexBase+'Post_apocalypse_city_roughness.jpg');rMap.flipY=false;
+  const mMap=texLoader.load(locTexBase+'Post_apocalypse_city_metalness.jpg');mMap.flipY=false;
+  const cityMat=new THREE.MeshStandardMaterial({map:cMap,normalMap:nMap,roughnessMap:rMap,metalnessMap:mMap,roughness:0.9,metalness:0.25});
+
+  gltfLoader.load('textures/modal/location/fbx/12.glb',gltf=>{
+    const root=gltf.scene;
+    const box=new THREE.Box3().setFromObject(root);
+    const size=new THREE.Vector3(),center=new THREE.Vector3();
+    box.getSize(size);box.getCenter(center);
+    const maxXZ=Math.max(size.x,size.z)||1;
+    const targetSpan=W-RW*2;
+    const sc=targetSpan/maxXZ;
+    root.scale.multiplyScalar(sc);
+    root.updateMatrixWorld(true);
+
+    const box2=new THREE.Box3().setFromObject(root);
+    const c2=new THREE.Vector3();box2.getCenter(c2);
+    root.position.x+=W/2-c2.x;
+    root.position.z+=W/2-c2.z;
+    root.position.y-=box2.min.y;
+    root.updateMatrixWorld(true);
+
+    const mb=new THREE.Box3();
+    root.traverse(n=>{
+      if(n.isMesh){
+        n.castShadow=false;n.receiveShadow=false;
+        n.material=cityMat;
+        mb.setFromObject(n);
+        const sx=mb.max.x-mb.min.x,sy=mb.max.y-mb.min.y,sz=mb.max.z-mb.min.z;
+        if(!mb.isEmpty()&&isFinite(sx)&&sx>0.5&&sz>0.5&&sy>0.5&&sx<P*3&&sz<P*3&&mb.min.y<8){
+          const bx=(mb.min.x+mb.max.x)/2,bz=(mb.min.z+mb.max.z)/2;
+          const i0=Math.floor(mb.min.x/P),i1=Math.floor(mb.max.x/P);
+          const j0=Math.floor(mb.min.z/P),j1=Math.floor(mb.max.z/P);
+          for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)rect(i,j,bx,bz,sx,sz,mb.max.y);
+        }
+      }
+    });
+    scene.add(root);
+  },undefined,e=>console.warn('Location load err:',e));
+}
 
 // ---- exit gate
 const EX=W+0,EZ=W+0,gate=new THREE.Group(),beamM=new THREE.MeshBasicMaterial({color:0xff3030,transparent:true,opacity:.35});
 const beam=new THREE.Mesh(new THREE.CylinderGeometry(5,5,120,16,1,true),beamM);beam.position.y=60;gate.add(beam);
 for(const sx of[-6,6]){const q=new THREE.Mesh(new THREE.BoxGeometry(2,16,2),std(0x999,.6,.4));q.position.set(sx,8,0);gate.add(q)}
 const arch=new THREE.Mesh(new THREE.BoxGeometry(14,2,2),std(0x999,.6,.4));arch.position.y=16;gate.add(arch);gate.position.set(EX,0,EZ);scene.add(gate);
-
-// ---- traffic
-const cm={},cmat=c=>cm[c]||(cm[c]=std(c,.4,.5)),bg=new THREE.BoxGeometry(4.2,.9,1.9),cg=new THREE.BoxGeometry(2.2,.8,1.7),hg=new THREE.BoxGeometry(.1,.25,.4),glass=std(0x10151c,.1,.8),hl=new THREE.MeshBasicMaterial({color:0xfff2c0}),tl=new THREE.MeshBasicMaterial({color:0xff2020}),cars=[];
-for(let i=0;i<70;i++){const g=new THREE.Group(),tx=R()<.4,b=new THREE.Mesh(bg,cmat(tx?0x151515:pick([0xd8d8d8,0x9a1c1c,0x1c3c8a,0x777777,0xeeeeee,0x244a2a]))),c=new THREE.Mesh(cg,tx?cmat(0xe8b800):glass);b.position.y=.7;c.position.set(-.2,1.5,0);
- g.add(b,c);for(const z of[-.6,.6]){const h=new THREE.Mesh(hg,hl);h.position.set(2.1,.8,z);const t=new THREE.Mesh(hg,tl);t.position.set(-2.1,.8,z);g.add(h,t)}
- const ax=0|R()*2,k=0|R()*(N+1),dir=R()<.5?1:-1;cars.push({g,ax,k,dir,t:rr(-20,W+20),sp:rr(10,17)});scene.add(g)}
 
 // ---- WEAPONS DEFINITION (Sirf real 3D model + color texture wale weapons)
 const WEAPONS=[
@@ -788,11 +791,6 @@ function tick(now){
       }
     }
 
-    for(const c of cars){
-      c.t+=c.dir*c.sp*dt;if(c.t>W+30)c.t=-30;if(c.t<-30)c.t=W+30;
-      const lane=c.dir*3.4,x=c.ax?c.k*P+lane:c.t,z=c.ax?c.t:c.k*P-lane;
-      c.g.position.set(x,0,z);c.g.rotation.y=c.ax?(c.dir>0?-Math.PI/2:Math.PI/2):(c.dir>0?0:Math.PI);
-    }
 
     S.hit-=dt;
     $('t').textContent=fmt(S.t);
@@ -873,5 +871,5 @@ const fin=e=>{if(e.pointerId===lid)lid=null;if(e.pointerId===jid){jid=null;org=n
 addEventListener('pointerup',fin);addEventListener('pointercancel',fin);
 
 function begin(){reset();$('start').classList.add('h');$('over').classList.add('h');$('upg').classList.add('h');running=true;paused=false}
-$('go').onclick=begin;$('again').onclick=begin;reset();initSoldier();requestAnimationFrame(tick);
+$('go').onclick=begin;$('again').onclick=begin;reset();initSoldier();initLocationModel();requestAnimationFrame(tick);
 </script></body></html>
