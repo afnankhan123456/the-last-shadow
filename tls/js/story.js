@@ -9,6 +9,8 @@ intro:[
 "Lekin woh shadow bhi normal nahi hai."
 ],
 locations:[
+{id:'refinery',name:'The Rust Citadel',intro:'Zang lage minar, chain-link cages aur dhuaan ugalte towers. Yahan har kone par laal beacon jal rahi hai.',floor:0x2b2823,wall:0x3c3f43,fog:0x6e7882,amb:0.45,light:22,coinMul:1.5,extra:1,sym:true,
+ flavor:['Minar ki chhat se kaali dhundh neeche utar rahi hai.','Laal beacon ki roshni mein geeli sadak par parchai dikhti hai.']},
 {id:'station',name:'The Forgotten Station',intro:'Purana railway station. Train aati hai, lekin usme passengers nahi hote.',floor:0x2a2d33,wall:0x3f4452,fog:0x07080b,amb:0.3,light:20,coinMul:1,extra:0,sym:true,
  flavor:['Ek train guzri... uski khidki mein tumhari hi shadow khadi thi.','Platform par ek akeli parchai intezaar kar rahi hai.']},
 {id:'carnival',name:'The Silent Carnival',intro:'Rides apne aap chalti hain. Lights jalti-bujhti hain. Clown ke chehre par shadow nahi hai.',floor:0x3a1a2e,wall:0x7a2a55,fog:0x120510,amb:0.35,light:20,coinMul:1.7,extra:1,flicker:true,

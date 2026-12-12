@@ -108,7 +108,36 @@
       const farX = (r.x + r.w - 1.35) * S;
       const farZ = (r.y + r.h - 1.35) * S;
 
-      if (locId === 'hospital') {
+      if (locId === 'refinery') {
+        const texBase = 'textures/modal/location/textures/';
+        const tl = new THREE.TextureLoader();
+        const lt = (f, rx, ry) => { const t = tl.load(texBase + f); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx || 1, ry || 1); return t; };
+        const stackMat = rm(0xffffff, 0, { map: lt('deewar_gandha_concrete_albedo_1.jpg', 1, 2), normalMap: lt('deewar_gandha_concrete_normal_1.jpg', 1, 2), roughness: 0.9 });
+        const corrMat = rm(0xffffff, 0, { map: lt('corrugated_sheet_albedo_rusty.jpg', 1, 1), normalMap: lt('corrugated_sheet_normal.jpg', 1, 1), roughness: 0.78, metalness: 0.45 });
+        const jaaliMat = rm(0xffffff, 0, { map: lt('chainlink_jaali_albedo.jpg', 2, 1), alphaMap: lt('chainlink_jaali_alpha.jpg', 2, 1), transparent: true, alphaTest: 0.35, side: THREE.DoubleSide });
+        const barrelMat = rm(0xffffff, 0, { map: lt('drum_barrel_albedo_rusty_paint.jpg'), normalMap: lt('drum_barrel_normal.jpg'), roughness: 0.7 });
+        const boxMat = rm(0xffffff, 0, { map: lt('cardboard_box_brown_albedo.jpg'), normalMap: lt('cardboard_box_normal.jpg'), roughness: 0.9 });
+        const solarMat = rm(0xffffff, 0, { map: lt('solar_panel_albedo_1.jpg'), normalMap: lt('solar_panel_normal.jpg'), roughness: 0.25, metalness: 0.7 });
+
+        // Minar / Smokestack tower in corner
+        const minar = new THREE.Group();
+        minar.add(cyl(0.55, 0.72, 3.6, stackMat, 0, 1.8, 0, 12));
+        minar.add(cyl(0.85, 0.85, 0.14, darkMetal, 0, 2.5, 0, 12));
+        minar.add(new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.45, 12, 1, true), jaaliMat));
+        minar.children[minar.children.length - 1].position.y = 2.78;
+        minar.add(new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), new THREE.MeshBasicMaterial({ color: 0xff2a2a })));
+        minar.children[minar.children.length - 1].position.y = 3.72;
+        place(minar, cornerX, 0, cornerZ, 0);
+
+        // Scaffolded Dabba + Solar Panel + Barrels + Crates
+        const dabba = new THREE.Group();
+        dabba.add(box(1.7, 1.3, 1.4, corrMat, 0, 0.65, 0));
+        dabba.add(box(1.85, 0.65, 1.55, jaaliMat, 0, 1.62, 0));
+        const sp = box(1.2, 0.08, 0.8, solarMat, 0, 2.02, 0); sp.rotation.x = 0.35; dabba.add(sp);
+        place(dabba, farX, 0, farZ, 0.2);
+        place(cyl(0.35, 0.35, 0.95, barrelMat, 0, 0.47, 0, 12), cornerX + 1.2, 0, cornerZ + 0.4, 0);
+        place(box(0.8, 0.7, 0.8, boxMat, 0, 0.35, 0), farX - 1.3, 0, farZ + 0.5, 0.4);
+      } else if (locId === 'hospital') {
         const sheet = rm(0xd9ddd6, 0, { roughness: 0.95 });
         const blanketM = rm(idx % 2 === 0 ? 0x6d8a7a : 0x6b7f96, 0, { roughness: 1 });
         for (let b = 0; b < Math.min(2, r.w - 1); b++) {
