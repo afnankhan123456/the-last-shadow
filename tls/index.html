@@ -102,11 +102,11 @@ const TEST_NO_DAMAGE=true;
 const SHOWCASE_INTERVAL=5.5;
 const ren=new THREE.WebGLRenderer({antialias:true});ren.setPixelRatio(Math.min(devicePixelRatio,1.75));ren.setSize(innerWidth,innerHeight);
 ren.outputEncoding=SRGB;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.18;document.body.prepend(ren.domElement);
-const scene=new THREE.Scene(),SK=0x11172a;scene.background=new THREE.Color(SK);scene.fog=new THREE.FogExp2(SK,.0075);
+const scene=new THREE.Scene(),SK=0x11172a;scene.background=new THREE.Color(SK);scene.fog=new THREE.FogExp2(SK,.0022);
 const cam=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.3,700);
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight)});
-scene.add(new THREE.HemisphereLight(0x8899cc,0x24242c,1.1));
-const moon=new THREE.DirectionalLight(0xb8c8ff,.65);moon.position.set(-40,80,30);scene.add(moon);
+scene.add(new THREE.HemisphereLight(0xb8c8ee,0x3a3d4a,1.55));
+const moon=new THREE.DirectionalLight(0xd8e4ff,.95);moon.position.set(-40,80,30);scene.add(moon);
 const plL=new THREE.PointLight(0xffd9a0,1.2,32);scene.add(plL);
 const std=(c,r=.9,m=0,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:r,metalness:m},o));
 function cv(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=SRGB;t.anisotropy=4;return t}
@@ -196,27 +196,26 @@ const sea=new THREE.Mesh(new THREE.PlaneGeometry(500,W+600),std(0x0d2c4a,.15,.5)
 function initLocationModel(){
   if(!gltfLoader)return;
   const locTexBase='textures/modal/location/textures/';
-  const cMap=texLoader.load(locTexBase+'Post_apocalypse_city_color_dark.jpg');cMap.encoding=SRGB;cMap.flipY=false;
+  const cMap=texLoader.load(locTexBase+'Post_apocalypse_city_color_light.jpg');cMap.encoding=SRGB;cMap.flipY=false;
   const nMap=texLoader.load(locTexBase+'Post_apocalypse_city_normal.jpg');nMap.flipY=false;
   const rMap=texLoader.load(locTexBase+'Post_apocalypse_city_roughness.jpg');rMap.flipY=false;
   const mMap=texLoader.load(locTexBase+'Post_apocalypse_city_metalness.jpg');mMap.flipY=false;
-  const cityMat=new THREE.MeshStandardMaterial({map:cMap,normalMap:nMap,roughnessMap:rMap,metalnessMap:mMap,roughness:0.9,metalness:0.25});
+  const cityMat=new THREE.MeshStandardMaterial({map:cMap,normalMap:nMap,roughnessMap:rMap,metalnessMap:mMap,roughness:0.85,metalness:0.2,side:THREE.DoubleSide});
 
   gltfLoader.load('textures/modal/location/fbx/12.glb',gltf=>{
     const root=gltf.scene;
     const box=new THREE.Box3().setFromObject(root);
-    const size=new THREE.Vector3(),center=new THREE.Vector3();
-    box.getSize(size);box.getCenter(center);
+    const size=new THREE.Vector3();
+    box.getSize(size);
     const maxXZ=Math.max(size.x,size.z)||1;
-    const targetSpan=W-RW*2;
+    const targetSpan=320;
     const sc=targetSpan/maxXZ;
     root.scale.multiplyScalar(sc);
     root.updateMatrixWorld(true);
 
     const box2=new THREE.Box3().setFromObject(root);
-    const c2=new THREE.Vector3();box2.getCenter(c2);
-    root.position.x+=W/2-c2.x;
-    root.position.z+=W/2-c2.z;
+    root.position.x+=30-box2.min.x;
+    root.position.z+=30-box2.min.z;
     root.position.y-=box2.min.y;
     root.updateMatrixWorld(true);
 
@@ -236,11 +235,12 @@ function initLocationModel(){
       }
     });
     scene.add(root);
+    if(typeof player!=='undefined')push(player.position,.6);
   },undefined,e=>console.warn('Location load err:',e));
 }
 
 // ---- exit gate
-const EX=W+0,EZ=W+0,gate=new THREE.Group(),beamM=new THREE.MeshBasicMaterial({color:0xff3030,transparent:true,opacity:.35});
+const EX=360,EZ=360,gate=new THREE.Group(),beamM=new THREE.MeshBasicMaterial({color:0xff3030,transparent:true,opacity:.35});
 const beam=new THREE.Mesh(new THREE.CylinderGeometry(5,5,120,16,1,true),beamM);beam.position.y=60;gate.add(beam);
 for(const sx of[-6,6]){const q=new THREE.Mesh(new THREE.BoxGeometry(2,16,2),std(0x999,.6,.4));q.position.set(sx,8,0);gate.add(q)}
 const arch=new THREE.Mesh(new THREE.BoxGeometry(14,2,2),std(0x999,.6,.4));arch.position.y=16;gate.add(arch);gate.position.set(EX,0,EZ);scene.add(gate);
@@ -451,7 +451,7 @@ function reset(){
     power:100,grabCd:0,
     fr:0,open:false,face:0,hit:0,fuel:0
   };
-  player.position.set(2,0,2);velY=0;onGround=true;jumpLockT=0;shootAnimT=0;yaw=Math.PI/4;hintT=0;
+  player.position.set(15,0,15);velY=0;onGround=true;jumpLockT=0;shootAnimT=0;yaw=Math.PI/4;hintT=0;
   setPlayerWeaponMesh(0);
   spawnWeaponCrates();
   hint('Soldier Hero Ready! Upgrade [U] se Weapons & Goli check karein',3.2);
