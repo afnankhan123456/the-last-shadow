@@ -1615,7 +1615,24 @@ function spawnRocketSmoke(x,y,z){
 }
 
 // Zero-Allocation Cinematic Heavy Slow-Motion Web Audio Synthesizer (0 runtime buffer allocations)
-let _sfxCtx=null,_sfxOut=null,_sfxNoise=null;
+let _sfxCtx=null,_sfxOut=null,_sfxNoise=null,_akBuf=null,_akLoading=false;
+const AK_SOUND_URLS=[
+  'textures/sound/ak_sound.mp3',
+  'https://raw.githubusercontent.com/afnankhan123456/the-last-shadow/main/tls/textures/sound/ak_sound.mp3'
+];
+function preloadAkSound(ctx){
+  if(_akBuf||_akLoading||!ctx)return;
+  _akLoading=true;
+  const tryLoad=(idx)=>{
+    if(idx>=AK_SOUND_URLS.length){_akLoading=false;return;}
+    fetch(AK_SOUND_URLS[idx])
+      .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer();})
+      .then(ab=>ctx.decodeAudioData(ab))
+      .then(decoded=>{_akBuf=decoded;_akLoading=false;})
+      .catch(()=>tryLoad(idx+1));
+  };
+  tryLoad(0);
+}
 function initWeaponSfx(){
   if(_sfxCtx)return _sfxCtx;
   const AC=window.AudioContext||window.webkitAudioContext;
@@ -1634,6 +1651,7 @@ function initWeaponSfx(){
   const data=buf.getChannelData(0);
   for(let i=0;i<len;i++)data[i]=Math.random()*2-1;
   _sfxCtx=ctx;_sfxOut=bassBoost;_sfxNoise=buf;
+  preloadAkSound(ctx);
   return ctx;
 }
 function playWeaponSfx(wpId){
@@ -1663,7 +1681,16 @@ function playWeaponSfx(wpId){
       ns.connect(flt);flt.connect(ng);ng.connect(_sfxOut);
       ns.start(t,Math.random()*0.4,0.36);
     }else if(wpId===1){
-      // AK-47: Movie-Style Heavy Slow-Motion 7.62mm Thump + Deep Metallic Clack
+      if(_akBuf){
+        const src=ctx.createBufferSource();
+        src.buffer=_akBuf;
+        const g=ctx.createGain();
+        g.gain.setValueAtTime(0.85,t);
+        src.connect(g);g.connect(_sfxOut);
+        src.start(t);
+        return;
+      }
+      // AK-47 Fallback: Movie-Style Heavy Slow-Motion 7.62mm Thump + Deep Metallic Clack
       const osc=ctx.createOscillator(),og=ctx.createGain();
       osc.type='sawtooth';
       osc.frequency.setValueAtTime(88,t);
