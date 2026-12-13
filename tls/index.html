@@ -1037,120 +1037,8 @@ function playSoldierAnim(name,fade=0.15){
   if(prev&&prev!==next)prev.crossFadeTo(next,fade,true);
   curAnimName=name;
 }
-function buildProceduralPistolClip(baseClip,clipName){
-  if(!baseClip)return null;
-  const dur=baseClip.duration||1;
-  const poseMap={
-    Spine:[-0.03,0,0,0.9995],
-    Spine1:[0,0,0,1],
-    Spine2:[0,0,0,1],
-    RightShoulder:[0.5606,-0.4282,0.5726,0.4177],
-    RightArm:[0.1282,-0.1387,-0.7213,0.6663],
-    RightForeArm:[-0.1676,0.0473,-0.2674,0.9477],
-    RightHand:[-0.6196,-0.3612,0.0452,0.6953],
-    LeftShoulder:[0.5605,0.4283,-0.5727,0.4176],
-    LeftArm:[0.1136,0.1319,0.7463,0.6425],
-    LeftForeArm:[-0.151,-0.0509,0.3152,0.9355],
-    LeftHand:[-0.6006,0.2368,0.0491,0.762]
-  };
-  const tracks=[];
-  const seen=new Set();
-  const hasColon=!!(soldierModel&&soldierModel.getObjectByName('mixamorig:Hips'));
-  const prefix=hasColon?'mixamorig:':'mixamorig';
-  baseClip.tracks.forEach(tr=>{
-    const dot=tr.name.lastIndexOf('.');
-    const bone=dot>=0?tr.name.slice(0,dot):tr.name;
-    const prop=dot>=0?tr.name.slice(dot):'';
-    const shortBone=bone.replace(/^mixamorig:?/,'');
-    if(prop==='.quaternion'&&poseMap[shortBone]){
-      const q=poseMap[shortBone];
-      const vals=new Float32Array([q[0],q[1],q[2],q[3],q[0],q[1],q[2],q[3]]);
-      tracks.push(new THREE.QuaternionKeyframeTrack(tr.name,[0,dur],vals));
-      seen.add(shortBone);
-    }else{
-      tracks.push(tr.clone());
-    }
-  });
-  Object.keys(poseMap).forEach(k=>{
-    if(!seen.has(k)){
-      const q=poseMap[k];
-      const vals=new Float32Array([q[0],q[1],q[2],q[3],q[0],q[1],q[2],q[3]]);
-      tracks.push(new THREE.QuaternionKeyframeTrack(prefix+k+'.quaternion',[0,dur],vals));
-    }
-  });
-  return new THREE.AnimationClip(clipName,dur,tracks);
-}
-function adaptMixamoFbxClip(clip,model){
-  if(!clip)return null;
-  const boneMap={};
-  if(model)model.traverse(n=>{
-    if(n.name){
-      const k=n.name.replace(/^.*\|/,'').replace(/[:_]/g,'').toLowerCase();
-      boneMap[k]=n.name;
-    }
-  });
-  const tracks=[];
-  clip.tracks.forEach(tr=>{
-    if(tr.name.endsWith('.scale'))return;
-    const dot=tr.name.lastIndexOf('.');
-    if(dot<0)return;
-    const rawBone=tr.name.slice(0,dot);
-    const prop=tr.name.slice(dot);
-    const key=rawBone.replace(/^.*\|/,'').replace(/[:_]/g,'').toLowerCase().replace(/^mixamorig\d+/,'mixamorig');
-    const targetBone=boneMap[key]||rawBone;
-    const cTr=tr.clone();
-    cTr.name=targetBone+prop;
-    if(prop==='.quaternion'&&key.endsWith('hips')){
-      const v=cTr.values;
-      for(let i=0;i<v.length;i+=4){
-        _tmpQ.set(v[i],v[i+1],v[i+2],v[i+3]);
-        _tmpQ.premultiply(_rxNeg90);
-        v[i]=_tmpQ.x;v[i+1]=_tmpQ.y;v[i+2]=_tmpQ.z;v[i+3]=_tmpQ.w;
-      }
-    }else if(prop==='.position'&&key.endsWith('hips')){
-      const v=cTr.values;
-      let maxY=0;
-      for(let i=0;i<v.length;i+=3)maxY=Math.max(maxY,Math.abs(v[i+1]));
-      const mul=maxY<5?100:1;
-      for(let i=0;i<v.length;i+=3){
-        const hy=v[i+1]*mul;
-        v[i]=0;v[i+1]=0;v[i+2]=-hy;
-      }
-    }
-    tracks.push(cTr);
-  });
-  return new THREE.AnimationClip(clip.name||'pistol_walk',clip.duration,tracks);
-}
-function buildPistolIdleClip(idleClip,pistolClip){
-  if(!idleClip||!pistolClip)return null;
-  const upperKeys=['Spine','Neck','Head','Shoulder','Arm','Hand'];
-  const isUpper=n=>upperKeys.some(k=>n.includes(k));
-  const tracks=[];
-  idleClip.tracks.forEach(tr=>{
-    if(!isUpper(tr.name))tracks.push(tr.clone());
-  });
-  pistolClip.tracks.forEach(tr=>{
-    if(!isUpper(tr.name)||!tr.name.endsWith('.quaternion'))return;
-    const stride=4;
-    const q0=tr.values.slice(0,stride);
-    const vals=new Float32Array(stride*2);
-    vals.set(q0,0);vals.set(q0,stride);
-    tracks.push(new THREE.QuaternionKeyframeTrack(tr.name,[0,idleClip.duration||1],vals));
-  });
-  return new THREE.AnimationClip('pistol_idle',idleClip.duration||1,tracks);
-}
 function loadSoldierAnims(){
   if(!gltfLoader||!playerMixer)return;
-  let idleClipRef=null,pistolWalkClipRef=null;
-  const applyFbxPistol=()=>{
-    if(idleClipRef&&pistolWalkClipRef){
-      const pIdle=buildPistolIdleClip(idleClipRef,pistolWalkClipRef);
-      if(pIdle){
-        if(curAnimName==='pistol_idle')curAnimName='';
-        playerActions['pistol_idle']=playerMixer.clipAction(pIdle);
-      }
-    }
-  };
   Object.entries(SOLDIER_ANIMS_B64).forEach(([name,b64])=>{
     try{
       const bin=atob(b64),len=bin.length,bytes=new Uint8Array(len);
@@ -1159,24 +1047,11 @@ function loadSoldierAnims(){
         if(gltf.animations&&gltf.animations[0]){
           const clip=cleanMixamoClip(gltf.animations[0]);
           playerActions[name]=playerMixer.clipAction(clip);
-          if(name==='idle'){
-            idleClipRef=clip;
-            const procIdle=buildProceduralPistolClip(clip,'pistol_idle');
-            if(procIdle&&!playerActions['pistol_idle'])playerActions['pistol_idle']=playerMixer.clipAction(procIdle);
-            applyFbxPistol();
-            if(!curAnimName){
-              const startAnim=(typeof S!=='undefined'&&S&&S.wpIdx===0&&playerActions['pistol_idle'])?'pistol_idle':'idle';
-              playSoldierAnim(startAnim,0);
-            }
-          }else if(name==='walk_forward'){
-            const procWalk=buildProceduralPistolClip(clip,'pistol_walk');
-            if(procWalk&&!playerActions['pistol_walk'])playerActions['pistol_walk']=playerMixer.clipAction(procWalk);
-          }
+          if(name==='idle'&&!curAnimName)playSoldierAnim('idle',0);
         }
       });
     }catch(e){console.warn('Anim load err',name,e);}
   });
-  // Pistol Aim & Walk use exact GLB-matched skeleton pose (avoids FBX PreRotation arm twist)
 }
 function attachSoldier(obj,anims){
   if(!obj)return;
@@ -1851,19 +1726,13 @@ function tick(now){
     }else if(l>.1){
       S.face=yaw;player.rotation.y=S.face;
       const aiming=shootAnimT>0||fireHeld||keys[' ']||keys.f;
-      if(S.wpIdx===0&&playerActions['pistol_walk']&&iz<=0.2&&Math.abs(ix)<=Math.abs(iz)+0.15){
-        playSoldierAnim('pistol_walk',0.14);
-      }else if(iz>0.2)playSoldierAnim('run_backward',0.14);
+      if(iz>0.2)playSoldierAnim('run_backward',0.14);
       else if(Math.abs(ix)>Math.abs(iz)+0.15)playSoldierAnim(ix<0?'walk_left':'walk_right',0.14);
       else playSoldierAnim(aiming?'walk_forward':'run_forward',0.14);
     }else{
       S.face=yaw;player.rotation.y=S.face;
       const aiming=shootAnimT>0||fireHeld||keys[' ']||keys.f;
-      if(S.wpIdx===0&&playerActions['pistol_idle']){
-        playSoldierAnim('pistol_idle',0.16);
-      }else{
-        playSoldierAnim(aiming?'idle_aiming':'idle',0.16);
-      }
+      playSoldierAnim(aiming?'idle_aiming':'idle',0.16);
     }
 
     if(keys[' ']||keys.f||fireHeld)fireWeapon();
