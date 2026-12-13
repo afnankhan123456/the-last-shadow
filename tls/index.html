@@ -1492,7 +1492,7 @@ function setPlayerWeaponMesh(wpIdx){
   rig.rMat.color.setHex(mc.col);
   muzzleRingMesh.position.set(mx,my,mz+2);
   handWeaponPivot=rig.piv;
-  if(id!==1)stopAkSound();
+  if(id!==1)stopAkSound(true);
   if(id===0&&scopeOn)setScope(false);
   else setScope(scopeOn);
 }
@@ -1616,25 +1616,63 @@ function spawnRocketSmoke(x,y,z){
 }
 
 // Zero-Allocation Cinematic Heavy Slow-Motion Web Audio Synthesizer (0 runtime buffer allocations)
-let _sfxCtx=null,_sfxOut=null,_sfxNoise=null,_akBuf=null,_akLoading=false,_akBus=null,_akStartOffset=0;
+let _sfxCtx=null,_sfxOut=null,_sfxNoise=null,_akBuf=null,_akLoading=false,_akBus=null,_akLastShot=0,_akStopTimer=null,_akPoolIdx=0;
 const _akActive=[];
-function stopAkSound(){
-  if(!_sfxCtx||!_akBus||_akActive.length===0)return;
-  const t=_sfxCtx.currentTime;
-  try{
-    _akBus.gain.cancelScheduledValues(t);
-    _akBus.gain.setValueAtTime(_akBus.gain.value,t);
-    _akBus.gain.linearRampToValueAtTime(0,t+0.015);
-  }catch(e){}
-  for(let i=0;i<_akActive.length;i++){
-    try{_akActive[i].stop(t+0.018);}catch(e){}
-  }
-  _akActive.length=0;
-}
+const _akHtmlPool=[];
 const AK_SOUND_URLS=[
   'textures/sound/ak_sound.mp3',
   'https://raw.githubusercontent.com/afnankhan123456/the-last-shadow/main/tls/textures/sound/ak_sound.mp3'
 ];
+function initAkHtmlPool(){
+  if(_akHtmlPool.length>0)return;
+  for(let i=0;i<3;i++){
+    const a=new Audio();
+    a.preload='auto';
+    a.volume=1.0;
+    a._urlIdx=0;
+    a.addEventListener('error',()=>{
+      if(a._urlIdx+1<AK_SOUND_URLS.length){
+        a._urlIdx++;
+        a.src=AK_SOUND_URLS[a._urlIdx];
+        a.load();
+      }
+    });
+    a.src=AK_SOUND_URLS[0];
+    _akHtmlPool.push(a);
+  }
+}
+initAkHtmlPool();
+function stopAkSoundNow(){
+  if(_akStopTimer){clearTimeout(_akStopTimer);_akStopTimer=null;}
+  if(_sfxCtx&&_akBus&&_akActive.length>0){
+    const t=_sfxCtx.currentTime;
+    try{
+      _akBus.gain.cancelScheduledValues(t);
+      _akBus.gain.setValueAtTime(_akBus.gain.value,t);
+      _akBus.gain.linearRampToValueAtTime(0,t+0.015);
+    }catch(e){}
+    for(let i=0;i<_akActive.length;i++){
+      try{_akActive[i].stop(t+0.018);}catch(e){}
+    }
+    _akActive.length=0;
+  }
+  for(let i=0;i<_akHtmlPool.length;i++){
+    const a=_akHtmlPool[i];
+    if(!a.paused){try{a.pause();a.currentTime=0;}catch(e){}}
+  }
+}
+function stopAkSound(immediate){
+  if(immediate){stopAkSoundNow();return;}
+  const elapsed=performance.now()-_akLastShot;
+  if(elapsed>=95){
+    stopAkSoundNow();
+  }else{
+    if(_akStopTimer)clearTimeout(_akStopTimer);
+    _akStopTimer=setTimeout(()=>{
+      if(!keys[' ']&&!keys.f&&!fireHeld)stopAkSoundNow();
+    },Math.max(10,95-elapsed));
+  }
+}
 function preloadAkSound(ctx){
   if(_akBuf||_akLoading||!ctx)return;
   _akLoading=true;
@@ -1643,17 +1681,7 @@ function preloadAkSound(ctx){
     fetch(AK_SOUND_URLS[idx])
       .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer();})
       .then(ab=>ctx.decodeAudioData(ab))
-      .then(decoded=>{
-        // Scan once at load time to skip any leading silence
-        const ch=decoded.getChannelData(0);
-        let first=0;
-        for(let i=0;i<ch.length;i++){
-          if(Math.abs(ch[i])>0.02){first=i;break;}
-        }
-        _akStartOffset=Math.max(0,(first/decoded.sampleRate)-0.002);
-        _akBuf=decoded;
-        _akLoading=false;
-      })
+      .then(decoded=>{_akBuf=decoded;_akLoading=false;})
       .catch(()=>tryLoad(idx+1));
   };
   tryLoad(0);
@@ -1670,11 +1698,9 @@ function initWeaponSfx(){
   const master=ctx.createGain();
   master.gain.value=0.68;
   bassBoost.connect(comp);comp.connect(master);master.connect(ctx.destination);
-  // Dedicated direct bus for AK-47 MP3 (bypasses compressor & master reduction for full original volume)
   const akBus=ctx.createGain();
-  akBus.gain.value=1.15;
+  akBus.gain.value=1.4;
   akBus.connect(ctx.destination);
-  // Pre-generate 1.5-second noise buffer once at startup
   const len=Math.floor(ctx.sampleRate*1.5);
   const buf=ctx.createBuffer(1,len,ctx.sampleRate);
   const data=buf.getChannelData(0);
@@ -1710,23 +1736,29 @@ function playWeaponSfx(wpId){
       ns.connect(flt);flt.connect(ng);ng.connect(_sfxOut);
       ns.start(t,Math.random()*0.4,0.36);
     }else if(wpId===1){
-      if(!_akBuf||!_akBus)return;
-      // Keep at most 2 overlapping shots so rapid-fire stays punchy without mud
-      while(_akActive.length>=2){
-        const old=_akActive.shift();
-        try{old.stop(t);}catch(e){}
+      if(_akStopTimer){clearTimeout(_akStopTimer);_akStopTimer=null;}
+      _akLastShot=performance.now();
+      if(_akBuf&&_akBus){
+        while(_akActive.length>=2){
+          const old=_akActive.shift();
+          try{old.stop(t);}catch(e){}
+        }
+        _akBus.gain.cancelScheduledValues(t);
+        _akBus.gain.setValueAtTime(1.4,t);
+        const src=ctx.createBufferSource();
+        src.buffer=_akBuf;
+        src.connect(_akBus);
+        src.onended=()=>{
+          const idx=_akActive.indexOf(src);
+          if(idx!==-1)_akActive.splice(idx,1);
+        };
+        _akActive.push(src);
+        src.start(t,0);
+      }else if(_akHtmlPool.length>0){
+        const a=_akHtmlPool[_akPoolIdx];
+        _akPoolIdx=(_akPoolIdx+1)%_akHtmlPool.length;
+        try{a.currentTime=0;a.volume=1.0;const p=a.play();if(p&&p.catch)p.catch(()=>{});}catch(e){}
       }
-      _akBus.gain.cancelScheduledValues(t);
-      _akBus.gain.setValueAtTime(1.15,t);
-      const src=ctx.createBufferSource();
-      src.buffer=_akBuf;
-      src.connect(_akBus);
-      src.onended=()=>{
-        const idx=_akActive.indexOf(src);
-        if(idx!==-1)_akActive.splice(idx,1);
-      };
-      _akActive.push(src);
-      src.start(t,_akStartOffset);
     }else{
       // Missile Gun: Cinematic Earthquake Sub-Bass Launch + Heavy Slow-Mo Rocket Roar
       const osc=ctx.createOscillator(),og=ctx.createGain();
@@ -1852,7 +1884,7 @@ function fireWeapon(){
   if(!running||paused||S.fr>0)return;
   const w=WEAPONS[S.wpIdx];
   if((S.ammo[S.wpIdx]||0)<=0){
-    stopAkSound();
+    stopAkSound(true);
     S.fr=0.45;
     hint(w.name+' ki goli khatam! WEAPONS [U] se add karein',1.8);
     return;
