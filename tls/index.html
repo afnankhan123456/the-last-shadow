@@ -193,6 +193,7 @@ const rect=(i,j,x,z,w,d,h,y0)=>{const k=i+','+j;(cell[k]||(cell[k]=[])).push({x0
 function addDeck(x,z,w,d,y){walkables.push({type:'deck',x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,y});}
 function addRamp(x,z,w,d,axis,y0,y1){walkables.push({type:'ramp',x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,axis,y0,y1});}
 function addLadder(x,z,h){ladders.push({x,z,h});}
+function addOcc(m,cx,cz,hr,dr){occMeshes.push({m,cx,cz,hr:hr||18,dr:dr||18,fh:0,a:1,cloned:false,baseTrans:!!(m.material&&m.material.transparent),baseDW:m.material?m.material.depthWrite:true});}
 function getNearLadder(px,pz,py){
   for(let i=0;i<ladders.length;i++){
     const L=ladders[i];
@@ -236,6 +237,31 @@ function getFloorY(px,pz,curY){
             if(_glbNrm.y<0.42)continue;
           }
           best=hy;
+        }
+      }
+    }
+  }
+  if(best===0&&curY>2.0&&typeof worldChunks!=='undefined'){
+    const offs=[[0.48,0],[-0.48,0],[0,0.48],[0,-0.48]];
+    const pcx=Math.floor(px/100),pcz=Math.floor(pz/100);
+    for(let o=0;o<4&&best===0;o++){
+      const sx=px+offs[o][0],sz=pz+offs[o][1];
+      for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){
+        const ch=worldChunks[(pcx+dx)+','+(pcz+dz)];
+        if(!ch||!ch.hasGlb||!ch.glbBox||!ch.glbWalkMeshes)continue;
+        if(sx<ch.glbBox.x0||sx>ch.glbBox.x1||sz<ch.glbBox.z0||sz>ch.glbBox.z1)continue;
+        const wm=ch.glbWalkMeshes;
+        _glbRO.set(sx,curY+2.2,sz);_glbRC.set(_glbRO,_glbRD);_glbRC.near=0;_glbRC.far=curY+3.5;
+        for(let i=0;i<wm.length;i++){
+          const e=wm[i];
+          if(sx<e.x0||sx>e.x1||sz<e.z0||sz>e.z1||e.y0>curY+2.4||e.y1<best-0.5)continue;
+          _glbHits.length=0;e.mesh.raycast(_glbRC,_glbHits);
+          for(let h=0;h<_glbHits.length;h++){
+            const hit=_glbHits[h],hy=hit.point.y;
+            if(hy<=best||hy>curY+2.2)continue;
+            if(hit.face){_glbNrm.copy(hit.face.normal).transformDirection(e.mesh.matrixWorld);if(_glbNrm.y<0.42)continue;}
+            best=hy;
+          }
         }
       }
     }
@@ -469,7 +495,7 @@ function initLocationModel(){
         n.userData.isWall=isWallMesh;
         n.userData.isWalk=(isFinite(w)&&pBox.max.y>0.2&&pBox.max.y<88&&(isFlatDeck||isStairStep||isWallMesh||h<14));
         if(isFinite(w)&&(isFlatDeck||isStairStep)&&pBox.max.y>0.2&&pBox.max.y<88){
-          glbLocalDecks.push({cx:mcx,cz:mcz,w:w+(isStairStep?0.8:0.4),d:d+(isStairStep?2.0:0.4),y:pBox.max.y});
+          glbLocalDecks.push({cx:mcx,cz:mcz,w:w+(isStairStep?1.0:1.4),d:d+(isStairStep?2.2:1.4),y:pBox.max.y});
         }else if(isFinite(w)&&!inStairCorridor&&!isWallMesh&&w>0.05&&d>0.05&&h>0.5&&pBox.min.y<85&&w<65&&d<65){
           glbLocalBoxes.push({cx:mcx,cz:mcz,w:Math.max(0.55,w),d:Math.max(0.55,d),y0:Math.max(0,pBox.min.y),y1:pBox.max.y});
         }
@@ -503,6 +529,9 @@ function attachGlbToChunk(ch){
     }
     if(n.userData.isWall){
       wallm.push({mesh:n,x0:mBox.min.x-0.8,x1:mBox.max.x+0.8,z0:mBox.min.z-0.8,z1:mBox.max.z+0.8,y0:mBox.min.y,y1:mBox.max.y});
+    }
+    if((n.userData.isWalk||n.userData.isWall)&&(mBox.max.y-mBox.min.y>0.6||mBox.min.y>2.0)){
+      addOcc(n,(mBox.min.x+mBox.max.x)/2,(mBox.min.z+mBox.max.z)/2,(mBox.max.x-mBox.min.x)/2+1,(mBox.max.z-mBox.min.z)/2+1);
     }
   });
   ch.glbWalkMeshes=wm;ch.glbWallMeshes=wallm;
@@ -582,9 +611,9 @@ function buildWorldChunk(cx,cz){
 
   function buildGhar(bx,bz,w,h,d,mat,hasUperGhar){
     const og=new THREE.Group();
-    og.add(mkBox(w,h,d,mat,0,h/2,0));
+    const mainB=mkBox(w,h,d,mat,0,h/2,0);og.add(mainB);addOcc(mainB,bx,bz,w/2+1,d/2+1);
     og.add(mkBox(3.4,4.6,0.35,c.steelRiveted1,0,2.3,d/2+0.12));
-    const awn=mkBox(w*0.72,0.28,3.6,c.corrRust,0,h*0.52,d/2+1.6);awn.rotation.x=0.22;og.add(awn);
+    const awn=mkBox(w*0.72,0.28,3.6,c.corrRust,0,h*0.52,d/2+1.6);awn.rotation.x=0.22;og.add(awn);addOcc(awn,bx,bz+d/2+1.6,w*0.36+1,2.5);
     og.add(mkBox(w+0.8,0.4,d+0.8,c.diamondDark,0,h+0.12,0));
     og.add(mkBox(w+0.9,2.0,0.16,c.fenceMat,0,h+1.1,d/2+0.35));
     og.add(mkBox(w+0.9,2.0,0.16,c.fenceMat,0,h+1.1,-d/2-0.35));
@@ -609,10 +638,10 @@ function buildWorldChunk(cx,cz){
   }
   function buildTambu(bx,bz,w,h,d){
     const tg=new THREE.Group(),eh=6.2,rh=10.4,hw=w/2,ry=rh-eh,sl=Math.hypot(hw+0.8,ry),ang=Math.atan2(ry,hw+0.8);
-    tg.add(mkBox(0.28,eh,d,c.tambuCanvasMat,-hw+0.2,eh/2,0));
-    tg.add(mkBox(0.28,eh,d,c.tambuCanvasMat,hw-0.2,eh/2,0));
-    const rL=mkBox(sl,0.22,d+1.2,c.tambuCanvasMat,-hw/2-0.2,eh+ry/2,0);rL.rotation.z=ang;tg.add(rL);
-    const rR=mkBox(sl,0.22,d+1.2,c.tambuCanvasMat,hw/2+0.2,eh+ry/2,0);rR.rotation.z=-ang;tg.add(rR);
+    const tWL=mkBox(0.28,eh,d,c.tambuCanvasMat,-hw+0.2,eh/2,0);tg.add(tWL);addOcc(tWL,bx-hw+0.2,bz,1.5,d/2+1);
+    const tWR=mkBox(0.28,eh,d,c.tambuCanvasMat,hw-0.2,eh/2,0);tg.add(tWR);addOcc(tWR,bx+hw-0.2,bz,1.5,d/2+1);
+    const rL=mkBox(sl,0.22,d+1.2,c.tambuCanvasMat,-hw/2-0.2,eh+ry/2,0);rL.rotation.z=ang;tg.add(rL);addOcc(rL,bx-hw/2,bz,hw/2+1,d/2+1);
+    const rR=mkBox(sl,0.22,d+1.2,c.tambuCanvasMat,hw/2+0.2,eh+ry/2,0);rR.rotation.z=-ang;tg.add(rR);addOcc(rR,bx+hw/2,bz,hw/2+1,d/2+1);
     tg.add(mkBox(0.32,0.32,d+0.8,c.pipeMat,0,rh,0));
     for(const sx of [-hw+0.25,hw-0.25])for(const sz of [-d/2+0.4,0,d/2-0.4])tg.add(mkBox(0.24,eh+0.2,0.24,c.pipeMat,sx,eh/2,sz));
     tg.add(mkBox(w-0.8,0.9,0.2,c.tambuTrimMat,0,eh-0.45,d/2-0.1));
@@ -712,7 +741,7 @@ function buildWorldChunk(cx,cz){
   ];
   bridges.forEach(([bx,bz,bw,bd,isZ])=>{
     const br=new THREE.Group();
-    br.add(mkBox(bw,0.4,bd,c.diamondDark,0,10.12,0));
+    const brD=mkBox(bw,0.4,bd,c.diamondDark,0,10.12,0);br.add(brD);addOcc(brD,bx,bz,bw/2+1,bd/2+1);
     if(isZ===0){
       br.add(mkBox(bw,1.6,0.16,c.fenceMat,0,11.0,bd/2));
       br.add(mkBox(bw,1.6,0.16,c.fenceMat,0,11.0,-bd/2));
@@ -1294,24 +1323,30 @@ function updateSmartCamera(dt,pp){
   cam.position.set(cx,cy,cz);
   cam.lookAt(hx,3.2+pp.y,hz);
 
-  let fx=hx-cx,fz=hz-cz;const fl=Math.hypot(fx,fz)||1;fx/=fl;fz/=fl;
-  const rx=-fz*0.32,rz=fx*0.32;
-  const pts=[[hx,0.4,hz],[hx,1.0,hz],[hx,1.6,hz],[hx+rx,1.0,hz+rz],[hx-rx,1.0,hz-rz]];
+  const py=pp.y;
+  const pts=[[hx,py+0.6,hz],[hx,py+1.5,hz],[hx,py+2.6,hz]];
   for(const om of occMeshes){
+    if(Math.abs(om.cx-hx)>om.hr+16||Math.abs(om.cz-hz)>om.dr+16){
+      if(om.a<1){om.fh=0;om.a=1;const mt=om.m.material;mt.transparent=om.baseTrans;mt.opacity=1;mt.depthWrite=om.baseDW;}
+      continue;
+    }
     let hit=false;
-    for(let k=0;k<5&&!hit;k++){
+    for(let k=0;k<3&&!hit;k++){
       const p=pts[k],dx=p[0]-cx,dy=p[1]-cy,dz=p[2]-cz,len=Math.hypot(dx,dy,dz)||1;
       occRO.set(cx,cy,cz);occRD.set(dx/len,dy/len,dz/len);
       occRC.set(occRO,occRD);occRC.near=0;occRC.far=len*0.97;occHits.length=0;
       om.m.raycast(occRC,occHits);
       if(occHits.length>0)hit=true;
     }
+    if(hit&&!om.cloned){om.m.material=om.m.material.clone();om.cloned=true;}
     om.fh=hit?0.25:Math.max(0,om.fh-dt);
     const tg=om.fh>0?0.16:1;
-    om.a+=(tg-om.a)*Math.min(1,dt*(tg<om.a?12:6));
-    const mt=om.m.material;
-    if(om.a<0.985){mt.transparent=true;mt.opacity=om.a;mt.depthWrite=false;}
-    else{om.a=1;mt.transparent=false;mt.opacity=1;mt.depthWrite=true;}
+    om.a+=(tg-om.a)*Math.min(1,dt*(tg<om.a?14:6));
+    if(om.cloned){
+      const mt=om.m.material;
+      if(om.a<0.985){mt.transparent=true;mt.opacity=om.a;mt.depthWrite=false;}
+      else{om.a=1;mt.transparent=om.baseTrans;mt.opacity=1;mt.depthWrite=om.baseDW;}
+    }
   }
 }
 
