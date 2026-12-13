@@ -1315,6 +1315,7 @@ function ensureWeaponRig(){
 let scopeOn=false;
 const _tmpAimDir=new THREE.Vector3(),_tmpAimPt=new THREE.Vector3(),_tmpLookPt=new THREE.Vector3();
 const _aimOrig=new THREE.Vector3(),_aimDir=new THREE.Vector3(),_aimHitPt=new THREE.Vector3(),_aimQ=new THREE.Quaternion();
+let _aimHasHit=false;
 const _seenCellKeys=[];
 function ensureLaserDot(){
   if(laserDotGroup)return laserDotGroup;
@@ -1450,6 +1451,7 @@ function updateWeaponRedDot(){
     }
   }
 
+  _aimHasHit=hitSurface;
   _aimHitPt.set(ox+dx*bestT,oy+dy*bestT,oz+dz*bestT);
   if(hitSurface){
     const pullBack=Math.max(0.1,bestT-0.12);
@@ -1844,40 +1846,40 @@ function triggerMissileBlast(bx,by,bz){
   for(let i=0;i<_bP.length;i++){
     const p=_bP[i];
     p.age=0;p.on=true;p.s.visible=false;
-    p.ph=rr(0,6.28);p.fq=rr(1.5,4);p.sw=rr(1,5);p.rs=rr(-1.2,1.2);
+    p.ph=rr(0,6.28);p.fq=rr(1.5,4);p.sw=rr(1.6,7.5);p.rs=rr(-1.2,1.2);
     const a=Math.random()*6.283,ca=Math.cos(a),sa=Math.sin(a);
     p.s.material.rotation=rr(0,6.28);
     if(p.t==='fire'){
-      const up=rr(.3,1.2),sp=rr(2,9);p.delay=rr(0,.35);p.life=rr(1,2);
-      p.v.set(ca*sp,up*sp*.8+rr(2,6),sa*sp);
-      p.s.position.set(bx+ca*rr(0,1),by+rr(.3,1.2),bz+sa*rr(0,1));
-      p.s0=rr(1.6,3);p.s1=rr(6,11);
+      const up=rr(.45,1.6),sp=rr(3.5,14.5);p.delay=rr(0,.35);p.life=rr(1.1,2.2);
+      p.v.set(ca*sp,up*sp*1.05+rr(4,11),sa*sp);
+      p.s.position.set(bx+ca*rr(0,1.8),by+rr(.5,2.2),bz+sa*rr(0,1.8));
+      p.s0=rr(2.6,4.8);p.s1=rr(10.5,19.0);
     }else if(p.t==='smoke'){
-      p.delay=rr(.2,1.1);p.life=rr(3.6,5.6);
-      p.v.set(ca*rr(.4,2.4),rr(5,9.5),sa*rr(.4,2.4));
-      p.s.position.set(bx+ca*rr(0,1.2),by+rr(1,3),bz+sa*rr(0,1.2));
-      p.s0=rr(2.5,4);p.s1=rr(8,14);
+      p.delay=rr(.2,1.1);p.life=rr(3.8,6.0);
+      p.v.set(ca*rr(.8,4.2),rr(9,17),sa*rr(.8,4.2));
+      p.s.position.set(bx+ca*rr(0,2.2),by+rr(1.6,5),bz+sa*rr(0,2.2));
+      p.s0=rr(4.0,6.8);p.s1=rr(14,24);
     }else if(p.t==='dust'){
-      p.delay=rr(0,.15);p.life=rr(1.6,2.8);const sp2=rr(7,15);
-      p.v.set(ca*sp2,rr(.3,1.4),sa*sp2);
-      p.s.position.set(bx+ca*.5,by+.5,bz+sa*.5);
-      p.s0=rr(2,3.5);p.s1=rr(8,13);
+      p.delay=rr(0,.15);p.life=rr(1.8,3.1);const sp2=rr(12,25);
+      p.v.set(ca*sp2,rr(.6,2.4),sa*sp2);
+      p.s.position.set(bx+ca*1.0,by+.8,bz+sa*1.0);
+      p.s0=rr(3.5,6.0);p.s1=rr(13,21);
     }else if(p.t==='spark'){
-      p.delay=0;p.life=rr(.7,1.6);const sp3=rr(6,18),e=rr(.2,1.2);
-      p.v.set(ca*sp3*Math.cos(e),sp3*Math.sin(e)+4,sa*sp3*Math.cos(e));
-      p.s.position.set(bx,by+.6,bz);p.s0=p.s1=rr(.1,.28);
+      p.delay=0;p.life=rr(.8,1.8);const sp3=rr(10,28),e=rr(.25,1.3);
+      p.v.set(ca*sp3*Math.cos(e),sp3*Math.sin(e)+7,sa*sp3*Math.cos(e));
+      p.s.position.set(bx,by+1.0,bz);p.s0=p.s1=rr(.16,.42);
     }else{
-      p.delay=rr(0,.5);p.life=rr(2.2,4.2);
-      p.v.set(ca*rr(1,6),rr(4,12),sa*rr(1,6));
-      p.s.position.set(bx+ca*rr(0,1.5),by+rr(1,3),bz+sa*rr(0,1.5));
-      p.s0=p.s1=rr(.12,.26);
+      p.delay=rr(0,.5);p.life=rr(2.4,4.4);
+      p.v.set(ca*rr(2,10),rr(7,20),sa*rr(2,10));
+      p.s.position.set(bx+ca*rr(0,2.5),by+rr(1.5,5),bz+sa*rr(0,2.5));
+      p.s0=p.s1=rr(.18,.38);
     }
   }
   for(let i=0;i<_bD.length;i++){
-    const d=_bD[i],a=Math.random()*6.283,sp=rr(4,11);
-    d.age=0;d.m.visible=true;d.m.scale.setScalar(rr(.6,1.6));
-    d.m.position.set(bx,by+.5,bz);
-    d.v.set(Math.cos(a)*sp,rr(7,15),Math.sin(a)*sp);
+    const d=_bD[i],a=Math.random()*6.283,sp=rr(7,18);
+    d.age=0;d.m.visible=true;d.m.scale.setScalar(rr(.9,2.3));
+    d.m.position.set(bx,by+.8,bz);
+    d.v.set(Math.cos(a)*sp,rr(11,24),Math.sin(a)*sp);
     d.w.set(rr(-8,8),rr(-8,8),rr(-8,8));
   }
   _bRing.position.set(bx,by+0.08,bz);_bRing.visible=true;
@@ -1943,7 +1945,7 @@ function updateBlastVfx(rawDt){
   }
   _bRingT+=dt;
   if(_bRingT<1){
-    const q=_bRingT,rs=1+q*26;
+    const q=_bRingT,rs=1+q*44;
     _bRing.scale.set(rs,rs,1);_bRing.material.opacity=Math.pow(1-q,1.5)*.7;
   }else{_bRing.visible=false;_bRing.material.opacity=0;}
 }
@@ -2139,6 +2141,15 @@ function fireWeapon(){
     b.l=life;
     b.age=0;
     b.smokeT=0;
+    b.traveled=0;
+    if(isMis&&_aimHasHit){
+      b.hasTgt=true;
+      b.tx=_aimHitPt.x;b.ty=_aimHitPt.y;b.tz=_aimHitPt.z;
+      b.tgtDist=_tmpMuzV.distanceTo(_aimHitPt);
+    }else{
+      b.hasTgt=false;
+      b.tgtDist=maxR;
+    }
     b.d=w.dmg*S.dm*pwrMul;
     b.o.position.copy(_tmpMuzV);
     _tmpLookPt.set(_tmpMuzV.x+b.vx,_tmpMuzV.y+b.vy,_tmpMuzV.z+b.vz);
@@ -2525,6 +2536,10 @@ function tick(now){
           if(dx*dx+dz*dz<=7.5&&b.o.position.y>=bp.y-0.2&&b.o.position.y<=bp.y+6.5){
             hitX=b.o.position.x;hitY=b.o.position.y;hitZ=b.o.position.z;gone=true;
           }
+        }
+        b.traveled+=Math.hypot(stepX,stepY,stepZ);
+        if(!gone&&b.hasTgt&&b.traveled>=b.tgtDist){
+          hitX=b.tx;hitY=b.ty;hitZ=b.tz;gone=true;
         }
         if(gone)triggerMissileBlast(hitX,Math.max(0.05,hitY),hitZ);
       }
