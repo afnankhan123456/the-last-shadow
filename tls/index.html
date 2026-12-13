@@ -1085,7 +1085,7 @@ let handWeaponPivot=null,muzzleFlashMesh=null,muzzleFlashLight=null,muzzleRingMe
 let cachedWeaponRig=null;
 const WP_MUZZLE_CFG={
   0:{pos:[0,3.8,22.5],beamLen:34,flashScale:0.65,col:0xfde047},
-  1:{pos:[0,4.8,52.0],beamLen:68,flashScale:0.95,col:0xfbbf24},
+  1:{pos:[1.2,6.2,62.0],beamLen:72,flashScale:1.05,col:0xfbbf24},
   2:{pos:[-1.5,11.5,48.0],beamLen:76,flashScale:1.45,col:0xf97316}
 };
 function addPart(parent,geo,mat,px,py,pz,rx,ry,rz){
@@ -1119,31 +1119,57 @@ function buildPistol3D(M){
 }
 function buildAK473D(M){
   const g=new THREE.Group();
-  // Pistol Grip right in soldier's hand
-  addPart(g,new THREE.BoxGeometry(2.4,10.5,4.2),M.polymer,0,-3.5,-1.5,-0.28,0,0);
-  addPart(g,new THREE.BoxGeometry(1.1,0.7,4.5),M.darkSteel,0,-1.8,3.2);
-  addPart(g,new THREE.BoxGeometry(0.8,2.2,0.8),M.darkSteel,0,-0.7,5.2);
-  // Classic Wooden Buttstock extending to shoulder
-  addPart(g,new THREE.BoxGeometry(2.7,7.2,18.0),M.wood,0,0.4,-17.5,0.08,0,0);
-  addPart(g,new THREE.BoxGeometry(2.9,8.0,1.4),M.darkSteel,0,-0.2,-26.5,0.08,0,0);
-  // Gunmetal Receiver + Dust Cover + Chrome Bolt Carrier
-  addPart(g,new THREE.BoxGeometry(3.4,5.4,23.0),M.gunmetal,0,2.8,5.5);
-  addPart(g,new THREE.BoxGeometry(3.1,2.2,21.0),M.darkSteel,0,6.2,5.0);
-  addPart(g,new THREE.BoxGeometry(0.9,1.5,8.5),M.chrome,-1.9,4.2,7.5); // Shiny bolt
-  addPart(g,new THREE.CylinderGeometry(0.45,0.45,2.2,8),M.chrome,-2.8,4.2,10.0,0,0,Math.PI/2);
-  // Iconic Curved Banana Magazine
-  addPart(g,new THREE.BoxGeometry(2.3,8.5,5.6),M.darkSteel,0,-4.0,9.5,0.22,0,0);
-  addPart(g,new THREE.BoxGeometry(2.2,8.5,5.4),M.gunmetal,0,-11.0,12.2,0.42,0,0);
-  // Wooden Handguard + Upper Gas Tube + Chrome Barrel + Slant Muzzle Brake
-  addPart(g,new THREE.BoxGeometry(3.2,4.0,16.5),M.wood,0,3.2,24.5);
-  addPart(g,new THREE.CylinderGeometry(1.0,1.0,15.5,10),M.gunmetal,0,6.0,24.5,Math.PI/2,0,0);
-  addPart(g,new THREE.CylinderGeometry(0.85,0.95,21.0,10),M.chrome,0,4.5,41.5,Math.PI/2,0,0);
-  addPart(g,new THREE.CylinderGeometry(1.15,1.0,3.2,10),M.darkSteel,0,4.5,51.8,Math.PI/2,0,0);
-  addPart(g,new THREE.BoxGeometry(0.7,3.2,1.4),M.darkSteel,0,6.4,46.5); // Front sight post
-  // Tactical Red-Dot Optic on Top Rail
-  addPart(g,new THREE.BoxGeometry(2.2,1.0,7.5),M.darkSteel,0,7.6,6.5);
-  addPart(g,new THREE.CylinderGeometry(1.5,1.5,5.8,10),M.gunmetal,0,9.2,6.5,Math.PI/2,0,0);
-  addPart(g,new THREE.CylinderGeometry(1.15,1.15,0.4,10),M.redDot,0,9.2,9.5,Math.PI/2,0,0);
+  const ak=new THREE.Group();
+  // Shift slightly forward & inward so stock tucks into shoulder & left hand holds wooden handguard
+  ak.position.set(1.2,1.8,2.5);
+
+  // Ergonomic Grip seated in right palm
+  addPart(ak,new THREE.BoxGeometry(2.5,10.5,4.2),M.wood,0,-3.8,-1.2,-0.28,0,0);
+  addPart(ak,new THREE.BoxGeometry(2.7,1.4,4.5),M.darkSteel,0,-8.5,-2.6,-0.28,0,0);
+  // Trigger guard & curved chrome trigger
+  addPart(ak,new THREE.BoxGeometry(1.2,0.7,5.2),M.darkSteel,0,-2.0,3.6);
+  addPart(ak,new THREE.BoxGeometry(0.9,2.4,0.8),M.darkSteel,0,-0.8,6.0);
+  addPart(ak,new THREE.BoxGeometry(0.55,1.8,0.7),M.chrome,0,-0.6,3.8,0.3,0,0);
+
+  // Tapered Classic AK-47 Wooden Buttstock (sloped naturally toward shoulder)
+  addPart(ak,new THREE.BoxGeometry(2.8,5.2,9.5),M.wood,0,1.4,-10.5,0.14,0,0);
+  addPart(ak,new THREE.BoxGeometry(2.6,7.6,11.5),M.wood,0,-0.4,-19.2,0.16,0,0);
+  addPart(ak,new THREE.BoxGeometry(2.8,8.4,1.3),M.chrome,0,-1.2,-25.0,0.16,0,0); // Steel buttplate
+
+  // Stamped Gunmetal Receiver + Ribbed Dust Cover + Shiny Chrome Bolt Carrier
+  addPart(ak,new THREE.BoxGeometry(3.6,5.6,24.5),M.gunmetal,0,3.0,6.2);
+  addPart(ak,new THREE.BoxGeometry(3.3,2.3,22.5),M.darkSteel,0,6.6,5.8);
+  addPart(ak,new THREE.BoxGeometry(1.0,1.6,9.5),M.chrome,-1.95,4.4,8.5); // Shiny bolt
+  addPart(ak,new THREE.CylinderGeometry(0.45,0.45,2.4,8),M.chrome,-2.9,4.4,11.5,0,0,Math.PI/2); // Charging handle
+
+  // Smooth Curved 30-Round Banana Magazine (4 overlapping segments = seamless curve)
+  addPart(ak,new THREE.BoxGeometry(2.4,6.2,5.8),M.darkSteel,0,-2.2,10.5,0.14,0,0);
+  addPart(ak,new THREE.BoxGeometry(2.35,6.2,5.7),M.gunmetal,0,-7.4,12.0,0.28,0,0);
+  addPart(ak,new THREE.BoxGeometry(2.3,6.0,5.5),M.darkSteel,0,-12.2,14.2,0.44,0,0);
+  addPart(ak,new THREE.BoxGeometry(2.45,1.2,5.8),M.chrome,0,-15.0,15.8,0.48,0,0); // Steel baseplate
+
+  // Authentic AK Laminated Wood Handguard (Lower + Upper Gas Tube Cover)
+  addPart(ak,new THREE.BoxGeometry(3.5,4.2,18.0),M.wood,0,3.2,26.8);
+  addPart(ak,new THREE.CylinderGeometry(1.45,1.45,16.5,10),M.wood,0,6.2,26.5,Math.PI/2,0,0);
+  addPart(ak,new THREE.BoxGeometry(3.7,4.8,1.8),M.gunmetal,0,4.6,35.6); // Front handguard retainer
+
+  // 45-Degree AK Gas Block + Long Chrome/Steel Barrel + Underbarrel Cleaning Rod
+  addPart(ak,new THREE.BoxGeometry(1.9,3.4,2.8),M.gunmetal,0,5.5,38.0,0.55,0,0);
+  addPart(ak,new THREE.CylinderGeometry(0.9,1.0,22.5,10),M.chrome,0,4.4,46.5,Math.PI/2,0,0);
+  addPart(ak,new THREE.CylinderGeometry(0.35,0.35,20.0,6),M.darkSteel,0,2.5,45.5,Math.PI/2,0,0); // Cleaning rod
+
+  // Tall AK Front Sight Hood + Slant-Cut Muzzle Brake
+  addPart(ak,new THREE.BoxGeometry(1.8,4.0,2.2),M.darkSteel,0,6.5,53.5);
+  addPart(ak,new THREE.BoxGeometry(0.55,2.2,0.7),M.amberGlow,0,7.8,53.5); // Illuminated front post
+  addPart(ak,new THREE.CylinderGeometry(1.25,1.05,3.8,10),M.darkSteel,0,4.4,58.2,Math.PI/2,0,0);
+
+  // Sleek Tactical Red-Dot Optic on Top Rail
+  addPart(ak,new THREE.BoxGeometry(2.2,1.0,8.2),M.darkSteel,0,8.1,6.5);
+  addPart(ak,new THREE.CylinderGeometry(1.55,1.55,6.2,10),M.gunmetal,0,9.8,6.5,Math.PI/2,0,0);
+  addPart(ak,new THREE.CylinderGeometry(1.7,1.7,1.0,10),M.chrome,0,9.8,9.4,Math.PI/2,0,0);
+  addPart(ak,new THREE.CylinderGeometry(1.2,1.2,0.4,10),M.redDot,0,9.8,9.9,Math.PI/2,0,0);
+
+  g.add(ak);
   return g;
 }
 function buildMissileGun3D(M){
