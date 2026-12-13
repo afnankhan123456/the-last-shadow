@@ -1320,12 +1320,15 @@ function ensureLaserDot(){
   const grp=new THREE.Group();
   const core=new THREE.Mesh(
     new THREE.SphereGeometry(0.16,8,6),
-    new THREE.MeshBasicMaterial({color:0xff1e1e,depthTest:true,depthWrite:false})
+    new THREE.MeshBasicMaterial({color:0xff1e1e,depthTest:false,depthWrite:false})
   );
   const halo=new THREE.Mesh(
     new THREE.SphereGeometry(0.38,8,6),
-    new THREE.MeshBasicMaterial({color:0xff0000,transparent:true,opacity:0.42,blending:THREE.AdditiveBlending,depthTest:true,depthWrite:false})
+    new THREE.MeshBasicMaterial({color:0xff0000,transparent:true,opacity:0.45,blending:THREE.AdditiveBlending,depthTest:false,depthWrite:false})
   );
+  halo.renderOrder=999;
+  core.renderOrder=1000;
+  grp.renderOrder=999;
   grp.add(core,halo);
   grp.visible=false;
   grp.frustumCulled=false;
