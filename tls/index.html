@@ -1121,6 +1121,7 @@ function initSoldier(){
   load3DModel('textures/modal/soldier.glb',7.4,false,(obj,anims)=>attachSoldier(obj,anims));
 }
 let handWeaponPivot=null,muzzleFlashMesh=null,muzzleFlashLight=null,muzzleRingMesh=null,laserBeamMesh=null;
+let laserDotGroup=null;
 let cachedWeaponRig=null;
 const WP_MUZZLE_CFG={
   0:{pos:[0,3.8,22.5],beamLen:34,flashScale:0.65,col:0xfde047},
@@ -1312,6 +1313,151 @@ function ensureWeaponRig(){
 }
 let scopeOn=false;
 const _tmpAimDir=new THREE.Vector3(),_tmpAimPt=new THREE.Vector3(),_tmpLookPt=new THREE.Vector3();
+const _aimOrig=new THREE.Vector3(),_aimDir=new THREE.Vector3(),_aimHitPt=new THREE.Vector3(),_aimQ=new THREE.Quaternion();
+const _seenCellKeys=[];
+function ensureLaserDot(){
+  if(laserDotGroup)return laserDotGroup;
+  const grp=new THREE.Group();
+  const core=new THREE.Mesh(
+    new THREE.SphereGeometry(0.16,8,6),
+    new THREE.MeshBasicMaterial({color:0xff1e1e,depthTest:true,depthWrite:false})
+  );
+  const halo=new THREE.Mesh(
+    new THREE.SphereGeometry(0.38,8,6),
+    new THREE.MeshBasicMaterial({color:0xff0000,transparent:true,opacity:0.42,blending:THREE.AdditiveBlending,depthTest:true,depthWrite:false})
+  );
+  grp.add(core,halo);
+  grp.visible=false;
+  grp.frustumCulled=false;
+  scene.add(grp);
+  laserDotGroup=grp;
+  return grp;
+}
+function rayBoxDist(ox,oy,oz,dx,dy,dz,b,maxD){
+  const t=segBoxT(ox,oy,oz,dx*maxD,dy*maxD,dz*maxD,b,0,1);
+  return t<1?t*maxD:maxD;
+}
+function updateWeaponRedDot(){
+  const dot=ensureLaserDot();
+  if(!running||paused||!S||(S.wpIdx!==1&&S.wpIdx!==2)){
+    dot.visible=false;
+    return false;
+  }
+  const w=WEAPONS[S.wpIdx];
+  const maxR=w.range||210;
+  const isScoped=scopeOn&&w.scopeFov>0;
+
+  if(isScoped){
+    _aimOrig.copy(cam.position);
+    cam.getWorldDirection(_aimDir);
+  }else{
+    if(muzzleFlashMesh){
+      muzzleFlashMesh.getWorldPosition(_aimOrig);
+    }else{
+      _aimOrig.set(player.position.x,player.position.y+3.65,player.position.z);
+    }
+    if(handWeaponPivot){
+      handWeaponPivot.getWorldQuaternion(_aimQ);
+      _aimDir.set(0,0,1).applyQuaternion(_aimQ).normalize();
+    }else{
+      _aimDir.set(Math.sin(S.face),0,Math.cos(S.face)).normalize();
+    }
+  }
+
+  const ox=_aimOrig.x,oy=_aimOrig.y,oz=_aimOrig.z;
+  const dx=_aimDir.x,dy=_aimDir.y,dz=_aimDir.z;
+  let bestT=maxR;
+  let hitSurface=false;
+
+  // 1. Fast Ground Plane check (y=0)
+  if(dy<-0.001&&oy>0){
+    const tg=-oy/dy;
+    if(tg>0.2&&tg<bestT){bestT=tg;hitSurface=true;}
+  }
+
+  // 2. Fast Grid Buildings check along ray (only cells touched by ray, 0 allocations)
+  const steps=Math.max(1,Math.ceil(maxR/(P*0.5)));
+  _seenCellKeys.length=0;
+  for(let s=0;s<=steps;s++){
+    const dist=(s/steps)*Math.min(bestT,maxR);
+    const sx=ox+dx*dist,sz=oz+dz*dist;
+    const ci=Math.floor(sx/P),cj=Math.floor(sz/P);
+    for(let di=-1;di<=1;di++){
+      for(let dj=-1;dj<=1;dj++){
+        const key=(ci+di)+','+(cj+dj);
+        if(_seenCellKeys.indexOf(key)!==-1)continue;
+        _seenCellKeys.push(key);
+        const rs=cell[key];
+        if(!rs)continue;
+        for(let k=0;k<rs.length;k++){
+          const t=rayBoxDist(ox,oy,oz,dx,dy,dz,rs[k],bestT);
+          if(t<bestT){bestT=t;hitSurface=true;}
+        }
+      }
+    }
+  }
+
+  // 3. Fast FlyBoxes check
+  for(let k=0;k<flyBoxes.length;k++){
+    const t=rayBoxDist(ox,oy,oz,dx,dy,dz,flyBoxes[k],bestT);
+    if(t<bestT){bestT=t;hitSurface=true;}
+  }
+
+  // 4. Fast GLB Chunk Wall AABB check (no heavy triangle raycast)
+  if(typeof worldChunks!=='undefined'){
+    const cSteps=Math.max(1,Math.ceil(Math.min(bestT,maxR)/50));
+    for(let s=0;s<=cSteps;s++){
+      const dist=(s/cSteps)*Math.min(bestT,maxR);
+      const pcx=Math.floor((ox+dx*dist)/100),pcz=Math.floor((oz+dz*dist)/100);
+      const ch=worldChunks[pcx+','+pcz];
+      if(!ch||!ch.hasGlb||!ch.glbWallMeshes)continue;
+      const wm=ch.glbWallMeshes;
+      for(let k=0;k<wm.length;k++){
+        const t=rayBoxDist(ox,oy,oz,dx,dy,dz,wm[k],bestT);
+        if(t<bestT){bestT=t;hitSurface=true;}
+      }
+    }
+  }
+
+  // 5. Fast Monsters & Boss bounding check (zero-allocation ray-cylinder/sphere math)
+  for(let i=0;i<mons.length;i++){
+    const m=mons[i],mp=m.o.position;
+    const mx=mp.x-ox,my=mp.y-oy,mz=mp.z-oz;
+    const proj=mx*dx+my*dy+mz*dz;
+    if(proj<0.2||proj>=bestT)continue;
+    const rad=m.big?2.0:1.25;
+    const hMax=m.big?4.8:3.4;
+    const hx=ox+dx*proj-mp.x,hz=oz+dz*proj-mp.z;
+    const hy=oy+dy*proj-mp.y;
+    if(hx*hx+hz*hz<=rad*rad&&hy>=-0.2&&hy<=hMax){
+      bestT=proj;hitSurface=true;
+    }
+  }
+  if(boss){
+    const bp=boss.o.position;
+    const bx=bp.x-ox,by=bp.y-oy,bz=bp.z-oz;
+    const proj=bx*dx+by*dy+bz*dz;
+    if(proj>=0.2&&proj<bestT){
+      const hx=ox+dx*proj-bp.x,hz=oz+dz*proj-bp.z;
+      const hy=oy+dy*proj-bp.y;
+      if(hx*hx+hz*hz<=7.5&&hy>=-0.2&&hy<=6.5){
+        bestT=proj;hitSurface=true;
+      }
+    }
+  }
+
+  _aimHitPt.set(ox+dx*bestT,oy+dy*bestT,oz+dz*bestT);
+  if(hitSurface){
+    const pullBack=Math.max(0.1,bestT-0.12);
+    dot.position.set(ox+dx*pullBack,oy+dy*pullBack,oz+dz*pullBack);
+    const sc=Math.max(0.75,Math.min(2.6,bestT*0.025));
+    dot.scale.setScalar(sc);
+    dot.visible=true;
+  }else{
+    dot.visible=false;
+  }
+  return true;
+}
 function setScope(on){
   const w=(typeof S!=='undefined'&&S)?WEAPONS[S.wpIdx]:WEAPONS[0];
   const canScope=Boolean(w&&w.scopeFov>0);
@@ -1339,6 +1485,7 @@ function setPlayerWeaponMesh(wpIdx){
   rig.beamMat.color.setHex(mc.col);
   laserBeamMesh.scale.set(1,mc.beamLen,1);
   laserBeamMesh.position.set(mx,my,mz+mc.beamLen*0.5);
+  laserBeamMesh.visible=(id===0);
   muzzleFlashMesh.position.set(mx,my,mz);
   muzzleFlashMesh.userData.baseScale=mc.flashScale;
   rig.fOuterMat.color.setHex(mc.col);
@@ -1682,13 +1829,14 @@ function fireWeapon(){
   let aimAngle=prevFace;
   let aimPitchY=0;
 
+  const useRedDot=(w.id===1||w.id===2);
   if(scopeOn&&w.scopeFov>0){
     // Manual precision scope aim: shoot directly toward the telescope crosshair center
     cam.getWorldDirection(_tmpAimDir);
     aimAngle=Math.atan2(_tmpAimDir.x,_tmpAimDir.z);
     S.face=aimAngle;player.rotation.y=aimAngle;
-  }else{
-    // Auto-aim strictly bounded by weapon range (Pistol misses targets beyond 28m)
+  }else if(!useRedDot){
+    // Auto-aim strictly bounded by weapon range for Pistol
     let best=null,bd=maxR*maxR;
     for(let i=0;i<mons.length;i++){
       const m=mons[i];
@@ -1726,7 +1874,14 @@ function fireWeapon(){
   const life=maxR/spd;
   if(!isMis)spawnBrassShell(pp.x,pp.y,pp.z,aimAngle);
 
-  if(scopeOn&&w.scopeFov>0){
+  if(useRedDot){
+    updateWeaponRedDot();
+    _tmpAimDir.subVectors(_aimHitPt,_tmpMuzV);
+    if(_tmpAimDir.lengthSq()>1e-6)_tmpAimDir.normalize();
+    else _tmpAimDir.set(Math.sin(aimAngle),0,Math.cos(aimAngle));
+    aimAngle=Math.atan2(_tmpAimDir.x,_tmpAimDir.z);
+    aimPitchY=_tmpAimDir.y;
+  }else if(scopeOn&&w.scopeFov>0){
     // Aim projectile from muzzle directly toward distant crosshair focal point
     _tmpAimPt.copy(cam.position).addScaledVector(_tmpAimDir,120);
     _tmpAimDir.subVectors(_tmpAimPt,_tmpMuzV).normalize();
@@ -1738,7 +1893,7 @@ function fireWeapon(){
     const b=acquireProj(w.id);
     const wasActive=b.active;
     b.active=true;
-    if(scopeOn&&w.scopeFov>0){
+    if(useRedDot||(scopeOn&&w.scopeFov>0)){
       const spreadOff=(n>1?(i-(n-1)/2)*(w.spread||.02):0);
       const cosY=Math.sqrt(Math.max(0.01,1-aimPitchY*aimPitchY));
       b.vx=Math.sin(aa+spreadOff)*cosY*spd;
@@ -2230,6 +2385,7 @@ function tick(now){
   }
   shake*=.9;plL.position.set(pp.x,5,pp.z);
   updateSmartCamera(dt,pp);
+  updateWeaponRedDot();
   ren.render(scene,cam);
 }
 
