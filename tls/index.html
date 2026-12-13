@@ -26,8 +26,8 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 .ov.h{display:none}h1{margin:0;font-size:30px;color:var(--acc)}
 button,.card{background:var(--acc);color:#111;border:0;border-radius:10px;padding:10px 16px;font-size:14px;font-weight:700;cursor:pointer}
 .secTitle{font-size:13px;font-weight:800;letter-spacing:.8px;color:#94a3b8;text-transform:uppercase;margin:6px 0 2px}
-.cards{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:780px}
-.card{background:linear-gradient(155deg,#171d2e 0%,#0b0f19 58%,#1a1520 100%);color:var(--fg);border:1px solid rgba(255,184,56,.58);border-radius:14px;padding:12px;width:236px;font-weight:400;font-size:13px;line-height:1.35;text-align:left;box-shadow:0 12px 32px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,218,130,.24);transition:transform .18s,border-color .18s,box-shadow .18s}
+.cards{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;max-width:920px;width:100%}
+.card{box-sizing:border-box;flex:0 1 256px;background:linear-gradient(155deg,#171d2e 0%,#0b0f19 58%,#1a1520 100%);color:var(--fg);border:1px solid rgba(255,184,56,.58);border-radius:14px;padding:12px;width:256px;font-weight:400;font-size:13px;line-height:1.35;text-align:left;box-shadow:0 12px 32px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,218,130,.24);transition:transform .18s,border-color .18s,box-shadow .18s}
 .card:hover{transform:translateY(-4px);border-color:#ffd166;box-shadow:0 16px 38px rgba(255,176,32,.2),inset 0 1px 0 rgba(255,230,160,.4)}
 .wp-pic{position:relative;width:100%;height:122px;background:radial-gradient(circle at 50% 55%,rgba(255,176,32,.16),#070b14 76%);border-radius:10px;margin-bottom:10px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,184,56,.32);box-shadow:inset 0 0 18px rgba(0,0,0,.75);overflow:hidden}
 .wp-pic img{width:92%;height:92%;object-fit:contain;display:block;filter:drop-shadow(0 6px 12px rgba(0,0,0,.8));animation:wpFloat 2.4s ease-in-out infinite;will-change:transform}
@@ -904,58 +904,45 @@ function loadWeaponThumb(w,imgEl){
   imgEl.src=WP_IMG[w.id]||'';
 }
 
-const WP_MAT={
-  metal:std(0x262d38,.32,.85),
-  dark:std(0x0f172a,.48,.35),
-  steel:std(0x475569,.28,.9),
-  wood:std(0x7c3f1d,.55,.15),
-  olive:std(0x3f4f2f,.52,.3),
-  copper:std(0xd97706,.25,.85),
-  redDot:new THREE.MeshBasicMaterial({color:0xf97316}),
-  scopeCyan:new THREE.MeshBasicMaterial({color:0x38bdf8}),
-  amber:new THREE.MeshBasicMaterial({color:0xfde047}),
-  warhead:new THREE.MeshBasicMaterial({color:0xef4444})
-};
-function mkProceduralWeapon(wp){
-  const g=new THREE.Group();
-  if(wp.id===0){
-    // Pistol (No Scope)
-    const slide=new THREE.Mesh(new THREE.BoxGeometry(.075,.085,.38),WP_MAT.metal);slide.position.set(0,.02,.06);
-    const frame=new THREE.Mesh(new THREE.BoxGeometry(.068,.045,.32),WP_MAT.dark);frame.position.set(0,-.035,.04);
-    const grip=new THREE.Mesh(new THREE.BoxGeometry(.065,.17,.09),WP_MAT.dark);grip.position.set(0,-.11,-.08);grip.rotation.x=.22;
-    const tip=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.05,8),WP_MAT.steel);tip.rotation.x=Math.PI/2;tip.position.set(0,.02,.27);
-    const rail=new THREE.Mesh(new THREE.BoxGeometry(.04,.02,.12),WP_MAT.amber);rail.position.set(0,-.06,.12);
-    g.add(slide,frame,grip,tip,rail);
-    g.position.set(0,.02,.06);
-  }else if(wp.id===1){
-    // AK-47 (With Red-Dot Scope)
-    const rec=new THREE.Mesh(new THREE.BoxGeometry(.085,.11,.42),WP_MAT.metal);rec.position.set(0,.02,.04);
-    const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.022,.026,.44,8),WP_MAT.steel);barrel.rotation.x=Math.PI/2;barrel.position.set(0,.035,.44);
-    const hg=new THREE.Mesh(new THREE.BoxGeometry(.078,.085,.24),WP_MAT.wood);hg.position.set(0,.01,.32);
-    const stock=new THREE.Mesh(new THREE.BoxGeometry(.07,.11,.28),WP_MAT.wood);stock.position.set(0,-.01,-.29);stock.rotation.x=-.08;
-    const grip=new THREE.Mesh(new THREE.BoxGeometry(.06,.16,.08),WP_MAT.wood);grip.position.set(0,-.1,-.08);grip.rotation.x=.28;
-    const mag=new THREE.Mesh(new THREE.BoxGeometry(.058,.22,.09),WP_MAT.dark);mag.position.set(0,-.14,.14);mag.rotation.x=-.35;
-    const scopeBase=new THREE.Mesh(new THREE.BoxGeometry(.055,.045,.14),WP_MAT.dark);scopeBase.position.set(0,.095,.02);
-    const scopeTube=new THREE.Mesh(new THREE.CylinderGeometry(.032,.032,.14,10),WP_MAT.metal);scopeTube.rotation.x=Math.PI/2;scopeTube.position.set(0,.13,.02);
-    const scopeLens=new THREE.Mesh(new THREE.CircleGeometry(.025,10),WP_MAT.redDot);scopeLens.position.set(0,.13,.092);
-    g.add(rec,barrel,hg,stock,grip,mag,scopeBase,scopeTube,scopeLens);
-    g.position.set(0,.03,.14);
-  }else{
-    // Missile Gun (With Targeting Scope)
-    const tube=new THREE.Mesh(new THREE.CylinderGeometry(.095,.095,.82,12),WP_MAT.olive);tube.rotation.x=Math.PI/2;tube.position.set(0,.06,.12);
-    const collarF=new THREE.Mesh(new THREE.CylinderGeometry(.115,.115,.1,12),WP_MAT.metal);collarF.rotation.x=Math.PI/2;collarF.position.set(0,.06,.5);
-    const collarB=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.1,12),WP_MAT.dark);collarB.rotation.x=Math.PI/2;collarB.position.set(0,.06,-.26);
-    const grip=new THREE.Mesh(new THREE.BoxGeometry(.065,.17,.085),WP_MAT.dark);grip.position.set(0,-.08,.04);grip.rotation.x=.15;
-    const gripF=new THREE.Mesh(new THREE.BoxGeometry(.055,.13,.07),WP_MAT.dark);gripF.position.set(0,-.07,.28);
-    const scopeArm=new THREE.Mesh(new THREE.BoxGeometry(.06,.05,.12),WP_MAT.dark);scopeArm.position.set(-.09,.1,.14);
-    const scopePod=new THREE.Mesh(new THREE.CylinderGeometry(.038,.038,.2,10),WP_MAT.metal);scopePod.rotation.x=Math.PI/2;scopePod.position.set(-.11,.14,.14);
-    const scopeGlow=new THREE.Mesh(new THREE.CircleGeometry(.03,10),WP_MAT.scopeCyan);scopeGlow.position.set(-.11,.14,.242);
-    const warhead=new THREE.Mesh(new THREE.ConeGeometry(.075,.2,10),WP_MAT.copper);warhead.rotation.x=Math.PI/2;warhead.position.set(0,.06,.61);
-    const warTip=new THREE.Mesh(new THREE.SphereGeometry(.032,8,8),WP_MAT.warhead);warTip.position.set(0,.06,.71);
-    g.add(tube,collarF,collarB,grip,gripF,scopeArm,scopePod,scopeGlow,warhead,warTip);
-    g.position.set(.04,.13,.08);
-  }
-  return g;
+const WP_TEX_CACHE={};
+function get2DWeaponTexture(wpId,cb){
+  if(WP_TEX_CACHE[wpId]){cb(WP_TEX_CACHE[wpId]);return;}
+  const src=WP_IMG[wpId];
+  if(!src)return;
+  const img=new Image();
+  img.onload=()=>{
+    const w=img.width||400,h=img.height||225;
+    const c=document.createElement('canvas');c.width=w;c.height=h;
+    const ctx=c.getContext('2d');ctx.drawImage(img,0,0,w,h);
+    try{
+      const im=ctx.getImageData(0,0,w,h),d=im.data,vis=new Uint8Array(w*h);
+      const q=[];
+      const isBg=(idx)=>{const p=idx*4;return d[p]<36&&d[p+1]<40&&d[p+2]<46;};
+      for(let x=0;x<w;x++){
+        if(isBg(x)){vis[x]=1;q.push(x);}
+        const b=(h-1)*w+x;if(isBg(b)){vis[b]=1;q.push(b);}
+      }
+      for(let y=1;y<h-1;y++){
+        const l=y*w;if(isBg(l)){vis[l]=1;q.push(l);}
+        const r=y*w+(w-1);if(isBg(r)){vis[r]=1;q.push(r);}
+      }
+      for(let head=0;head<q.length;head++){
+        const cur=q[head];
+        d[cur*4+3]=0;
+        const cx=cur%w,cy=(cur/w)|0;
+        if(cx>0){const n=cur-1;if(!vis[n]&&isBg(n)){vis[n]=1;q.push(n);}}
+        if(cx<w-1){const n=cur+1;if(!vis[n]&&isBg(n)){vis[n]=1;q.push(n);}}
+        if(cy>0){const n=cur-w;if(!vis[n]&&isBg(n)){vis[n]=1;q.push(n);}}
+        if(cy<h-1){const n=cur+w;if(!vis[n]&&isBg(n)){vis[n]=1;q.push(n);}}
+      }
+      ctx.putImageData(im,0,0);
+    }catch(e){}
+    const tex=new THREE.CanvasTexture(c);
+    tex.encoding=SRGB;
+    WP_TEX_CACHE[wpId]=tex;
+    cb(tex);
+  };
+  img.src=src;
 }
 
 // ---- SOLDIER.GLB HERO PLAYER (Code wale characters hata diye gaye hain)
@@ -1056,6 +1043,18 @@ function attachSoldier(obj,anims){
   obj.position.set(0,0,0);
   soldierModel=obj;
   player.add(obj);
+  const rh=obj.getObjectByName('mixamorig:RightHand')||obj.getObjectByName('mixamorigRightHand');
+  if(rh){
+    rh.add(handMount);
+    handMount.position.set(0,11,3);
+    handMount.rotation.set(0,0,0);
+    handMount.scale.setScalar(1.0);
+  }else{
+    player.add(handMount);
+    handMount.position.set(1.12,3.68,1.04);
+    handMount.scale.setScalar(2.8);
+  }
+  setPlayerWeaponMesh(typeof S!=='undefined'&&S?S.wpIdx:0);
   playerMixer=new THREE.AnimationMixer(obj);
   playerActions={};curAnimName='';
   loadSoldierAnims();
@@ -1073,31 +1072,26 @@ function initSoldier(){
   }
   load3DModel('textures/modal/soldier.glb',7.4,false,(obj,anims)=>attachSoldier(obj,anims));
 }
-function applyWeaponTextures(obj,wpIdx){
-  try{
-    if(wpIdx===0){
-      const map=texLoader.load('textures/mp5a5/texture/mp5a5_texture.jpg');map.encoding=SRGB;
-      const nrm=texLoader.load('textures/mp5a5/texture/mp5a5_normal_map.jpg');
-      obj.traverse(n=>{if(n.isMesh){n.material=std(0xffffff,.42,.78,{map,normalMap:nrm});}});
-    }else if(wpIdx===1){
-      const base=texLoader.load('textures/m16/m16-fal_Base_Color.jpg');base.encoding=SRGB;
-      const grip=texLoader.load('textures/m16/tay_cam_Base_Color.jpg');grip.encoding=SRGB;
-      const mag=texLoader.load('textures/m16/smallmag-sol_Base_Color.jpg');mag.encoding=SRGB;
-      obj.traverse(n=>{
-        if(n.isMesh){
-          const nm=(n.name||'').toLowerCase();
-          const m=nm.includes('tay')||nm.includes('grip')?grip:nm.includes('mag')?mag:base;
-          n.material=std(0xffffff,.45,.75,{map:m});
-        }
-      });
-    }
-  }catch(e){}
-}
+let handWeaponPivot=null;
 function setPlayerWeaponMesh(wpIdx){
   const hm=player.userData.handMount;
   while(hm.children.length)hm.remove(hm.children[0]);
+  handWeaponPivot=null;
   const wp=WEAPONS[wpIdx]||WEAPONS[0];
-  hm.add(mkProceduralWeapon(wp));
+  const piv=new THREE.Group();
+  const dims=wp.id===2?[78,44]:(wp.id===1?[66,37]:[38,21]);
+  const geo=new THREE.PlaneGeometry(dims[0],dims[1]);
+  const mat=new THREE.MeshBasicMaterial({transparent:true,alphaTest:0.15,side:THREE.DoubleSide});
+  const mesh=new THREE.Mesh(geo,mat);
+  mesh.rotation.set(0,Math.PI/2,0);
+  mesh.position.set(0,dims[1]*0.15,dims[0]*0.28);
+  piv.add(mesh);
+  hm.add(piv);
+  handWeaponPivot=piv;
+  get2DWeaponTexture(wp.id,(tex)=>{
+    mat.map=tex;
+    mat.needsUpdate=true;
+  });
 }
 
 // ---- bikes
@@ -1413,6 +1407,13 @@ function tick(now){
     push(pp,.6);
 
     if(shootAnimT>0)shootAnimT-=dt;
+    if(handWeaponPivot){
+      const tAnim=S.t||0;
+      const recoil=shootAnimT>0?Math.sin((shootAnimT/0.45)*Math.PI)*4.5:0;
+      handWeaponPivot.position.y=Math.sin(tAnim*3.2)*1.2;
+      handWeaponPivot.position.z=-recoil;
+      handWeaponPivot.rotation.z=Math.sin(tAnim*2.4)*0.035;
+    }
     if(jumpLockT>0)jumpLockT-=dt;
     const floorY=getFloorY(pp.x,pp.z,pp.y);
     const nearLad=getNearLadder(pp.x,pp.z,pp.y);
