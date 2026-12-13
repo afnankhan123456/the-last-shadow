@@ -1441,31 +1441,40 @@ function spawnRocketSmoke(x,y,z){
 const PROJ_POOLS={0:[],1:[],2:[]};
 const PROJ_CURSORS={0:0,1:0,2:0};
 (function initProjPools(){
-  const brassM=new THREE.MeshBasicMaterial({color:0xd49b35});
-  const copperM=new THREE.MeshBasicMaterial({color:0xc96228});
-  const darkSteelM=new THREE.MeshBasicMaterial({color:0x1b2028});
-  const oliveM=new THREE.MeshBasicMaterial({color:0x2b3620});
-  const redWarM=new THREE.MeshBasicMaterial({color:0xb91c1c});
-  const tracerPistolM=new THREE.MeshBasicMaterial({color:0xfde047,transparent:true,opacity:0.75,depthWrite:false});
-  const tracerAKM=new THREE.MeshBasicMaterial({color:0xf97316,transparent:true,opacity:0.84,depthWrite:false});
-  const flameOuterM=new THREE.MeshBasicMaterial({color:0xf97316,transparent:true,opacity:0.9,depthWrite:false});
-  const flameCoreM=new THREE.MeshBasicMaterial({color:0xfef08a,transparent:true,opacity:0.95,depthWrite:false});
+  const env=getWeaponEnvMap();
+  const pMat=(c,r,m,ei)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,envMap:env,envMapIntensity:1.15,emissive:ei||0,emissiveIntensity:ei?0.22:0});
+  const brassM=pMat(0xc89a3c,0.22,0.92,0x2a1d06);
+  const copperM=pMat(0xb85d28,0.20,0.92,0x240f04);
+  const leadTipM=pMat(0x4a5058,0.26,0.88,0x0c0e12);
+  const darkSteelM=pMat(0x1b2028,0.32,0.86,0);
+  const steelRingM=pMat(0x6d7682,0.22,0.90,0);
+  const oliveM=pMat(0x232b1c,0.44,0.35,0);
+  const redWarM=pMat(0x8c1616,0.28,0.72,0x1a0303);
+  const airWakeM=new THREE.MeshBasicMaterial({color:0xcbd5e1,transparent:true,opacity:0.18,depthWrite:false});
+  const flameOuterM=new THREE.MeshBasicMaterial({color:0xf97316,transparent:true,opacity:0.75,depthWrite:false});
+  const flameCoreM=new THREE.MeshBasicMaterial({color:0xfef08a,transparent:true,opacity:0.88,depthWrite:false});
 
-  const pBodyG=new THREE.CylinderGeometry(0.07,0.075,0.32,8);pBodyG.rotateX(Math.PI/2);
-  const pTipG=new THREE.ConeGeometry(0.07,0.16,8);pTipG.rotateX(Math.PI/2);
-  const pTrailG=new THREE.CylinderGeometry(0.045,0.012,0.55,6);pTrailG.rotateX(Math.PI/2);
+  // Pistol 9mm Bullet (real brass body + rounded/ogive copper-lead nose, no fire stick)
+  const pBodyG=new THREE.CylinderGeometry(0.085,0.09,0.38,10);pBodyG.rotateX(Math.PI/2);
+  const pTipG=new THREE.ConeGeometry(0.085,0.20,10);pTipG.rotateX(Math.PI/2);
+  const pWakeG=new THREE.CylinderGeometry(0.03,0.008,0.28,6);pWakeG.rotateX(Math.PI/2);
 
-  const aBodyG=new THREE.CylinderGeometry(0.11,0.125,0.62,8);aBodyG.rotateX(Math.PI/2);
-  const aTipG=new THREE.ConeGeometry(0.11,0.34,8);aTipG.rotateX(Math.PI/2);
-  const aTrailG=new THREE.CylinderGeometry(0.08,0.015,1.15,6);aTrailG.rotateX(Math.PI/2);
+  // AK-47 7.62mm Heavy Rifle Round (longer dark-brass/steel casing + sharp copper spitzer tip)
+  const aBodyG=new THREE.CylinderGeometry(0.115,0.135,0.72,10);aBodyG.rotateX(Math.PI/2);
+  const aNeckG=new THREE.CylinderGeometry(0.095,0.115,0.14,10);aNeckG.rotateX(Math.PI/2);
+  const aTipG=new THREE.ConeGeometry(0.095,0.38,10);aTipG.rotateX(Math.PI/2);
+  const aWakeG=new THREE.CylinderGeometry(0.045,0.01,0.42,6);aWakeG.rotateX(Math.PI/2);
 
-  const mBodyG=new THREE.CylinderGeometry(0.24,0.24,1.45,10);mBodyG.rotateX(Math.PI/2);
-  const mCollarG=new THREE.CylinderGeometry(0.26,0.26,0.14,10);mCollarG.rotateX(Math.PI/2);
-  const mWarG=new THREE.ConeGeometry(0.25,0.64,10);mWarG.rotateX(Math.PI/2);
-  const mFinVG=new THREE.BoxGeometry(0.045,0.64,0.34);
-  const mFinHG=new THREE.BoxGeometry(0.64,0.045,0.34);
-  const mFlameOutG=new THREE.ConeGeometry(0.22,0.95,8);mFlameOutG.rotateX(-Math.PI/2);
-  const mFlameInG=new THREE.ConeGeometry(0.11,0.55,8);mFlameInG.rotateX(-Math.PI/2);
+  // Missile Gun HE Rocket (realistic dark military tube, steel band, crimson warhead, silver fuse tip, 4 fins, compact rear exhaust)
+  const mBodyG=new THREE.CylinderGeometry(0.24,0.24,1.65,12);mBodyG.rotateX(Math.PI/2);
+  const mCollarG=new THREE.CylinderGeometry(0.255,0.255,0.14,12);mCollarG.rotateX(Math.PI/2);
+  const mWarG=new THREE.ConeGeometry(0.245,0.68,12);mWarG.rotateX(Math.PI/2);
+  const mFuseG=new THREE.ConeGeometry(0.09,0.22,10);mFuseG.rotateX(Math.PI/2);
+  const mFinVG=new THREE.BoxGeometry(0.045,0.68,0.36);
+  const mFinHG=new THREE.BoxGeometry(0.68,0.045,0.36);
+  const mNozzleG=new THREE.CylinderGeometry(0.15,0.21,0.20,10);mNozzleG.rotateX(Math.PI/2);
+  const mFlameOutG=new THREE.ConeGeometry(0.14,0.48,8);mFlameOutG.rotateX(-Math.PI/2);
+  const mFlameInG=new THREE.ConeGeometry(0.07,0.28,8);mFlameInG.rotateX(-Math.PI/2);
 
   const counts={0:28,1:42,2:12};
   for(const wpId of [0,1,2]){
@@ -1474,26 +1483,30 @@ const PROJ_CURSORS={0:0,1:0,2:0};
       let flame=null;
       if(wpId===0){
         const body=new THREE.Mesh(pBodyG,brassM);
-        const tip=new THREE.Mesh(pTipG,copperM);tip.position.z=0.24;
-        const trail=new THREE.Mesh(pTrailG,tracerPistolM);trail.position.z=-0.42;
-        g.add(body,tip,trail);
+        const tip=new THREE.Mesh(pTipG,copperM);tip.position.z=0.29;
+        const wake=new THREE.Mesh(pWakeG,airWakeM);wake.position.z=-0.33;
+        g.add(body,tip,wake);
       }else if(wpId===1){
         const body=new THREE.Mesh(aBodyG,brassM);
-        const tip=new THREE.Mesh(aTipG,copperM);tip.position.z=0.48;
-        const trail=new THREE.Mesh(aTrailG,tracerAKM);trail.position.z=-0.86;
-        g.add(body,tip,trail);
+        const neck=new THREE.Mesh(aNeckG,darkSteelM);neck.position.z=0.43;
+        const tip=new THREE.Mesh(aTipG,copperM);tip.position.z=0.69;
+        const wake=new THREE.Mesh(aWakeG,airWakeM);wake.position.z=-0.57;
+        g.add(body,neck,tip,wake);
       }else{
         const body=new THREE.Mesh(mBodyG,oliveM);
-        const collar=new THREE.Mesh(mCollarG,brassM);collar.position.z=0.70;
-        const war=new THREE.Mesh(mWarG,redWarM);war.position.z=1.06;
-        const finV=new THREE.Mesh(mFinVG,darkSteelM);finV.position.z=-0.56;
-        const finH=new THREE.Mesh(mFinHG,darkSteelM);finH.position.z=-0.56;
-        const fGrp=new THREE.Group();fGrp.position.z=-0.74;
-        const fOut=new THREE.Mesh(mFlameOutG,flameOuterM);fOut.position.z=-0.45;
-        const fIn=new THREE.Mesh(mFlameInG,flameCoreM);fIn.position.z=-0.28;
+        const band=new THREE.Mesh(mCollarG,steelRingM);band.position.z=-0.15;
+        const collar=new THREE.Mesh(mCollarG,brassM);collar.position.z=0.80;
+        const war=new THREE.Mesh(mWarG,redWarM);war.position.z=1.18;
+        const fuse=new THREE.Mesh(mFuseG,leadTipM);fuse.position.z=1.55;
+        const finV=new THREE.Mesh(mFinVG,darkSteelM);finV.position.z=-0.62;
+        const finH=new THREE.Mesh(mFinHG,darkSteelM);finH.position.z=-0.62;
+        const nozzle=new THREE.Mesh(mNozzleG,darkSteelM);nozzle.position.z=-0.88;
+        const fGrp=new THREE.Group();fGrp.position.z=-0.96;
+        const fOut=new THREE.Mesh(mFlameOutG,flameOuterM);fOut.position.z=-0.24;
+        const fIn=new THREE.Mesh(mFlameInG,flameCoreM);fIn.position.z=-0.14;
         fGrp.add(fOut,fIn);
         flame=fGrp;
-        g.add(body,collar,war,finV,finH,fGrp);
+        g.add(body,band,collar,war,fuse,finV,finH,nozzle,fGrp);
       }
       g.visible=false;
       scene.add(g);
