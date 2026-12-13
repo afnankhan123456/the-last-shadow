@@ -904,47 +904,50 @@ function loadWeaponThumb(w,imgEl){
   imgEl.src=WP_IMG[w.id]||'';
 }
 
-const WP_TEX_NAMES={0:'pistol',1:'ak47',2:'missile'};
-const WP_PBR_MATS={};
-let wpPreloaded=false;
-function cfgTex(t,isColor){
-  t.generateMipmaps=false;
-  t.minFilter=THREE.LinearFilter;
-  t.magFilter=THREE.LinearFilter;
-  t.anisotropy=4;
-  if(isColor)t.encoding=SRGB;
+// ---- LIGHTWEIGHT METALLIC ENVMAP & SHARED WEAPON MATERIALS (0 runtime allocations)
+let WP_ENV_TEX=null,WP_MATS=null;
+function getWeaponEnvMap(){
+  if(WP_ENV_TEX)return WP_ENV_TEX;
+  const c=document.createElement('canvas');c.width=128;c.height=64;
+  const g=c.getContext('2d');
+  const gr=g.createLinearGradient(0,0,0,64);
+  gr.addColorStop(0,'#9ec5ff');gr.addColorStop(0.35,'#4d6480');gr.addColorStop(0.55,'#1d242e');gr.addColorStop(1,'#14110f');
+  g.fillStyle=gr;g.fillRect(0,0,128,64);
+  // Moonlight & streetlamp specular hotspots for crisp metallic shine
+  const addSpot=(x,y,r,col)=>{const sg=g.createRadialGradient(x,y,0,x,y,r);sg.addColorStop(0,col);sg.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=sg;g.fillRect(x-r,y-r,r*2,r*2);};
+  addSpot(32,14,18,'rgba(255,255,255,0.95)');
+  addSpot(92,24,14,'rgba(255,205,120,0.85)');
+  addSpot(64,30,10,'rgba(140,210,255,0.65)');
+  const t=new THREE.CanvasTexture(c);
+  t.mapping=THREE.EquirectangularReflectionMapping;
+  t.encoding=SRGB;
   t.needsUpdate=true;
+  WP_ENV_TEX=t;
   return t;
 }
-function getWeaponPBRMaterial(wpId){
-  if(WP_PBR_MATS[wpId])return WP_PBR_MATS[wpId];
-  const nm=WP_TEX_NAMES[wpId]||'pistol';
-  const base='textures/wepon/'+nm;
-  const colTex=cfgTex(texLoader.load(base+'_color.png'),true);
-  const nrmTex=cfgTex(texLoader.load(base+'_normal.png'),false);
-  const rghTex=cfgTex(texLoader.load(base+'_roughness.png'),false);
-  const mat=new THREE.MeshStandardMaterial({
-    map:colTex,
-    normalMap:nrmTex,
-    normalScale:new THREE.Vector2(1.45,1.45),
-    roughnessMap:rghTex,
-    roughness:0.72,
-    metalness:0.65,
-    alphaTest:0.25,
-    transparent:false,
-    side:THREE.DoubleSide,
-    emissive:0xffffff,
-    emissiveMap:colTex,
-    emissiveIntensity:0.32
+function getWeaponMats(){
+  if(WP_MATS)return WP_MATS;
+  const env=getWeaponEnvMap();
+  const mk=(col,r,m,ei,ec)=>new THREE.MeshStandardMaterial({
+    color:col,roughness:r,metalness:m,envMap:env,envMapIntensity:1.55,
+    emissive:ec||0x000000,emissiveIntensity:ei||0
   });
-  WP_PBR_MATS[wpId]=mat;
-  return mat;
+  WP_MATS={
+    chrome:mk(0xd8e1eb,0.16,0.94,0.08,0x223044),
+    gunmetal:mk(0x303846,0.26,0.88,0.05,0x101824),
+    darkSteel:mk(0x1b2028,0.34,0.82,0.02,0x090d14),
+    polymer:mk(0x14171c,0.62,0.18),
+    wood:mk(0x7c3f1d,0.48,0.08,0.04,0x2a1205),
+    olive:mk(0x3e4d38,0.38,0.52,0.03,0x111a0e),
+    brass:mk(0xd4a44a,0.24,0.90,0.06,0x332200),
+    warhead:mk(0xb91c1c,0.28,0.75,0.12,0x450a0a),
+    scopeGlass:new THREE.MeshBasicMaterial({color:0x38bdf8}),
+    redDot:new THREE.MeshBasicMaterial({color:0xff2a2a}),
+    amberGlow:new THREE.MeshBasicMaterial({color:0xfbbf24})
+  };
+  return WP_MATS;
 }
-function preloadWeaponTextures(){
-  if(wpPreloaded)return;
-  wpPreloaded=true;
-  [0,1,2].forEach((id,idx)=>setTimeout(()=>getWeaponPBRMaterial(id),300+idx*450));
-}
+function preloadWeaponTextures(){getWeaponMats();}
 
 // ---- SOLDIER.GLB HERO PLAYER (Code wale characters hata diye gaye hain)
 const player=new THREE.Group();
@@ -1058,7 +1061,7 @@ function attachSoldier(obj,anims){
   }else{
     player.add(handMount);
     handMount.position.set(1.12,3.68,1.04);
-    handMount.scale.setScalar(2.8);
+    handMount.scale.setScalar(0.11);
   }
   setPlayerWeaponMesh(typeof S!=='undefined'&&S?S.wpIdx:0);
   playerMixer=new THREE.AnimationMixer(obj);
@@ -1079,87 +1082,158 @@ function initSoldier(){
   load3DModel('textures/modal/soldier.glb',7.4,false,(obj,anims)=>attachSoldier(obj,anims));
 }
 let handWeaponPivot=null,muzzleFlashMesh=null,muzzleFlashLight=null,muzzleRingMesh=null,laserBeamMesh=null;
-const WP_CORE_MAT=new THREE.MeshStandardMaterial({color:0x1e2430,roughness:0.35,metalness:0.85});
-const WP_BARREL_MAT=new THREE.MeshStandardMaterial({color:0x2b3342,roughness:0.25,metalness:0.92});
-function setPlayerWeaponMesh(wpIdx){
-  const hm=player.userData.handMount;
-  while(hm.children.length)hm.remove(hm.children[0]);
-  handWeaponPivot=null;muzzleFlashMesh=null;muzzleFlashLight=null;muzzleRingMesh=null;laserBeamMesh=null;
-  const wp=WEAPONS[wpIdx]||WEAPONS[0];
-  const piv=new THREE.Group();
-  const cfg=wp.id===2
-    ?{w:128,h:72,halfW:2.2,rotY:-Math.PI/2,xOff:-2,yOff:6,zOff:16,muzzleZ:78,muzzleY:10,scopePos:[-4,24,18],scopeCol:0x38bdf8,flashCol:0xf97316,core:[3.6,12,56],barrelR:3.2,barrelL:64}
-    :(wp.id===1
-      ?{w:118,h:66,halfW:1.5,rotY:-Math.PI/2,xOff:-2,yOff:5,zOff:20,muzzleZ:76,muzzleY:9,scopePos:[-2,20,16],scopeCol:0xef4444,flashCol:0xfbbf24,core:[2.4,9,50],barrelR:1.3,barrelL:58}
-      :{w:48,h:27,halfW:1.1,rotY:Math.PI/2,xOff:-1.5,yOff:6,zOff:12,muzzleZ:35,muzzleY:9,scopePos:[-1.5,11,26],scopeCol:0xfde047,flashCol:0xfde047,core:[1.8,6.5,22],barrelR:1.0,barrelL:24});
-
-  const pbrMat=getWeaponPBRMaterial(wp.id);
-  const geo=new THREE.PlaneGeometry(cfg.w,cfg.h);
-  [-cfg.halfW,cfg.halfW].forEach(dx=>{
-    const face=new THREE.Mesh(geo,pbrMat);
-    face.rotation.set(0,cfg.rotY,0);
-    face.position.set(cfg.xOff+dx,cfg.yOff,cfg.zOff);
-    piv.add(face);
+let cachedWeaponRig=null;
+const WP_MUZZLE_CFG={
+  0:{pos:[0,3.8,22.5],beamLen:34,flashScale:0.65,col:0xfde047},
+  1:{pos:[0,4.8,52.0],beamLen:68,flashScale:0.95,col:0xfbbf24},
+  2:{pos:[-1.5,11.5,48.0],beamLen:76,flashScale:1.45,col:0xf97316}
+};
+function addPart(parent,geo,mat,px,py,pz,rx,ry,rz){
+  const m=new THREE.Mesh(geo,mat);
+  m.position.set(px||0,py||0,pz||0);
+  if(rx||ry||rz)m.rotation.set(rx||0,ry||0,rz||0);
+  parent.add(m);
+  return m;
+}
+function buildPistol3D(M){
+  const g=new THREE.Group();
+  // Ergonomic Grip seated directly in palm (0,0,0)
+  addPart(g,new THREE.BoxGeometry(2.5,9.5,4.4),M.polymer,0,-3.2,-1.0,-0.24,0,0);
+  addPart(g,new THREE.BoxGeometry(2.7,1.2,4.8),M.gunmetal,0,-7.8,-2.1,-0.24,0,0);
+  // Trigger guard & trigger
+  addPart(g,new THREE.BoxGeometry(1.1,0.7,4.2),M.darkSteel,0,-1.8,3.6);
+  addPart(g,new THREE.BoxGeometry(0.9,2.4,0.8),M.darkSteel,0,-0.6,5.5);
+  addPart(g,new THREE.BoxGeometry(0.6,1.6,0.7),M.chrome,0,-0.4,3.4,0.3,0,0);
+  // Lower Polymer Frame + Underbarrel Rail
+  addPart(g,new THREE.BoxGeometry(2.8,2.4,19.5),M.darkSteel,0,1.6,6.8);
+  addPart(g,new THREE.BoxGeometry(2.2,1.2,6.5),M.polymer,0,-0.2,12.5);
+  // Shiny Chrome / Brushed-Steel Upper Slide
+  addPart(g,new THREE.BoxGeometry(3.0,3.2,21.5),M.chrome,0,4.0,7.2);
+  addPart(g,new THREE.BoxGeometry(1.4,0.9,4.2),M.darkSteel,0.9,4.9,7.5); // Ejection port
+  // Extended Stainless Barrel Tip + Glowing Night Sights
+  addPart(g,new THREE.CylinderGeometry(0.95,0.95,4.5,10),M.chrome,0,3.8,19.2,Math.PI/2,0,0);
+  addPart(g,new THREE.CylinderGeometry(0.55,0.55,1.0,8),M.polymer,0,3.8,21.2,Math.PI/2,0,0);
+  addPart(g,new THREE.BoxGeometry(1.2,0.8,0.8),M.darkSteel,0,5.8,-2.5);
+  addPart(g,new THREE.BoxGeometry(0.45,0.7,0.7),M.amberGlow,0,5.9,17.0);
+  return g;
+}
+function buildAK473D(M){
+  const g=new THREE.Group();
+  // Pistol Grip right in soldier's hand
+  addPart(g,new THREE.BoxGeometry(2.4,10.5,4.2),M.polymer,0,-3.5,-1.5,-0.28,0,0);
+  addPart(g,new THREE.BoxGeometry(1.1,0.7,4.5),M.darkSteel,0,-1.8,3.2);
+  addPart(g,new THREE.BoxGeometry(0.8,2.2,0.8),M.darkSteel,0,-0.7,5.2);
+  // Classic Wooden Buttstock extending to shoulder
+  addPart(g,new THREE.BoxGeometry(2.7,7.2,18.0),M.wood,0,0.4,-17.5,0.08,0,0);
+  addPart(g,new THREE.BoxGeometry(2.9,8.0,1.4),M.darkSteel,0,-0.2,-26.5,0.08,0,0);
+  // Gunmetal Receiver + Dust Cover + Chrome Bolt Carrier
+  addPart(g,new THREE.BoxGeometry(3.4,5.4,23.0),M.gunmetal,0,2.8,5.5);
+  addPart(g,new THREE.BoxGeometry(3.1,2.2,21.0),M.darkSteel,0,6.2,5.0);
+  addPart(g,new THREE.BoxGeometry(0.9,1.5,8.5),M.chrome,-1.9,4.2,7.5); // Shiny bolt
+  addPart(g,new THREE.CylinderGeometry(0.45,0.45,2.2,8),M.chrome,-2.8,4.2,10.0,0,0,Math.PI/2);
+  // Iconic Curved Banana Magazine
+  addPart(g,new THREE.BoxGeometry(2.3,8.5,5.6),M.darkSteel,0,-4.0,9.5,0.22,0,0);
+  addPart(g,new THREE.BoxGeometry(2.2,8.5,5.4),M.gunmetal,0,-11.0,12.2,0.42,0,0);
+  // Wooden Handguard + Upper Gas Tube + Chrome Barrel + Slant Muzzle Brake
+  addPart(g,new THREE.BoxGeometry(3.2,4.0,16.5),M.wood,0,3.2,24.5);
+  addPart(g,new THREE.CylinderGeometry(1.0,1.0,15.5,10),M.gunmetal,0,6.0,24.5,Math.PI/2,0,0);
+  addPart(g,new THREE.CylinderGeometry(0.85,0.95,21.0,10),M.chrome,0,4.5,41.5,Math.PI/2,0,0);
+  addPart(g,new THREE.CylinderGeometry(1.15,1.0,3.2,10),M.darkSteel,0,4.5,51.8,Math.PI/2,0,0);
+  addPart(g,new THREE.BoxGeometry(0.7,3.2,1.4),M.darkSteel,0,6.4,46.5); // Front sight post
+  // Tactical Red-Dot Optic on Top Rail
+  addPart(g,new THREE.BoxGeometry(2.2,1.0,7.5),M.darkSteel,0,7.6,6.5);
+  addPart(g,new THREE.CylinderGeometry(1.5,1.5,5.8,10),M.gunmetal,0,9.2,6.5,Math.PI/2,0,0);
+  addPart(g,new THREE.CylinderGeometry(1.15,1.15,0.4,10),M.redDot,0,9.2,9.5,Math.PI/2,0,0);
+  return g;
+}
+function buildMissileGun3D(M){
+  const g=new THREE.Group();
+  // Pistol Grip & Foregrip seated cleanly in right hand; Launch Tube sits naturally OVER right shoulder
+  addPart(g,new THREE.BoxGeometry(2.6,10.0,4.5),M.polymer,0,-2.8,-0.5,-0.16,0,0);
+  addPart(g,new THREE.BoxGeometry(1.4,2.8,5.2),M.darkSteel,0,0.5,2.2);
+  addPart(g,new THREE.BoxGeometry(2.4,8.2,3.8),M.polymer,0,1.8,17.5,0.1,0,0); // Front support grip
+  addPart(g,new THREE.BoxGeometry(3.4,5.2,36.0),M.darkSteel,-1.2,5.6,10.0); // Under-rail frame
+  // Main Shoulder-Mounted Launch Tube (centered slightly right at x=-1.5, y=11.5)
+  addPart(g,new THREE.CylinderGeometry(4.6,4.6,66.0,14),M.olive,-1.5,11.5,8.0,Math.PI/2,0,0);
+  // Shiny Chrome & Gunmetal Collar Rings + Cooling Ribs
+  [-20,-6,12,28,40].forEach(zPos=>{
+    addPart(g,new THREE.CylinderGeometry(5.15,5.15,2.4,14),M.chrome,-1.5,11.5,zPos,Math.PI/2,0,0);
   });
+  addPart(g,new THREE.CylinderGeometry(4.9,4.9,8.5,14),M.gunmetal,-1.5,11.5,3.0,Math.PI/2,0,0);
+  // Rear Flared Exhaust / Venturi Bell (behind shoulder)
+  addPart(g,new THREE.CylinderGeometry(4.5,6.2,9.5,14),M.darkSteel,-1.5,11.5,-29.0,Math.PI/2,0,0);
+  addPart(g,new THREE.CylinderGeometry(5.2,5.2,1.2,14),M.polymer,-1.5,11.5,-33.5,Math.PI/2,0,0);
+  // Front Reinforced Blast Shield + Visible HE Missile Warhead Tip
+  addPart(g,new THREE.CylinderGeometry(6.0,4.8,6.5,14),M.gunmetal,-1.5,11.5,43.5,Math.PI/2,0,0);
+  addPart(g,new THREE.CylinderGeometry(5.6,5.6,1.2,14),M.brass,-1.5,11.5,46.8,Math.PI/2,0,0);
+  addPart(g,new THREE.ConeGeometry(3.4,8.5,12),M.warhead,-1.5,11.5,48.5,Math.PI/2,0,0);
+  addPart(g,new THREE.CylinderGeometry(1.1,1.8,2.2,10),M.chrome,-1.5,11.5,52.8,Math.PI/2,0,0);
+  // Side-Mounted Tactical Targeting Scope with Glowing Cyan Lens
+  addPart(g,new THREE.BoxGeometry(3.2,2.2,9.0),M.darkSteel,3.6,14.5,11.0);
+  addPart(g,new THREE.CylinderGeometry(2.1,2.1,11.5,12),M.gunmetal,5.2,15.5,11.5,Math.PI/2,0,0);
+  addPart(g,new THREE.CylinderGeometry(2.35,2.35,1.8,12),M.chrome,5.2,15.5,17.0,Math.PI/2,0,0);
+  addPart(g,new THREE.CylinderGeometry(1.7,1.7,0.5,12),M.scopeGlass,5.2,15.5,17.9,Math.PI/2,0,0);
+  // Top Carry Handle
+  addPart(g,new THREE.BoxGeometry(1.8,1.5,18.0),M.polymer,-1.5,18.2,10.0);
+  addPart(g,new THREE.BoxGeometry(1.8,2.8,2.2),M.darkSteel,-1.5,16.8,2.0);
+  addPart(g,new THREE.BoxGeometry(1.8,2.8,2.2),M.darkSteel,-1.5,16.8,18.0);
+  return g;
+}
+function ensureWeaponRig(){
+  if(cachedWeaponRig)return cachedWeaponRig;
+  const M=getWeaponMats();
+  const piv=new THREE.Group();
+  const models={0:buildPistol3D(M),1:buildAK473D(M),2:buildMissileGun3D(M)};
+  Object.values(models).forEach(m=>{m.visible=false;piv.add(m);});
 
-  // 3D Gunmetal Core & Barrel so weapon has solid 3D thickness from every angle
-  const core=new THREE.Mesh(new THREE.BoxGeometry(cfg.core[0],cfg.core[1],cfg.core[2]),WP_CORE_MAT);
-  core.position.set(cfg.xOff,cfg.yOff+2,cfg.zOff+4);
-  piv.add(core);
-  const brl=new THREE.Mesh(new THREE.CylinderGeometry(cfg.barrelR,cfg.barrelR,cfg.barrelL,8),WP_BARREL_MAT);
-  brl.rotation.x=Math.PI/2;
-  brl.position.set(cfg.xOff,cfg.muzzleY,cfg.zOff+cfg.barrelL*0.42);
-  piv.add(brl);
-
-  // Scope / Sight Glow VFX
-  const dot=new THREE.Mesh(
-    new THREE.SphereGeometry(wp.id===2?2.4:1.6,8,8),
-    new THREE.MeshBasicMaterial({color:cfg.scopeCol})
-  );
-  dot.position.set(cfg.scopePos[0],cfg.scopePos[1],cfg.scopePos[2]);
-  piv.add(dot);
-
-  // Lightweight Tactical Laser Beam VFX
-  const beamLen=wp.id===0?42:96;
-  const beam=new THREE.Mesh(
-    new THREE.CylinderGeometry(0.14,0.32,beamLen,6),
-    new THREE.MeshBasicMaterial({color:cfg.scopeCol,transparent:true,opacity:wp.id===0?0.18:0.28,depthWrite:false})
-  );
+  // Shared Pre-allocated Tactical Laser Beam VFX
+  const beamMat=new THREE.MeshBasicMaterial({color:0xfde047,transparent:true,opacity:0.22,depthWrite:false});
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.28,1,6),beamMat);
   beam.rotation.x=Math.PI/2;
-  beam.position.set(cfg.xOff,cfg.muzzleY,cfg.muzzleZ+beamLen*0.5);
   piv.add(beam);
   laserBeamMesh=beam;
 
-  // Pre-allocated Muzzle Flash & Shockwave Ring VFX (0 runtime allocations)
+  // Shared Pre-allocated Muzzle Flash & Shockwave Ring VFX (0 runtime allocations, no PointLight lag)
   const fGrp=new THREE.Group();
-  const fCore=new THREE.Mesh(
-    new THREE.OctahedronGeometry(wp.id===2?8.5:5.5,0),
-    new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.95})
-  );
-  const fOuter=new THREE.Mesh(
-    new THREE.SphereGeometry(wp.id===2?14:9,8,8),
-    new THREE.MeshBasicMaterial({color:cfg.flashCol,transparent:true,opacity:0.55})
-  );
+  const fCore=new THREE.Mesh(new THREE.OctahedronGeometry(5.5,0),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.95}));
+  const fOuterMat=new THREE.MeshBasicMaterial({color:0xfbbf24,transparent:true,opacity:0.55});
+  const fOuter=new THREE.Mesh(new THREE.SphereGeometry(9.2,8,8),fOuterMat);
   fGrp.add(fCore,fOuter);
-  fGrp.position.set(cfg.xOff,cfg.muzzleY,cfg.muzzleZ);
   fGrp.visible=false;
   piv.add(fGrp);
   muzzleFlashMesh=fGrp;
 
-  const rMat=new THREE.MeshBasicMaterial({color:cfg.flashCol,transparent:true,opacity:0.7,side:THREE.DoubleSide,depthWrite:false});
-  const ring=new THREE.Mesh(new THREE.RingGeometry(2.5,5.5,14),rMat);
-  ring.position.set(cfg.xOff,cfg.muzzleY,cfg.muzzleZ+2);
+  const rMat=new THREE.MeshBasicMaterial({color:0xfbbf24,transparent:true,opacity:0.7,side:THREE.DoubleSide,depthWrite:false});
+  const ring=new THREE.Mesh(new THREE.RingGeometry(2.2,5.0,14),rMat);
   ring.visible=false;
   piv.add(ring);
   muzzleRingMesh=ring;
+  muzzleFlashLight=null;
 
-  const fLight=new THREE.PointLight(cfg.flashCol,0,22);
-  fLight.position.set(cfg.xOff,cfg.muzzleY,cfg.muzzleZ);
-  piv.add(fLight);
-  muzzleFlashLight=fLight;
-
-  hm.add(piv);
+  cachedWeaponRig={piv,models,beamMat,fOuterMat,rMat};
   handWeaponPivot=piv;
+  return cachedWeaponRig;
+}
+function setPlayerWeaponMesh(wpIdx){
+  const hm=player.userData.handMount;
+  const rig=ensureWeaponRig();
+  if(rig.piv.parent!==hm){
+    while(hm.children.length)hm.remove(hm.children[0]);
+    hm.add(rig.piv);
+  }
+  const id=(wpIdx===0||wpIdx===1||wpIdx===2)?wpIdx:0;
+  Object.keys(rig.models).forEach(k=>{rig.models[k].visible=(Number(k)===id);});
+  const mc=WP_MUZZLE_CFG[id];
+  const [mx,my,mz]=mc.pos;
+  rig.beamMat.color.setHex(mc.col);
+  laserBeamMesh.scale.set(1,mc.beamLen,1);
+  laserBeamMesh.position.set(mx,my,mz+mc.beamLen*0.5);
+  muzzleFlashMesh.position.set(mx,my,mz);
+  muzzleFlashMesh.userData.baseScale=mc.flashScale;
+  rig.fOuterMat.color.setHex(mc.col);
+  rig.rMat.color.setHex(mc.col);
+  muzzleRingMesh.position.set(mx,my,mz+2);
+  handWeaponPivot=rig.piv;
 }
 
 // ---- bikes
@@ -1224,6 +1298,7 @@ function spawnPowerOrb(x,z){
 }
 
 // ---- MANUAL SHOOTING
+const BULLET_MATS={};
 const misG=new THREE.CylinderGeometry(.12,.16,.85,8);
 misG.rotateX(Math.PI/2);
 function fireWeapon(){
@@ -1254,7 +1329,7 @@ function fireWeapon(){
   const pwrMul=0.5+(S.power/100)*0.75;
   const n=w.cnt+S.ex;
   const isMis=w.type==='missile';
-  const bm=new THREE.MeshBasicMaterial({color:w.col});
+  const bm=BULLET_MATS[w.id]||(BULLET_MATS[w.id]=new THREE.MeshBasicMaterial({color:w.col}));
   const spd=isMis?42:62;
   for(let i=0;i<n;i++){
     const aa=aimAngle+(n>1?(i-(n-1)/2)*(w.spread||.1):0);
@@ -1490,7 +1565,8 @@ function tick(now){
         const showFlash=shootAnimT>0.33;
         muzzleFlashMesh.visible=showFlash;
         if(showFlash){
-          const s=0.85+Math.random()*0.5;
+          const bs=muzzleFlashMesh.userData.baseScale||1;
+          const s=(0.85+Math.random()*0.5)*bs;
           muzzleFlashMesh.scale.set(s,s,s*1.35);
           muzzleFlashMesh.rotation.z=Math.random()*Math.PI;
         }
@@ -1530,11 +1606,17 @@ function tick(now){
       }
     }
     if(playerMixer){try{playerMixer.update(dt);}catch(e){}}
-    if(S&&S.wpIdx===0&&soldierBones.arm){
-      soldierBones.arm.rotateX(-0.38);
-      soldierBones.arm.rotateZ(0.16);
-      if(soldierBones.foreArm)soldierBones.foreArm.rotateX(-0.28);
-      if(soldierBones.hand)soldierBones.hand.rotateY(0.12);
+    if(S&&soldierBones.arm){
+      if(S.wpIdx===0){
+        soldierBones.arm.rotateX(-0.38);
+        soldierBones.arm.rotateZ(0.16);
+        if(soldierBones.foreArm)soldierBones.foreArm.rotateX(-0.28);
+        if(soldierBones.hand)soldierBones.hand.rotateY(0.12);
+      }else if(S.wpIdx===2){
+        soldierBones.arm.rotateX(-0.46);
+        soldierBones.arm.rotateZ(0.12);
+        if(soldierBones.foreArm)soldierBones.foreArm.rotateX(-0.36);
+      }
     }
     if(S.hp<=0){
       playSoldierAnim('death',0.12);
