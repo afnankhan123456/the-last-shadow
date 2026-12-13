@@ -1045,13 +1045,13 @@ function buildProceduralPistolClip(baseClip,clipName){
     Spine1:[0,0,0,1],
     Spine2:[0,0,0,1],
     RightShoulder:[0.5606,-0.4282,0.5726,0.4177],
-    RightArm:[0.0462,-0.0382,-0.6354,0.7699],
-    RightForeArm:[-0.0496,0.006,-0.1196,0.9916],
-    RightHand:[-0.7012,-0.1211,-0.1018,0.6952],
+    RightArm:[0.1282,-0.1387,-0.7213,0.6663],
+    RightForeArm:[-0.1676,0.0473,-0.2674,0.9477],
+    RightHand:[-0.6196,-0.3612,0.0452,0.6953],
     LeftShoulder:[0.5605,0.4283,-0.5727,0.4176],
-    LeftArm:[-0.0474,-0.0368,0.612,0.7886],
-    LeftForeArm:[0.0494,0.0075,0.1493,0.9875],
-    LeftHand:[0.695,-0.11,0.11,0.701]
+    LeftArm:[0.1136,0.1319,0.7463,0.6425],
+    LeftForeArm:[-0.151,-0.0509,0.3152,0.9355],
+    LeftHand:[-0.6006,0.2368,0.0491,0.762]
   };
   const tracks=[];
   const seen=new Set();
@@ -1176,19 +1176,7 @@ function loadSoldierAnims(){
       });
     }catch(e){console.warn('Anim load err',name,e);}
   });
-  if(fbxLoader){
-    fbxLoader.load('textures/modal/Pistol%20Walk.fbx',(fbx)=>{
-      if(fbx&&fbx.animations&&fbx.animations[0]){
-        const pClip=adaptMixamoFbxClip(fbx.animations[0],soldierModel);
-        if(pClip&&pClip.tracks.length>0){
-          pistolWalkClipRef=pClip;
-          if(curAnimName==='pistol_walk')curAnimName='';
-          playerActions['pistol_walk']=playerMixer.clipAction(pClip);
-          applyFbxPistol();
-        }
-      }
-    },undefined,(err)=>{console.warn('Pistol Walk.fbx load fallback active:',err);});
-  }
+  // Pistol Aim & Walk use exact GLB-matched skeleton pose (avoids FBX PreRotation arm twist)
 }
 function attachSoldier(obj,anims){
   if(!obj)return;
