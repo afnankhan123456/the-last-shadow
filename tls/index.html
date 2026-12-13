@@ -1492,6 +1492,7 @@ function setPlayerWeaponMesh(wpIdx){
   rig.rMat.color.setHex(mc.col);
   muzzleRingMesh.position.set(mx,my,mz+2);
   handWeaponPivot=rig.piv;
+  if(id!==1)stopAkSound();
   if(id===0&&scopeOn)setScope(false);
   else setScope(scopeOn);
 }
@@ -1615,7 +1616,20 @@ function spawnRocketSmoke(x,y,z){
 }
 
 // Zero-Allocation Cinematic Heavy Slow-Motion Web Audio Synthesizer (0 runtime buffer allocations)
-let _sfxCtx=null,_sfxOut=null,_sfxNoise=null,_akBuf=null,_akLoading=false;
+let _sfxCtx=null,_sfxOut=null,_sfxNoise=null,_akBuf=null,_akLoading=false,_akSrc=null,_akGain=null;
+function stopAkSound(){
+  if(!_akSrc||!_sfxCtx)return;
+  const t=_sfxCtx.currentTime;
+  try{
+    if(_akGain){
+      _akGain.gain.cancelScheduledValues(t);
+      _akGain.gain.setValueAtTime(_akGain.gain.value,t);
+      _akGain.gain.linearRampToValueAtTime(0,t+0.015);
+    }
+    _akSrc.stop(t+0.018);
+  }catch(e){}
+  _akSrc=null;_akGain=null;
+}
 const AK_SOUND_URLS=[
   'textures/sound/ak_sound.mp3',
   'https://raw.githubusercontent.com/afnankhan123456/the-last-shadow/main/tls/textures/sound/ak_sound.mp3'
@@ -1681,43 +1695,16 @@ function playWeaponSfx(wpId){
       ns.connect(flt);flt.connect(ng);ng.connect(_sfxOut);
       ns.start(t,Math.random()*0.4,0.36);
     }else if(wpId===1){
-      if(_akBuf){
-        const src=ctx.createBufferSource();
-        src.buffer=_akBuf;
-        const g=ctx.createGain();
-        g.gain.setValueAtTime(0.85,t);
-        src.connect(g);g.connect(_sfxOut);
-        src.start(t);
-        return;
-      }
-      // AK-47 Fallback: Movie-Style Heavy Slow-Motion 7.62mm Thump + Deep Metallic Clack
-      const osc=ctx.createOscillator(),og=ctx.createGain();
-      osc.type='sawtooth';
-      osc.frequency.setValueAtTime(88,t);
-      osc.frequency.exponentialRampToValueAtTime(19,t+0.28);
-      og.gain.setValueAtTime(0.75,t);
-      og.gain.exponentialRampToValueAtTime(0.001,t+0.30);
-      osc.connect(og);og.connect(_sfxOut);
-      osc.start(t);osc.stop(t+0.31);
-
-      const ns=ctx.createBufferSource();ns.buffer=_sfxNoise;
-      const flt=ctx.createBiquadFilter();flt.type='lowpass';
-      flt.frequency.setValueAtTime(1250,t);
-      flt.frequency.exponentialRampToValueAtTime(145,t+0.36);
-      const ng=ctx.createGain();
-      ng.gain.setValueAtTime(0.88,t);
-      ng.gain.exponentialRampToValueAtTime(0.001,t+0.38);
-      ns.connect(flt);flt.connect(ng);ng.connect(_sfxOut);
-      ns.start(t,Math.random()*0.3,0.40);
-
-      // Deep pitched-down metallic bolt clack
-      const cl=ctx.createOscillator(),cg=ctx.createGain();
-      cl.type='square';
-      cl.frequency.setValueAtTime(1180,t);
-      cl.frequency.exponentialRampToValueAtTime(420,t+0.045);
-      cg.gain.setValueAtTime(0.14,t);cg.gain.exponentialRampToValueAtTime(0.001,t+0.05);
-      cl.connect(cg);cg.connect(_sfxOut);
-      cl.start(t);cl.stop(t+0.055);
+      stopAkSound();
+      if(!_akBuf)return;
+      const src=ctx.createBufferSource();
+      src.buffer=_akBuf;
+      const g=ctx.createGain();
+      g.gain.setValueAtTime(0.85,t);
+      src.connect(g);g.connect(_sfxOut);
+      src.onended=()=>{if(_akSrc===src){_akSrc=null;_akGain=null;}};
+      _akSrc=src;_akGain=g;
+      src.start(t,0);
     }else{
       // Missile Gun: Cinematic Earthquake Sub-Bass Launch + Heavy Slow-Mo Rocket Roar
       const osc=ctx.createOscillator(),og=ctx.createGain();
@@ -1843,6 +1830,7 @@ function fireWeapon(){
   if(!running||paused||S.fr>0)return;
   const w=WEAPONS[S.wpIdx];
   if((S.ammo[S.wpIdx]||0)<=0){
+    stopAkSound();
     S.fr=0.45;
     hint(w.name+' ki goli khatam! WEAPONS [U] se add karein',1.8);
     return;
@@ -2441,10 +2429,10 @@ addEventListener('keydown',e=>{
   if(k===' '||k==='f')fireWeapon();
   if(k==='z'||k==='v')setScope(!scopeOn);
 });
-addEventListener('keyup',e=>{keys[e.key.length>1?e.key:e.key.toLowerCase()]=0});
+addEventListener('keyup',e=>{const k=e.key.length>1?e.key:e.key.toLowerCase();keys[k]=0;if((k===' '||k==='f')&&!keys[' ']&&!keys.f&&!fireHeld)stopAkSound();});
 $('fireBtn').addEventListener('pointerdown',e=>{e.stopPropagation();fireHeld=true;fireWeapon();});
-$('fireBtn').addEventListener('pointerup',()=>{fireHeld=false;});
-$('fireBtn').addEventListener('pointercancel',()=>{fireHeld=false;});
+$('fireBtn').addEventListener('pointerup',()=>{fireHeld=false;if(!keys[' ']&&!keys.f)stopAkSound();});
+$('fireBtn').addEventListener('pointercancel',()=>{fireHeld=false;if(!keys[' ']&&!keys.f)stopAkSound();});
 $('scopeBtn').addEventListener('pointerdown',e=>{e.stopPropagation();setScope(!scopeOn);});
 addEventListener('contextmenu',e=>{if(running&&!paused&&WEAPONS[S.wpIdx]&&WEAPONS[S.wpIdx].scopeFov>0){e.preventDefault();setScope(!scopeOn);}});
 
@@ -2468,6 +2456,6 @@ addEventListener('pointermove',e=>{
 const fin=e=>{if(e.pointerId===lid)lid=null;if(e.pointerId===jid){jid=null;org=null;stick={x:0,y:0};js.style.display='none'}};
 addEventListener('pointerup',fin);addEventListener('pointercancel',fin);
 
-function begin(){reset();$('start').classList.add('h');$('over').classList.add('h');$('upg').classList.add('h');running=true;paused=false;preloadWeaponTextures()}
+function begin(){initWeaponSfx();reset();$('start').classList.add('h');$('over').classList.add('h');$('upg').classList.add('h');running=true;paused=false;preloadWeaponTextures()}
 $('go').onclick=begin;$('again').onclick=begin;reset();initSoldier();initLocationModel();requestAnimationFrame(tick);
 </script></body></html>
