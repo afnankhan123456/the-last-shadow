@@ -904,77 +904,46 @@ function loadWeaponThumb(w,imgEl){
   imgEl.src=WP_IMG[w.id]||'';
 }
 
-const WP_TEX_CACHE={};
-function get2DWeaponTexture(wpId,cb){
-  if(WP_TEX_CACHE[wpId]){cb(WP_TEX_CACHE[wpId]);return;}
-  const src=WP_IMG[wpId];
-  if(!src)return;
-  const img=new Image();
-  img.onload=()=>{
-    const w=img.width||400,h=img.height||225;
-    const c=document.createElement('canvas');c.width=w;c.height=h;
-    const ctx=c.getContext('2d');ctx.drawImage(img,0,0,w,h);
-    try{
-      const im=ctx.getImageData(0,0,w,h),d=im.data,vis=new Uint8Array(w*h);
-      if(wpId===1){
-        const cutY=Math.floor(h*0.86);
-        for(let y=cutY;y<h;y++)for(let x=0;x<w;x++)d[(y*w+x)*4+3]=0;
-      }
-      const q=[];
-      const isBg=(idx)=>{
-        const p=idx*4;
-        if(d[p+3]===0)return true;
-        const r=d[p],g=d[p+1],b=d[p+2];
-        const mx=Math.max(r,g,b),mn=Math.min(r,g,b);
-        return mx<54&&(mx-mn)<22;
-      };
-      for(let x=0;x<w;x++){
-        if(isBg(x)){vis[x]=1;q.push(x);}
-        const b=(h-1)*w+x;if(isBg(b)){vis[b]=1;q.push(b);}
-      }
-      for(let y=1;y<h-1;y++){
-        const l=y*w;if(isBg(l)){vis[l]=1;q.push(l);}
-        const r=y*w+(w-1);if(isBg(r)){vis[r]=1;q.push(r);}
-      }
-      for(let head=0;head<q.length;head++){
-        const cur=q[head];
-        d[cur*4+3]=0;
-        const cx=cur%w,cy=(cur/w)|0;
-        if(cx>0){const n=cur-1;if(!vis[n]&&isBg(n)){vis[n]=1;q.push(n);}}
-        if(cx<w-1){const n=cur+1;if(!vis[n]&&isBg(n)){vis[n]=1;q.push(n);}}
-        if(cy>0){const n=cur-w;if(!vis[n]&&isBg(n)){vis[n]=1;q.push(n);}}
-        if(cy<h-1){const n=cur+w;if(!vis[n]&&isBg(n)){vis[n]=1;q.push(n);}}
-      }
-      ctx.putImageData(im,0,0);
-    }catch(e){}
-    try{
-      const srcIm=ctx.getImageData(0,0,w,h),sd=srcIm.data;
-      const outIm=ctx.createImageData(w,h),od=outIm.data;
-      const amt=0.32;
-      for(let y=1;y<h-1;y++){
-        for(let x=1;x<w-1;x++){
-          const i=(y*w+x)*4;
-          od[i+3]=sd[i+3];
-          if(sd[i+3]===0)continue;
-          for(let ch=0;ch<3;ch++){
-            const c0=sd[i+ch];
-            const avg=(sd[i-4+ch]+sd[i+4+ch]+sd[i-w*4+ch]+sd[i+w*4+ch])*0.25;
-            od[i+ch]=Math.max(0,Math.min(255,c0+(c0-avg)*amt));
-          }
-        }
-      }
-      ctx.putImageData(outIm,0,0);
-    }catch(e){}
-    const tex=new THREE.CanvasTexture(c);
-    tex.encoding=SRGB;
-    tex.generateMipmaps=false;
-    tex.minFilter=THREE.LinearFilter;
-    tex.magFilter=THREE.LinearFilter;
-    tex.anisotropy=Math.min(16,ren.capabilities.getMaxAnisotropy()||4);
-    WP_TEX_CACHE[wpId]=tex;
-    cb(tex);
-  };
-  img.src=src;
+const WP_TEX_NAMES={0:'pistol',1:'ak47',2:'missile'};
+const WP_PBR_MATS={};
+let wpPreloaded=false;
+function cfgTex(t,isColor){
+  t.generateMipmaps=false;
+  t.minFilter=THREE.LinearFilter;
+  t.magFilter=THREE.LinearFilter;
+  t.anisotropy=4;
+  if(isColor)t.encoding=SRGB;
+  t.needsUpdate=true;
+  return t;
+}
+function getWeaponPBRMaterial(wpId){
+  if(WP_PBR_MATS[wpId])return WP_PBR_MATS[wpId];
+  const nm=WP_TEX_NAMES[wpId]||'pistol';
+  const base='textures/wepon/'+nm;
+  const colTex=cfgTex(texLoader.load(base+'_color.png'),true);
+  const nrmTex=cfgTex(texLoader.load(base+'_normal.png'),false);
+  const rghTex=cfgTex(texLoader.load(base+'_roughness.png'),false);
+  const mat=new THREE.MeshStandardMaterial({
+    map:colTex,
+    normalMap:nrmTex,
+    normalScale:new THREE.Vector2(1.45,1.45),
+    roughnessMap:rghTex,
+    roughness:0.72,
+    metalness:0.65,
+    alphaTest:0.25,
+    transparent:false,
+    side:THREE.DoubleSide,
+    emissive:0xffffff,
+    emissiveMap:colTex,
+    emissiveIntensity:0.32
+  });
+  WP_PBR_MATS[wpId]=mat;
+  return mat;
+}
+function preloadWeaponTextures(){
+  if(wpPreloaded)return;
+  wpPreloaded=true;
+  [0,1,2].forEach((id,idx)=>setTimeout(()=>getWeaponPBRMaterial(id),300+idx*450));
 }
 
 // ---- SOLDIER.GLB HERO PLAYER (Code wale characters hata diye gaye hain)
@@ -1109,35 +1078,40 @@ function initSoldier(){
   }
   load3DModel('textures/modal/soldier.glb',7.4,false,(obj,anims)=>attachSoldier(obj,anims));
 }
-let handWeaponPivot=null,muzzleFlashMesh=null,muzzleFlashLight=null;
+let handWeaponPivot=null,muzzleFlashMesh=null,muzzleFlashLight=null,muzzleRingMesh=null,laserBeamMesh=null;
+const WP_CORE_MAT=new THREE.MeshStandardMaterial({color:0x1e2430,roughness:0.35,metalness:0.85});
+const WP_BARREL_MAT=new THREE.MeshStandardMaterial({color:0x2b3342,roughness:0.25,metalness:0.92});
 function setPlayerWeaponMesh(wpIdx){
   const hm=player.userData.handMount;
   while(hm.children.length)hm.remove(hm.children[0]);
-  handWeaponPivot=null;muzzleFlashMesh=null;muzzleFlashLight=null;
+  handWeaponPivot=null;muzzleFlashMesh=null;muzzleFlashLight=null;muzzleRingMesh=null;laserBeamMesh=null;
   const wp=WEAPONS[wpIdx]||WEAPONS[0];
   const piv=new THREE.Group();
-  // Larger sizes + single sharp plane (no multi-layer blur)
   const cfg=wp.id===2
-    ?{w:128,h:72,rotY:-Math.PI/2,xOff:-2,yOff:6,zOff:16,muzzleZ:76,muzzleY:10,scopePos:[-4,24,18],scopeCol:0x38bdf8,flashCol:0xf97316}
+    ?{w:128,h:72,halfW:2.2,rotY:-Math.PI/2,xOff:-2,yOff:6,zOff:16,muzzleZ:78,muzzleY:10,scopePos:[-4,24,18],scopeCol:0x38bdf8,flashCol:0xf97316,core:[3.6,12,56],barrelR:3.2,barrelL:64}
     :(wp.id===1
-      ?{w:118,h:66,rotY:-Math.PI/2,xOff:-2,yOff:5,zOff:20,muzzleZ:74,muzzleY:9,scopePos:[-2,20,16],scopeCol:0xef4444,flashCol:0xfbbf24}
-      :{w:48,h:27,rotY:Math.PI/2,xOff:-1.5,yOff:6,zOff:12,muzzleZ:34,muzzleY:9,scopePos:[-1.5,11,26],scopeCol:0xfde047,flashCol:0xfde047});
-  const geo=new THREE.PlaneGeometry(cfg.w,cfg.h);
-  const mat=new THREE.MeshStandardMaterial({
-    transparent:true,
-    alphaTest:0.12,
-    side:THREE.DoubleSide,
-    roughness:0.35,
-    metalness:0.45,
-    emissive:0xffffff,
-    emissiveIntensity:0.55
-  });
-  const mesh=new THREE.Mesh(geo,mat);
-  mesh.rotation.set(0,cfg.rotY,0);
-  mesh.position.set(cfg.xOff,cfg.yOff,cfg.zOff);
-  piv.add(mesh);
+      ?{w:118,h:66,halfW:1.5,rotY:-Math.PI/2,xOff:-2,yOff:5,zOff:20,muzzleZ:76,muzzleY:9,scopePos:[-2,20,16],scopeCol:0xef4444,flashCol:0xfbbf24,core:[2.4,9,50],barrelR:1.3,barrelL:58}
+      :{w:48,h:27,halfW:1.1,rotY:Math.PI/2,xOff:-1.5,yOff:6,zOff:12,muzzleZ:35,muzzleY:9,scopePos:[-1.5,11,26],scopeCol:0xfde047,flashCol:0xfde047,core:[1.8,6.5,22],barrelR:1.0,barrelL:24});
 
-  // Subtle scope / sight glow VFX
+  const pbrMat=getWeaponPBRMaterial(wp.id);
+  const geo=new THREE.PlaneGeometry(cfg.w,cfg.h);
+  [-cfg.halfW,cfg.halfW].forEach(dx=>{
+    const face=new THREE.Mesh(geo,pbrMat);
+    face.rotation.set(0,cfg.rotY,0);
+    face.position.set(cfg.xOff+dx,cfg.yOff,cfg.zOff);
+    piv.add(face);
+  });
+
+  // 3D Gunmetal Core & Barrel so weapon has solid 3D thickness from every angle
+  const core=new THREE.Mesh(new THREE.BoxGeometry(cfg.core[0],cfg.core[1],cfg.core[2]),WP_CORE_MAT);
+  core.position.set(cfg.xOff,cfg.yOff+2,cfg.zOff+4);
+  piv.add(core);
+  const brl=new THREE.Mesh(new THREE.CylinderGeometry(cfg.barrelR,cfg.barrelR,cfg.barrelL,8),WP_BARREL_MAT);
+  brl.rotation.x=Math.PI/2;
+  brl.position.set(cfg.xOff,cfg.muzzleY,cfg.zOff+cfg.barrelL*0.42);
+  piv.add(brl);
+
+  // Scope / Sight Glow VFX
   const dot=new THREE.Mesh(
     new THREE.SphereGeometry(wp.id===2?2.4:1.6,8,8),
     new THREE.MeshBasicMaterial({color:cfg.scopeCol})
@@ -1145,14 +1119,25 @@ function setPlayerWeaponMesh(wpIdx){
   dot.position.set(cfg.scopePos[0],cfg.scopePos[1],cfg.scopePos[2]);
   piv.add(dot);
 
-  // Muzzle flash VFX (hidden until firing)
+  // Lightweight Tactical Laser Beam VFX
+  const beamLen=wp.id===0?42:96;
+  const beam=new THREE.Mesh(
+    new THREE.CylinderGeometry(0.14,0.32,beamLen,6),
+    new THREE.MeshBasicMaterial({color:cfg.scopeCol,transparent:true,opacity:wp.id===0?0.18:0.28,depthWrite:false})
+  );
+  beam.rotation.x=Math.PI/2;
+  beam.position.set(cfg.xOff,cfg.muzzleY,cfg.muzzleZ+beamLen*0.5);
+  piv.add(beam);
+  laserBeamMesh=beam;
+
+  // Pre-allocated Muzzle Flash & Shockwave Ring VFX (0 runtime allocations)
   const fGrp=new THREE.Group();
   const fCore=new THREE.Mesh(
-    new THREE.OctahedronGeometry(wp.id===2?8:5.5,0),
+    new THREE.OctahedronGeometry(wp.id===2?8.5:5.5,0),
     new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.95})
   );
   const fOuter=new THREE.Mesh(
-    new THREE.SphereGeometry(wp.id===2?13:8.5,8,8),
+    new THREE.SphereGeometry(wp.id===2?14:9,8,8),
     new THREE.MeshBasicMaterial({color:cfg.flashCol,transparent:true,opacity:0.55})
   );
   fGrp.add(fCore,fOuter);
@@ -1161,18 +1146,20 @@ function setPlayerWeaponMesh(wpIdx){
   piv.add(fGrp);
   muzzleFlashMesh=fGrp;
 
-  const fLight=new THREE.PointLight(cfg.flashCol,0,18);
+  const rMat=new THREE.MeshBasicMaterial({color:cfg.flashCol,transparent:true,opacity:0.7,side:THREE.DoubleSide,depthWrite:false});
+  const ring=new THREE.Mesh(new THREE.RingGeometry(2.5,5.5,14),rMat);
+  ring.position.set(cfg.xOff,cfg.muzzleY,cfg.muzzleZ+2);
+  ring.visible=false;
+  piv.add(ring);
+  muzzleRingMesh=ring;
+
+  const fLight=new THREE.PointLight(cfg.flashCol,0,22);
   fLight.position.set(cfg.xOff,cfg.muzzleY,cfg.muzzleZ);
   piv.add(fLight);
   muzzleFlashLight=fLight;
 
   hm.add(piv);
   handWeaponPivot=piv;
-  get2DWeaponTexture(wp.id,(tex)=>{
-    mat.map=tex;
-    mat.emissiveMap=tex;
-    mat.needsUpdate=true;
-  });
 }
 
 // ---- bikes
@@ -1504,10 +1491,23 @@ function tick(now){
         muzzleFlashMesh.visible=showFlash;
         if(showFlash){
           const s=0.85+Math.random()*0.5;
-          muzzleFlashMesh.scale.set(s,s,s*1.3);
+          muzzleFlashMesh.scale.set(s,s,s*1.35);
           muzzleFlashMesh.rotation.z=Math.random()*Math.PI;
         }
-        if(muzzleFlashLight)muzzleFlashLight.intensity=showFlash?3.2:0;
+        if(muzzleFlashLight)muzzleFlashLight.intensity=showFlash?3.5:0;
+      }
+      if(muzzleRingMesh){
+        if(shootAnimT>0.18){
+          const p=1-(shootAnimT-0.18)/0.27;
+          muzzleRingMesh.visible=true;
+          muzzleRingMesh.scale.setScalar(0.8+p*2.6);
+          muzzleRingMesh.material.opacity=Math.max(0,0.75*(1-p));
+        }else{
+          muzzleRingMesh.visible=false;
+        }
+      }
+      if(laserBeamMesh){
+        laserBeamMesh.material.opacity=0.16+0.12*Math.sin(tAnim*6.0);
       }
     }
     if(jumpLockT>0)jumpLockT-=dt;
@@ -1724,6 +1724,6 @@ addEventListener('pointermove',e=>{
 const fin=e=>{if(e.pointerId===lid)lid=null;if(e.pointerId===jid){jid=null;org=null;stick={x:0,y:0};js.style.display='none'}};
 addEventListener('pointerup',fin);addEventListener('pointercancel',fin);
 
-function begin(){reset();$('start').classList.add('h');$('over').classList.add('h');$('upg').classList.add('h');running=true;paused=false}
+function begin(){reset();$('start').classList.add('h');$('over').classList.add('h');$('upg').classList.add('h');running=true;paused=false;preloadWeaponTextures()}
 $('go').onclick=begin;$('again').onclick=begin;reset();initSoldier();initLocationModel();requestAnimationFrame(tick);
 </script></body></html>
