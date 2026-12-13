@@ -1046,7 +1046,7 @@ function attachSoldier(obj,anims){
   const rh=obj.getObjectByName('mixamorig:RightHand')||obj.getObjectByName('mixamorigRightHand');
   if(rh){
     rh.add(handMount);
-    handMount.position.set(0,11,3);
+    handMount.position.set(0,10,2);
     handMount.rotation.set(0,0,0);
     handMount.scale.setScalar(1.0);
   }else{
@@ -1079,13 +1079,20 @@ function setPlayerWeaponMesh(wpIdx){
   handWeaponPivot=null;
   const wp=WEAPONS[wpIdx]||WEAPONS[0];
   const piv=new THREE.Group();
-  const dims=wp.id===2?[78,44]:(wp.id===1?[66,37]:[38,21]);
-  const geo=new THREE.PlaneGeometry(dims[0],dims[1]);
+  // Real-world proportions in RightHand bone space (25 units = 1 world unit):
+  // Pistol ~30cm, AK-47 ~85cm, Missile Gun ~105cm
+  const cfg=wp.id===2
+    ?{w:96,h:54,zOff:10,yOff:6}
+    :(wp.id===1?{w:76,h:43,zOff:14,yOff:5}:{w:34,h:19,zOff:10,yOff:4});
+  const geo=new THREE.PlaneGeometry(cfg.w,cfg.h);
   const mat=new THREE.MeshBasicMaterial({transparent:true,alphaTest:0.15,side:THREE.DoubleSide});
-  const mesh=new THREE.Mesh(geo,mat);
-  mesh.rotation.set(0,Math.PI/2,0);
-  mesh.position.set(0,dims[1]*0.15,dims[0]*0.28);
-  piv.add(mesh);
+  // 3 thin parallel layers so the 2D weapon still has visible thickness from behind
+  [-0.8,0,0.8].forEach(xOff=>{
+    const mesh=new THREE.Mesh(geo,mat);
+    mesh.rotation.set(0,Math.PI/2,0);
+    mesh.position.set(xOff,cfg.yOff,cfg.zOff);
+    piv.add(mesh);
+  });
   hm.add(piv);
   handWeaponPivot=piv;
   get2DWeaponTexture(wp.id,(tex)=>{
@@ -1407,12 +1414,17 @@ function tick(now){
     push(pp,.6);
 
     if(shootAnimT>0)shootAnimT-=dt;
+    if(handMount&&handMount.parent&&handMount.parent!==player){
+      handMount.parent.getWorldQuaternion(_tmpQ);
+      handMount.quaternion.copy(_tmpQ).invert().multiply(player.quaternion);
+    }
     if(handWeaponPivot){
       const tAnim=S.t||0;
-      const recoil=shootAnimT>0?Math.sin((shootAnimT/0.45)*Math.PI)*4.5:0;
-      handWeaponPivot.position.y=Math.sin(tAnim*3.2)*1.2;
+      const recoil=shootAnimT>0?Math.sin((shootAnimT/0.45)*Math.PI)*5.0:0;
+      handWeaponPivot.position.y=Math.sin(tAnim*3.2)*0.9;
       handWeaponPivot.position.z=-recoil;
-      handWeaponPivot.rotation.z=Math.sin(tAnim*2.4)*0.035;
+      handWeaponPivot.rotation.y=0.08;
+      handWeaponPivot.rotation.z=Math.sin(tAnim*2.4)*0.025;
     }
     if(jumpLockT>0)jumpLockT-=dt;
     const floorY=getFloorY(pp.x,pp.z,pp.y);
