@@ -1714,11 +1714,6 @@ function tick(now){
       }
     }
     if(playerMixer){try{playerMixer.update(dt);}catch(e){}}
-    if(S&&S.wpIdx===2&&soldierBones.arm){
-      soldierBones.arm.rotateX(-0.42);
-      soldierBones.arm.rotateZ(0.10);
-      if(soldierBones.foreArm)soldierBones.foreArm.rotateX(-0.32);
-    }
     if(S.hp<=0){
       playSoldierAnim('death',0.12);
     }else if(!onGround||jumpLockT>0.15){
