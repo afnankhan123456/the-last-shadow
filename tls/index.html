@@ -1037,23 +1037,85 @@ function playSoldierAnim(name,fade=0.15){
   if(prev&&prev!==next)prev.crossFadeTo(next,fade,true);
   curAnimName=name;
 }
+function buildProceduralPistolClip(baseClip,clipName){
+  if(!baseClip)return null;
+  const dur=baseClip.duration||1;
+  const poseMap={
+    Spine:[-0.03,0,0,0.9995],
+    Spine1:[0,0,0,1],
+    Spine2:[0,0,0,1],
+    RightShoulder:[0.5606,-0.4282,0.5726,0.4177],
+    RightArm:[0.0462,-0.0382,-0.6354,0.7699],
+    RightForeArm:[-0.0496,0.006,-0.1196,0.9916],
+    RightHand:[-0.7012,-0.1211,-0.1018,0.6952],
+    LeftShoulder:[0.5605,0.4283,-0.5727,0.4176],
+    LeftArm:[-0.0474,-0.0368,0.612,0.7886],
+    LeftForeArm:[0.0494,0.0075,0.1493,0.9875],
+    LeftHand:[0.695,-0.11,0.11,0.701]
+  };
+  const tracks=[];
+  const seen=new Set();
+  const hasColon=!!(soldierModel&&soldierModel.getObjectByName('mixamorig:Hips'));
+  const prefix=hasColon?'mixamorig:':'mixamorig';
+  baseClip.tracks.forEach(tr=>{
+    const dot=tr.name.lastIndexOf('.');
+    const bone=dot>=0?tr.name.slice(0,dot):tr.name;
+    const prop=dot>=0?tr.name.slice(dot):'';
+    const shortBone=bone.replace(/^mixamorig:?/,'');
+    if(prop==='.quaternion'&&poseMap[shortBone]){
+      const q=poseMap[shortBone];
+      const vals=new Float32Array([q[0],q[1],q[2],q[3],q[0],q[1],q[2],q[3]]);
+      tracks.push(new THREE.QuaternionKeyframeTrack(tr.name,[0,dur],vals));
+      seen.add(shortBone);
+    }else{
+      tracks.push(tr.clone());
+    }
+  });
+  Object.keys(poseMap).forEach(k=>{
+    if(!seen.has(k)){
+      const q=poseMap[k];
+      const vals=new Float32Array([q[0],q[1],q[2],q[3],q[0],q[1],q[2],q[3]]);
+      tracks.push(new THREE.QuaternionKeyframeTrack(prefix+k+'.quaternion',[0,dur],vals));
+    }
+  });
+  return new THREE.AnimationClip(clipName,dur,tracks);
+}
 function adaptMixamoFbxClip(clip,model){
   if(!clip)return null;
-  const hasColon=!!(model&&model.getObjectByName('mixamorig:Hips'));
+  const boneMap={};
+  if(model)model.traverse(n=>{
+    if(n.name){
+      const k=n.name.replace(/^.*\|/,'').replace(/[:_]/g,'').toLowerCase();
+      boneMap[k]=n.name;
+    }
+  });
   const tracks=[];
   clip.tracks.forEach(tr=>{
     if(tr.name.endsWith('.scale'))return;
-    let tName=tr.name;
-    if(hasColon&&tName.startsWith('mixamorig')&&!tName.startsWith('mixamorig:')){
-      tName='mixamorig:'+tName.slice(9);
-    }else if(!hasColon&&tName.startsWith('mixamorig:')){
-      tName='mixamorig'+tName.slice(10);
-    }
+    const dot=tr.name.lastIndexOf('.');
+    if(dot<0)return;
+    const rawBone=tr.name.slice(0,dot);
+    const prop=tr.name.slice(dot);
+    const key=rawBone.replace(/^.*\|/,'').replace(/[:_]/g,'').toLowerCase().replace(/^mixamorig\d+/,'mixamorig');
+    const targetBone=boneMap[key]||rawBone;
     const cTr=tr.clone();
-    cTr.name=tName;
-    if(cTr.name.endsWith('Hips.position')){
+    cTr.name=targetBone+prop;
+    if(prop==='.quaternion'&&key.endsWith('hips')){
       const v=cTr.values;
-      for(let i=0;i<v.length;i+=3){v[i]=0;v[i+2]=0;}
+      for(let i=0;i<v.length;i+=4){
+        _tmpQ.set(v[i],v[i+1],v[i+2],v[i+3]);
+        _tmpQ.premultiply(_rxNeg90);
+        v[i]=_tmpQ.x;v[i+1]=_tmpQ.y;v[i+2]=_tmpQ.z;v[i+3]=_tmpQ.w;
+      }
+    }else if(prop==='.position'&&key.endsWith('hips')){
+      const v=cTr.values;
+      let maxY=0;
+      for(let i=0;i<v.length;i+=3)maxY=Math.max(maxY,Math.abs(v[i+1]));
+      const mul=maxY<5?100:1;
+      for(let i=0;i<v.length;i+=3){
+        const hy=v[i+1]*mul;
+        v[i]=0;v[i+1]=0;v[i+2]=-hy;
+      }
     }
     tracks.push(cTr);
   });
@@ -1080,10 +1142,13 @@ function buildPistolIdleClip(idleClip,pistolClip){
 function loadSoldierAnims(){
   if(!gltfLoader||!playerMixer)return;
   let idleClipRef=null,pistolWalkClipRef=null;
-  const tryBuildPistolIdle=()=>{
-    if(idleClipRef&&pistolWalkClipRef&&!playerActions['pistol_idle']){
+  const applyFbxPistol=()=>{
+    if(idleClipRef&&pistolWalkClipRef){
       const pIdle=buildPistolIdleClip(idleClipRef,pistolWalkClipRef);
-      if(pIdle)playerActions['pistol_idle']=playerMixer.clipAction(pIdle);
+      if(pIdle){
+        if(curAnimName==='pistol_idle')curAnimName='';
+        playerActions['pistol_idle']=playerMixer.clipAction(pIdle);
+      }
     }
   };
   Object.entries(SOLDIER_ANIMS_B64).forEach(([name,b64])=>{
@@ -1093,24 +1158,36 @@ function loadSoldierAnims(){
       gltfLoader.parse(bytes.buffer,'',(gltf)=>{
         if(gltf.animations&&gltf.animations[0]){
           const clip=cleanMixamoClip(gltf.animations[0]);
-          if(name==='idle'){idleClipRef=clip;tryBuildPistolIdle();}
           playerActions[name]=playerMixer.clipAction(clip);
-          if(name==='idle'&&!curAnimName)playSoldierAnim('idle',0);
+          if(name==='idle'){
+            idleClipRef=clip;
+            const procIdle=buildProceduralPistolClip(clip,'pistol_idle');
+            if(procIdle&&!playerActions['pistol_idle'])playerActions['pistol_idle']=playerMixer.clipAction(procIdle);
+            applyFbxPistol();
+            if(!curAnimName){
+              const startAnim=(typeof S!=='undefined'&&S&&S.wpIdx===0&&playerActions['pistol_idle'])?'pistol_idle':'idle';
+              playSoldierAnim(startAnim,0);
+            }
+          }else if(name==='walk_forward'){
+            const procWalk=buildProceduralPistolClip(clip,'pistol_walk');
+            if(procWalk&&!playerActions['pistol_walk'])playerActions['pistol_walk']=playerMixer.clipAction(procWalk);
+          }
         }
       });
     }catch(e){console.warn('Anim load err',name,e);}
   });
   if(fbxLoader){
-    fbxLoader.load('textures/modal/Pistol Walk.fbx',(fbx)=>{
+    fbxLoader.load('textures/modal/Pistol%20Walk.fbx',(fbx)=>{
       if(fbx&&fbx.animations&&fbx.animations[0]){
         const pClip=adaptMixamoFbxClip(fbx.animations[0],soldierModel);
-        if(pClip){
+        if(pClip&&pClip.tracks.length>0){
           pistolWalkClipRef=pClip;
+          if(curAnimName==='pistol_walk')curAnimName='';
           playerActions['pistol_walk']=playerMixer.clipAction(pClip);
-          tryBuildPistolIdle();
+          applyFbxPistol();
         }
       }
-    },undefined,()=>{});
+    },undefined,(err)=>{console.warn('Pistol Walk.fbx load fallback active:',err);});
   }
 }
 function attachSoldier(obj,anims){
