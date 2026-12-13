@@ -1616,19 +1616,20 @@ function spawnRocketSmoke(x,y,z){
 }
 
 // Zero-Allocation Cinematic Heavy Slow-Motion Web Audio Synthesizer (0 runtime buffer allocations)
-let _sfxCtx=null,_sfxOut=null,_sfxNoise=null,_akBuf=null,_akLoading=false,_akSrc=null,_akGain=null;
+let _sfxCtx=null,_sfxOut=null,_sfxNoise=null,_akBuf=null,_akLoading=false,_akBus=null,_akStartOffset=0;
+const _akActive=[];
 function stopAkSound(){
-  if(!_akSrc||!_sfxCtx)return;
+  if(!_sfxCtx||!_akBus||_akActive.length===0)return;
   const t=_sfxCtx.currentTime;
   try{
-    if(_akGain){
-      _akGain.gain.cancelScheduledValues(t);
-      _akGain.gain.setValueAtTime(_akGain.gain.value,t);
-      _akGain.gain.linearRampToValueAtTime(0,t+0.015);
-    }
-    _akSrc.stop(t+0.018);
+    _akBus.gain.cancelScheduledValues(t);
+    _akBus.gain.setValueAtTime(_akBus.gain.value,t);
+    _akBus.gain.linearRampToValueAtTime(0,t+0.015);
   }catch(e){}
-  _akSrc=null;_akGain=null;
+  for(let i=0;i<_akActive.length;i++){
+    try{_akActive[i].stop(t+0.018);}catch(e){}
+  }
+  _akActive.length=0;
 }
 const AK_SOUND_URLS=[
   'textures/sound/ak_sound.mp3',
@@ -1642,7 +1643,17 @@ function preloadAkSound(ctx){
     fetch(AK_SOUND_URLS[idx])
       .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer();})
       .then(ab=>ctx.decodeAudioData(ab))
-      .then(decoded=>{_akBuf=decoded;_akLoading=false;})
+      .then(decoded=>{
+        // Scan once at load time to skip any leading silence
+        const ch=decoded.getChannelData(0);
+        let first=0;
+        for(let i=0;i<ch.length;i++){
+          if(Math.abs(ch[i])>0.02){first=i;break;}
+        }
+        _akStartOffset=Math.max(0,(first/decoded.sampleRate)-0.002);
+        _akBuf=decoded;
+        _akLoading=false;
+      })
       .catch(()=>tryLoad(idx+1));
   };
   tryLoad(0);
@@ -1659,12 +1670,16 @@ function initWeaponSfx(){
   const master=ctx.createGain();
   master.gain.value=0.68;
   bassBoost.connect(comp);comp.connect(master);master.connect(ctx.destination);
+  // Dedicated direct bus for AK-47 MP3 (bypasses compressor & master reduction for full original volume)
+  const akBus=ctx.createGain();
+  akBus.gain.value=1.15;
+  akBus.connect(ctx.destination);
   // Pre-generate 1.5-second noise buffer once at startup
   const len=Math.floor(ctx.sampleRate*1.5);
   const buf=ctx.createBuffer(1,len,ctx.sampleRate);
   const data=buf.getChannelData(0);
   for(let i=0;i<len;i++)data[i]=Math.random()*2-1;
-  _sfxCtx=ctx;_sfxOut=bassBoost;_sfxNoise=buf;
+  _sfxCtx=ctx;_sfxOut=bassBoost;_sfxNoise=buf;_akBus=akBus;
   preloadAkSound(ctx);
   return ctx;
 }
@@ -1695,16 +1710,23 @@ function playWeaponSfx(wpId){
       ns.connect(flt);flt.connect(ng);ng.connect(_sfxOut);
       ns.start(t,Math.random()*0.4,0.36);
     }else if(wpId===1){
-      stopAkSound();
-      if(!_akBuf)return;
+      if(!_akBuf||!_akBus)return;
+      // Keep at most 2 overlapping shots so rapid-fire stays punchy without mud
+      while(_akActive.length>=2){
+        const old=_akActive.shift();
+        try{old.stop(t);}catch(e){}
+      }
+      _akBus.gain.cancelScheduledValues(t);
+      _akBus.gain.setValueAtTime(1.15,t);
       const src=ctx.createBufferSource();
       src.buffer=_akBuf;
-      const g=ctx.createGain();
-      g.gain.setValueAtTime(0.85,t);
-      src.connect(g);g.connect(_sfxOut);
-      src.onended=()=>{if(_akSrc===src){_akSrc=null;_akGain=null;}};
-      _akSrc=src;_akGain=g;
-      src.start(t,0);
+      src.connect(_akBus);
+      src.onended=()=>{
+        const idx=_akActive.indexOf(src);
+        if(idx!==-1)_akActive.splice(idx,1);
+      };
+      _akActive.push(src);
+      src.start(t,_akStartOffset);
     }else{
       // Missile Gun: Cinematic Earthquake Sub-Bass Launch + Heavy Slow-Mo Rocket Roar
       const osc=ctx.createOscillator(),og=ctx.createGain();
