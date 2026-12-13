@@ -911,13 +911,13 @@ function getWeaponEnvMap(){
   const c=document.createElement('canvas');c.width=128;c.height=64;
   const g=c.getContext('2d');
   const gr=g.createLinearGradient(0,0,0,64);
-  gr.addColorStop(0,'#9ec5ff');gr.addColorStop(0.35,'#4d6480');gr.addColorStop(0.55,'#1d242e');gr.addColorStop(1,'#14110f');
+  gr.addColorStop(0,'#3b4f6b');gr.addColorStop(0.32,'#1b232e');gr.addColorStop(0.55,'#0d1117');gr.addColorStop(1,'#070605');
   g.fillStyle=gr;g.fillRect(0,0,128,64);
-  // Moonlight & streetlamp specular hotspots for crisp metallic shine
+  // Crisp, controlled specular hotspots for realistic factory-oiled dark steel
   const addSpot=(x,y,r,col)=>{const sg=g.createRadialGradient(x,y,0,x,y,r);sg.addColorStop(0,col);sg.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=sg;g.fillRect(x-r,y-r,r*2,r*2);};
-  addSpot(32,14,18,'rgba(255,255,255,0.95)');
-  addSpot(92,24,14,'rgba(255,205,120,0.85)');
-  addSpot(64,30,10,'rgba(140,210,255,0.65)');
+  addSpot(32,14,13,'rgba(255,255,255,0.72)');
+  addSpot(92,24,10,'rgba(255,205,130,0.55)');
+  addSpot(64,30,8,'rgba(140,200,255,0.40)');
   const t=new THREE.CanvasTexture(c);
   t.mapping=THREE.EquirectangularReflectionMapping;
   t.encoding=SRGB;
@@ -928,10 +928,10 @@ function getWeaponEnvMap(){
 function makeWoodGrainTex(){
   const c=document.createElement('canvas');c.width=64;c.height=64;
   const g=c.getContext('2d');
-  g.fillStyle='#4A2E1B';g.fillRect(0,0,64,64);
+  g.fillStyle='#241108';g.fillRect(0,0,64,64);
   for(let y=0;y<64;y+=2){
-    g.fillStyle=(y%6===0)?'#2F1A0E':((y%4===0)?'#70472B':'#4A2E1B');
-    g.globalAlpha=(y%6===0)?0.55:0.35;
+    g.fillStyle=(y%6===0)?'#120803':((y%4===0)?'#381c0d':'#241108');
+    g.globalAlpha=(y%6===0)?0.60:0.32;
     g.fillRect(0,y,64,1);
   }
   const t=new THREE.CanvasTexture(c);
@@ -944,29 +944,29 @@ function getWeaponMats(){
   const env=getWeaponEnvMap();
   const woodTex=makeWoodGrainTex();
   const mk=(col,r,m,ei,ec,ex)=>new THREE.MeshStandardMaterial(Object.assign({
-    color:col,roughness:r,metalness:m,envMap:env,envMapIntensity:1.45,
+    color:col,roughness:r,metalness:m,envMap:env,envMapIntensity:0.95,
     emissive:ec||0x000000,emissiveIntensity:ei||0
   },ex||{}));
   WP_MATS={
     // Kept for Pistol
-    chrome:mk(0xd8e1eb,0.16,0.94,0.08,0x223044),
-    gunmetal:mk(0x303846,0.26,0.88,0.05,0x101824),
-    darkSteel:mk(0x1b2028,0.34,0.82,0.02,0x090d14),
-    polymer:mk(0x14171c,0.62,0.18),
-    // Exact Military Palette for AK-47 & Missile Gun
-    woodWalnut:mk(0xffffff,0.52,0.06,0.03,0x1f1209,{map:woodTex}),
-    woodOak:mk(0x70472B,0.46,0.08,0.03,0x24140a),
-    woodEspresso:mk(0x2F1A0E,0.58,0.06,0.02,0x120904),
-    bluedSteel:mk(0x2C3238,0.32,0.84,0.04,0x0c1014),
-    slateSteel:mk(0x1B2024,0.40,0.78,0.02,0x07090b),
-    weatheredSteel:mk(0x5E646A,0.24,0.90,0.05,0x181c20),
-    coyoteTan:mk(0x755E45,0.60,0.12,0.02,0x1c150e),
-    bakeliteGrip:mk(0x5C321E,0.44,0.16,0.03,0x1e0e07),
-    oliveDrab:mk(0x4B5338,0.54,0.28,0.02,0x10130b),
-    sageGreen:mk(0x63694E,0.66,0.10,0.02,0x151710),
-    weatheredBrass:mk(0x857049,0.26,0.88,0.05,0x241c0d),
-    warhead:mk(0x991b1b,0.32,0.72,0.08,0x330808),
-    copperTip:mk(0xa85524,0.24,0.88,0.04,0x261004),
+    chrome:mk(0xd8e1eb,0.16,0.94,0.08,0x223044,{envMapIntensity:1.45}),
+    gunmetal:mk(0x303846,0.26,0.88,0.05,0x101824,{envMapIntensity:1.45}),
+    darkSteel:mk(0x1b2028,0.34,0.82,0.02,0x090d14,{envMapIntensity:1.45}),
+    polymer:mk(0x14171c,0.62,0.18,0,0,{envMapIntensity:1.1}),
+    // Realistic Factory-Fresh Dark Military Palette for AK-47 & Missile Gun
+    woodWalnut:mk(0xe6d6c6,0.36,0.05,0,0,{map:woodTex,envMapIntensity:0.85}),
+    woodOak:mk(0x3a1d0e,0.34,0.06,0,0,{envMapIntensity:0.85}),
+    woodEspresso:mk(0x180b05,0.40,0.05,0,0,{envMapIntensity:0.80}),
+    bluedSteel:mk(0x14181e,0.28,0.86,0,0,{envMapIntensity:1.05}),
+    slateSteel:mk(0x0c0f13,0.38,0.78,0,0,{envMapIntensity:0.90}),
+    weatheredSteel:mk(0x22272f,0.22,0.90,0,0,{envMapIntensity:1.10}),
+    coyoteTan:mk(0x2b221a,0.52,0.14,0,0,{envMapIntensity:0.70}),
+    bakeliteGrip:mk(0x33160b,0.34,0.18,0,0,{envMapIntensity:0.90}),
+    oliveDrab:mk(0x1e2517,0.44,0.32,0,0,{envMapIntensity:0.80}),
+    sageGreen:mk(0x293020,0.58,0.10,0,0,{envMapIntensity:0.65}),
+    weatheredBrass:mk(0x6b5326,0.22,0.92,0,0,{envMapIntensity:1.15}),
+    warhead:mk(0x6e0f0f,0.28,0.76,0.04,0x1c0303,{envMapIntensity:1.0}),
+    copperTip:mk(0x7c3814,0.22,0.90,0,0,{envMapIntensity:1.15}),
     scopeGlass:new THREE.MeshBasicMaterial({color:0x38bdf8}),
     scopeEmerald:new THREE.MeshBasicMaterial({color:0x10b981}),
     amberGlow:new THREE.MeshBasicMaterial({color:0xfbbf24})
