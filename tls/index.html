@@ -207,9 +207,9 @@ function load3DModel(path,targetHeight,centerY,onDone){
 
 // ---- 3D Location (Center Spawn @ 210,210 + Infinite 360 Chunks + Solid Colliders + Bright Red Cylinders + Smooth Stairs)
 const cell={},occMeshes=[],flyBoxes=[],walkables=[],ladders=[];
-const rect=(i,j,x,z,w,d,h,y0)=>{const k=i+','+j;(cell[k]||(cell[k]=[])).push({x0:x-w/2,x1:x+w/2,y0:y0||0,y1:h||50,z0:z-d/2,z1:z+d/2});};
-function addDeck(x,z,w,d,y){walkables.push({type:'deck',x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,y});}
-function addRamp(x,z,w,d,axis,y0,y1){walkables.push({type:'ramp',x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,axis,y0,y1});}
+const rect=(i,j,x,z,w,d,h,y0,glbChunk)=>{const k=i+','+j;(cell[k]||(cell[k]=[])).push({x0:x-w/2,x1:x+w/2,y0:y0||0,y1:h||50,z0:z-d/2,z1:z+d/2,glbChunk:glbChunk||null});};
+function addDeck(x,z,w,d,y,glbChunk){walkables.push({type:'deck',x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,y,glbChunk:glbChunk||null});}
+function addRamp(x,z,w,d,axis,y0,y1,glbChunk){walkables.push({type:'ramp',x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,axis,y0,y1,glbChunk:glbChunk||null});}
 function addLadder(x,z,h){ladders.push({x,z,h});}
 function addOcc(m,cx,cz,hr,dr){occMeshes.push({m,cx,cz,hr:hr||18,dr:dr||18,fh:0,a:1,cloned:false,baseTrans:!!(m.material&&m.material.transparent),baseDW:m.material?m.material.depthWrite:true});}
 function getNearLadder(px,pz,py){
@@ -224,6 +224,7 @@ function getFloorY(px,pz,curY){
   let best=0;
   for(let i=0;i<walkables.length;i++){
     const w=walkables[i];
+    if(w.glbChunk&&w.glbChunk.glbHidden)continue;
     if(px>=w.x0&&px<=w.x1&&pz>=w.z0&&pz<=w.z1){
       let wy=w.y;
       if(w.type==='ramp'){
@@ -237,7 +238,7 @@ function getFloorY(px,pz,curY){
     const pcx=Math.floor(px/100),pcz=Math.floor(pz/100);
     for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){
       const ch=worldChunks[(pcx+dx)+','+(pcz+dz)];
-      if(!ch||!ch.hasGlb||!ch.glbBox||!ch.glbWalkMeshes)continue;
+      if(!ch||!ch.hasGlb||ch.glbHidden||!ch.glbBox||!ch.glbWalkMeshes)continue;
       if(px<ch.glbBox.x0||px>ch.glbBox.x1||pz<ch.glbBox.z0||pz>ch.glbBox.z1)continue;
       const wm=ch.glbWalkMeshes;
       _glbRO.set(px,curY+2.2,pz);
@@ -266,7 +267,7 @@ function getFloorY(px,pz,curY){
       const sx=px+offs[o][0],sz=pz+offs[o][1];
       for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){
         const ch=worldChunks[(pcx+dx)+','+(pcz+dz)];
-        if(!ch||!ch.hasGlb||!ch.glbBox||!ch.glbWalkMeshes)continue;
+        if(!ch||!ch.hasGlb||ch.glbHidden||!ch.glbBox||!ch.glbWalkMeshes)continue;
         if(sx<ch.glbBox.x0||sx>ch.glbBox.x1||sz<ch.glbBox.z0||sz>ch.glbBox.z1)continue;
         const wm=ch.glbWalkMeshes;
         _glbRO.set(sx,curY+2.2,sz);_glbRC.set(_glbRO,_glbRD);_glbRC.near=0;_glbRC.far=curY+3.5;
@@ -326,10 +327,10 @@ skyDome.position.set(210,0,210);scene.add(skyDome);
 const vfxBeacons=[],vfxFires=[],vfxSmoke=[];
 let vfxAsh=null;
 
-function registerBoxCollider(x,z,w,d,h,y0){
+function registerBoxCollider(x,z,w,d,h,y0,glbChunk){
   const i0=Math.floor((x-w/2)/P),i1=Math.floor((x+w/2)/P);
   const j0=Math.floor((z-d/2)/P),j1=Math.floor((z+d/2)/P);
-  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)rect(i,j,x,z,w,d,h,y0||0);
+  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)rect(i,j,x,z,w,d,h,y0||0,glbChunk);
 }
 
 function makeGlowTex(col){
@@ -532,7 +533,9 @@ function initLocationModel(){
 function attachGlbToChunk(ch){
   if(!glbProto||ch.hasGlb)return;
   ch.hasGlb=true;
+  ch.glbHidden=false;
   const inst=glbProto.clone(true);
+  ch.glbInst=inst;
   const px=ch.cx*CHUNK_SZ+85,pz=ch.cz*CHUNK_SZ+35;
   const ry=(Math.abs(ch.cx+ch.cz)%4)*Math.PI/2;
   inst.position.set(px,0,pz);
@@ -565,19 +568,19 @@ function attachGlbToChunk(ch){
   for(const b of glbLocalBoxes){
     const rx=px+b.cx*cs+b.cz*sn, rz=pz-b.cx*sn+b.cz*cs;
     const rw=Math.abs(cs*b.w)+Math.abs(sn*b.d), rd=Math.abs(sn*b.w)+Math.abs(cs*b.d);
-    registerBoxCollider(rx,rz,rw,rd,b.y1,b.y0);
+    registerBoxCollider(rx,rz,rw,rd,b.y1,b.y0,ch);
   }
   for(const d of glbLocalDecks){
     const rx=px+d.cx*cs+d.cz*sn, rz=pz-d.cx*sn+d.cz*cs;
     const rw=Math.abs(cs*d.w)+Math.abs(sn*d.d), rd=Math.abs(sn*d.w)+Math.abs(cs*d.d);
-    addDeck(rx,rz,rw,rd,d.y);
+    addDeck(rx,rz,rw,rd,d.y,ch);
   }
   for(const r of glbLocalRamps){
     const rx=px+r.cx*cs+r.cz*sn, rz=pz-r.cx*sn+r.cz*cs;
     const rw=Math.abs(cs*r.w)+Math.abs(sn*r.d), rd=Math.abs(sn*r.w)+Math.abs(cs*r.d);
     const rotAxis=(Math.abs(sn)>0.7)?(r.axis==='z'?'x':'z'):r.axis;
     const flip=(r.axis==='z'&&(cs<-0.5||sn<-0.5))||(r.axis==='x'&&(cs<-0.5||sn>0.5));
-    addRamp(rx,rz,rw,rd,rotAxis,flip?r.y1:r.y0,flip?r.y0:r.y1);
+    addRamp(rx,rz,rw,rd,rotAxis,flip?r.y1:r.y0,flip?r.y0:r.y1,ch);
   }
   if(typeof player!=='undefined')push(player.position,.6);
 }
@@ -884,6 +887,13 @@ function updateWorldChunks(px,pz){
     const ch=worldChunks[k];
     const dist=Math.max(Math.abs(ch.cx-pcx),Math.abs(ch.cz-pcz));
     ch.grp.visible=(dist<=1);
+    if(ch.hasGlb&&ch.glbHidden&&ch.glbBox){
+      const leaveDist=Math.max(ch.glbBox.w,ch.glbBox.d)*0.85+75;
+      if(Math.hypot(px-ch.glbBox.cx,pz-ch.glbBox.cz)>leaveDist){
+        ch.glbHidden=false;
+        if(ch.glbInst)ch.glbInst.visible=true;
+      }
+    }
   }
   const keys=Object.keys(worldChunks);
   if(keys.length>30){
@@ -1400,6 +1410,7 @@ function updateWeaponRedDot(){
         const rs=cell[key];
         if(!rs)continue;
         for(let k=0;k<rs.length;k++){
+          if(rs[k].glbChunk&&rs[k].glbChunk.glbHidden)continue;
           const t=rayBoxDist(ox,oy,oz,dx,dy,dz,rs[k],bestT);
           if(t<bestT){bestT=t;hitSurface=true;}
         }
@@ -1420,7 +1431,7 @@ function updateWeaponRedDot(){
       const dist=(s/cSteps)*Math.min(bestT,maxR);
       const pcx=Math.floor((ox+dx*dist)/100),pcz=Math.floor((oz+dz*dist)/100);
       const ch=worldChunks[pcx+','+pcz];
-      if(!ch||!ch.hasGlb||!ch.glbWallMeshes)continue;
+      if(!ch||!ch.hasGlb||ch.glbHidden||!ch.glbWallMeshes)continue;
       const wm=ch.glbWallMeshes;
       for(let k=0;k<wm.length;k++){
         const t=rayBoxDist(ox,oy,oz,dx,dy,dz,wm[k],bestT);
@@ -1708,19 +1719,30 @@ function initWeaponSfx(){
   preloadAkSound(ctx);
   return ctx;
 }
+function _fireGlbExpBuf(ctx,buf){
+  const t=ctx.currentTime;
+  const src=ctx.createBufferSource();
+  src.buffer=buf;
+  const g=ctx.createGain();
+  g.gain.setValueAtTime(1.35,t);
+  src.connect(g);g.connect(ctx.destination);
+  const off=buf.duration>1.0?Math.min(0.56,buf.duration*0.1):0;
+  src.start(t,off);
+}
 function playGlbExplosionSfx(){
   try{
     const ctx=initWeaponSfx();
     if(!ctx)return;
-    if(ctx.state==='suspended')ctx.resume();
-    if(!_glbExpBuf){playMissileBoomSfx();return;}
-    const t=ctx.currentTime;
-    const src=ctx.createBufferSource();
-    src.buffer=_glbExpBuf;
-    const g=ctx.createGain();
-    g.gain.setValueAtTime(1.0,t);
-    src.connect(g);g.connect(ctx.destination);
-    src.start(t,Math.min(0.58,_glbExpBuf.duration*0.1));
+    const go=()=>{
+      if(_glbExpBuf){_fireGlbExpBuf(ctx,_glbExpBuf);return;}
+      try{
+        const bin2=atob(GLB_EXP_B64);
+        const bytes2=new Uint8Array(bin2.length);
+        for(let i=0;i<bin2.length;i++)bytes2[i]=bin2.charCodeAt(i);
+        ctx.decodeAudioData(bytes2.buffer,(dec)=>{_glbExpBuf=dec;_glbExpLoading=false;_fireGlbExpBuf(ctx,dec);},()=>{_glbExpLoading=false;playMissileBoomSfx();});
+      }catch(e){playMissileBoomSfx();}
+    };
+    if(ctx.state==='suspended'){ctx.resume().then(go).catch(go);}else{go();}
   }catch(e){}
 }
 function playMissileBoomSfx(){
@@ -1982,9 +2004,9 @@ function updateBlastVfx(rawDt){
 }
 
 
-// ---- ZERO-ALLOCATION 12.GLB TEXTURED MEGA BLAST VFX (blast_color_transparent + blast_alpha_mask + blast_normal_map) ----
-const _gbPlanes=[];
-let _gbInit=false,_gbClock=99,_gbRing=null,_gbSpanW=60,_gbSpanH=96,_gbCx=0,_gbCy=0,_gbCz=0;
+// ---- ZERO-ALLOCATION 12.GLB TEXTURED MEGA BLAST VFX (blast_color_transparent + blast_alpha_mask + blast_normal_map + lingering smoke/dust) ----
+const _gbPlanes=[],_gbSmoke=[],_gbSparks=[];
+let _gbInit=false,_gbClock=99,_gbRing=null,_gbDustRing=null,_gbLight=null,_gbSpanW=60,_gbSpanH=96,_gbCx=0,_gbCy=0,_gbCz=0;
 function initGlbBlastVfx(){
   if(_gbInit)return;_gbInit=true;
   const colTex=texLoader.load('textures/textures/blast_color_transparent.png');
@@ -1992,20 +2014,21 @@ function initGlbBlastVfx(){
   const alpTex=texLoader.load('textures/textures/blast_alpha_mask.png');
   const nrmTex=texLoader.load('textures/textures/blast_normal_map.png');
   const geo=new THREE.PlaneGeometry(1,1);
-  for(let i=0;i<12;i++){
+  // 24 camera-facing textured fireball billboards across 3 volumetric tiers
+  for(let i=0;i<24;i++){
     const mat=new THREE.MeshStandardMaterial({
       map:colTex,
       alphaMap:alpTex,
       normalMap:nrmTex,
-      normalScale:new THREE.Vector2(1.4,1.4),
-      emissive:new THREE.Color(0xff6b1a),
+      normalScale:new THREE.Vector2(1.8,1.8),
+      emissive:new THREE.Color(0xff7722),
       emissiveMap:colTex,
-      emissiveIntensity:1.5,
+      emissiveIntensity:2.4,
       transparent:true,
       opacity:0,
-      alphaTest:0.02,
-      roughness:0.55,
-      metalness:0.05,
+      alphaTest:0.01,
+      roughness:0.45,
+      metalness:0.02,
       depthWrite:false,
       side:THREE.DoubleSide
     });
@@ -2013,78 +2036,222 @@ function initGlbBlastVfx(){
     m.visible=false;
     m.frustumCulled=false;
     scene.add(m);
+    const tier=Math.floor(i/8); // 0: wide base surge, 1: mid fireball body, 2: towering mushroom crown
     _gbPlanes.push({
-      m,mat,
-      ang:(i/12)*Math.PI*2,
-      tilt:(i%3-1)*0.22,
-      delay:(i%4)*0.09,
-      life:2.6+(i%3)*0.55,
-      tier:Math.floor(i/4) // 0: base wide, 1: mid body, 2: upper crown
+      m,mat,tier,
+      ang:(i/8)*Math.PI*2+(tier*0.42),
+      rot0:(i*1.17)%6.28,
+      spin:((i%2===0)?1:-1)*(0.18+(i%4)*0.09),
+      delay:tier*0.11+(i%4)*0.045,
+      life:2.8+(i%3)*0.45+tier*0.45,
+      radMul:0.12+(i%3)*0.08
     });
   }
   _gbRing=new THREE.Mesh(
-    new THREE.RingGeometry(0.86,1.0,48),
-    new THREE.MeshBasicMaterial({color:0xff8533,transparent:true,opacity:0,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,depthWrite:false})
+    new THREE.RingGeometry(0.84,1.0,64),
+    new THREE.MeshBasicMaterial({color:0xff943d,transparent:true,opacity:0,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,depthWrite:false})
   );
   _gbRing.rotation.x=-Math.PI/2;
   _gbRing.visible=false;
   scene.add(_gbRing);
+  _gbDustRing=new THREE.Mesh(
+    new THREE.RingGeometry(0.62,1.0,64),
+    new THREE.MeshBasicMaterial({color:0x7a624c,transparent:true,opacity:0,blending:THREE.NormalBlending,side:THREE.DoubleSide,depthWrite:false})
+  );
+  _gbDustRing.rotation.x=-Math.PI/2;
+  _gbDustRing.visible=false;
+  scene.add(_gbDustRing);
+  _gbLight=new THREE.PointLight(0xff8833,0,240,1.3);
+  scene.add(_gbLight);
+  // 36 lingering smoke & ground dust sprites (last 7-10 seconds after blast)
+  const smkTex=_bNoiseTex(21,true);
+  const dstTex=_bNoiseTex(31,true);
+  for(let i=0;i<36;i++){
+    const isDust=i<14;
+    const mat=new THREE.SpriteMaterial({
+      map:isDust?dstTex:smkTex,
+      transparent:true,
+      opacity:0,
+      depthWrite:false,
+      blending:THREE.NormalBlending
+    });
+    const s=new THREE.Sprite(mat);
+    s.visible=false;
+    s.frustumCulled=false;
+    scene.add(s);
+    _gbSmoke.push({
+      s,mat,isDust,
+      vx:0,vy:0,vz:0,x0:0,y0:0,z0:0,
+      delay:0,life:8,s0:10,s1:40,rs:0,ph:0
+    });
+  }
+  // 32 fast flying sparks & embers
+  const spkTex=_bDotTex();
+  for(let i=0;i<32;i++){
+    const mat=new THREE.SpriteMaterial({map:spkTex,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
+    const s=new THREE.Sprite(mat);
+    s.visible=false;
+    s.frustumCulled=false;
+    scene.add(s);
+    _gbSparks.push({s,mat,vx:0,vy:0,vz:0,delay:0,life:2,sz:1});
+  }
 }
-function triggerGlbMegaBlast(box,hx,hy,hz){
+function triggerGlbMegaBlast(ch,hx,hy,hz){
   initGlbBlastVfx();
+  const box=ch.glbBox;
   _gbSpanW=Math.max(box.w,box.d);
   _gbSpanH=box.h;
   _gbCx=box.cx;_gbCy=box.y0;_gbCz=box.cz;
   _gbClock=0;
+  // Hide the hit 12.glb model until player leaves this unit's area
+  ch.glbHidden=true;
+  if(ch.glbInst)ch.glbInst.visible=false;
   for(let i=0;i<_gbPlanes.length;i++){
-    const p=_gbPlanes[i];
-    p.m.visible=false;
-    p.mat.opacity=0;
+    _gbPlanes[i].m.visible=false;
+    _gbPlanes[i].mat.opacity=0;
   }
-  _gbRing.position.set(_gbCx,_gbCy+0.15,_gbCz);
+  _gbRing.position.set(_gbCx,_gbCy+0.25,_gbCz);
   _gbRing.scale.setScalar(1);
   _gbRing.visible=true;
-  shake=Math.max(shake,1.15);
+  _gbDustRing.position.set(_gbCx,_gbCy+0.18,_gbCz);
+  _gbDustRing.scale.setScalar(1);
+  _gbDustRing.visible=true;
+  _gbLight.position.set(_gbCx,_gbCy+_gbSpanH*0.32,_gbCz);
+  _gbLight.intensity=140;
+  for(let i=0;i<_gbSmoke.length;i++){
+    const p=_gbSmoke[i];
+    const a=(i/(_gbSmoke.length))*Math.PI*2+Math.random()*0.4;
+    const ca=Math.cos(a),sa=Math.sin(a);
+    p.s.visible=false;
+    p.mat.opacity=0;
+    p.mat.rotation=Math.random()*6.28;
+    p.rs=(Math.random()-0.5)*0.55;
+    p.ph=Math.random()*6.28;
+    if(p.isDust){
+      const r0=_gbSpanW*(0.15+Math.random()*0.25);
+      const spd=_gbSpanW*(0.28+Math.random()*0.22);
+      p.x0=_gbCx+ca*r0;p.y0=_gbCy+2.5+Math.random()*6;p.z0=_gbCz+sa*r0;
+      p.vx=ca*spd;p.vy=1.2+Math.random()*2.8;p.vz=sa*spd;
+      p.delay=0.05+Math.random()*0.25;
+      p.life=4.2+Math.random()*2.4;
+      p.s0=_gbSpanW*0.35;p.s1=_gbSpanW*1.05;
+    }else{
+      const r0=_gbSpanW*(Math.random()*0.28);
+      p.x0=_gbCx+ca*r0;p.y0=_gbCy+4+Math.random()*(_gbSpanH*0.45);p.z0=_gbCz+sa*r0;
+      p.vx=ca*(1.8+Math.random()*4.2);p.vy=5.5+Math.random()*7.5;p.vz=sa*(1.8+Math.random()*4.2);
+      p.delay=0.25+Math.random()*1.1;
+      p.life=6.8+Math.random()*3.2;
+      p.s0=_gbSpanW*0.38;p.s1=_gbSpanW*1.15;
+    }
+    p.s.position.set(p.x0,p.y0,p.z0);
+  }
+  for(let i=0;i<_gbSparks.length;i++){
+    const sp=_gbSparks[i];
+    const a=Math.random()*6.283,el=0.15+Math.random()*1.15,spd=24+Math.random()*42;
+    sp.s.visible=true;
+    sp.s.position.set(_gbCx+(Math.random()-0.5)*10,_gbCy+4+Math.random()*12,_gbCz+(Math.random()-0.5)*10);
+    sp.vx=Math.cos(a)*spd*Math.cos(el);
+    sp.vy=Math.sin(el)*spd+10;
+    sp.vz=Math.sin(a)*spd*Math.cos(el);
+    sp.delay=Math.random()*0.15;
+    sp.life=1.2+Math.random()*1.3;
+    sp.sz=1.1+Math.random()*1.8;
+  }
+  shake=Math.max(shake,1.45);
   const bf=$('blastFlash');
-  if(bf){bf.style.transition='none';bf.style.opacity='0.65';requestAnimationFrame(()=>{bf.style.transition='opacity .55s ease-out';bf.style.opacity='0';});}
+  if(bf){bf.style.transition='none';bf.style.opacity='0.78';requestAnimationFrame(()=>{bf.style.transition='opacity .65s ease-out';bf.style.opacity='0';});}
   playGlbExplosionSfx();
 }
 function updateGlbBlastVfx(dt){
-  if(!_gbInit||_gbClock>5.0)return;
+  if(!_gbInit||_gbClock>12.0)return;
   _gbClock+=dt;
-  let anyActive=false;
+  // 1. Dynamic explosion PointLight
+  if(_gbClock<3.4){
+    const env=_gbClock<0.08?_gbClock/0.08:Math.exp(-(_gbClock-0.08)*1.55);
+    _gbLight.intensity=env*(155+Math.sin(_gbClock*38)*18);
+    _gbLight.position.y=_gbCy+_gbSpanH*(0.22+Math.min(1,_gbClock*0.4)*0.35);
+    _gbLight.color.setRGB(1,Math.max(0.25,0.72-_gbClock*0.18),Math.max(0.05,0.35-_gbClock*0.15));
+  }else{_gbLight.intensity=0;}
+  // 2. Textured camera-facing blast billboards
   for(let i=0;i<_gbPlanes.length;i++){
     const p=_gbPlanes[i];
     const age=_gbClock-p.delay;
-    if(age<0){anyActive=true;continue;}
+    if(age<0)continue;
     const t=age/p.life;
     if(t>=1){p.m.visible=false;continue;}
-    anyActive=true;
     p.m.visible=true;
-    const ease=1-Math.pow(1-t,2.4);
-    const tierH=_gbSpanH*(0.36+p.tier*0.28);
-    const w=_gbSpanW*(0.35+ease*(0.75-p.tier*0.08));
-    const h=tierH*(0.3+ease*0.85);
-    const yPos=_gbCy+h*0.46+p.tier*(_gbSpanH*0.18*ease);
-    const offR=_gbSpanW*0.14*ease;
-    p.m.position.set(_gbCx+Math.cos(p.ang)*offR,yPos,_gbCz+Math.sin(p.ang)*offR);
-    p.m.rotation.set(p.tilt,p.ang+t*0.35,0);
+    const ease=1-Math.pow(1-t,2.5);
+    const tierScale=p.tier===0?1.15:(p.tier===1?0.98:0.86);
+    const w=_gbSpanW*(0.42+ease*0.88)*tierScale;
+    const h=_gbSpanH*(0.34+ease*0.62)*(p.tier===2?0.95:0.75);
+    const yBase=_gbCy+h*0.42+p.tier*(_gbSpanH*0.26*ease);
+    const offR=_gbSpanW*p.radMul*ease;
+    p.m.position.set(_gbCx+Math.cos(p.ang)*offR,yBase,_gbCz+Math.sin(p.ang)*offR);
+    p.m.quaternion.copy(camera.quaternion);
+    p.m.rotateZ(p.rot0+p.spin*age);
     p.m.scale.set(w,h,1);
-    const fadeIn=Math.min(1,t*7);
-    const fadeOut=Math.pow(1-t,1.35);
+    const fadeIn=Math.min(1,t*9);
+    const fadeOut=Math.pow(1-t,1.45);
     p.mat.opacity=fadeIn*fadeOut*0.95;
-    p.mat.emissiveIntensity=Math.max(0.15,2.2*(1-t*0.85));
+    p.mat.emissiveIntensity=Math.max(0.1,2.8*(1-t*0.85));
   }
-  if(_gbClock<1.25){
-    const q=_gbClock/1.25;
-    const rs=1+q*(_gbSpanW*0.95);
+  // 3. Shockwave & ground dust rings
+  if(_gbClock<1.55){
+    const q=_gbClock/1.55;
+    const rs=1+q*(_gbSpanW*1.35);
     _gbRing.visible=true;
     _gbRing.scale.set(rs,rs,1);
-    _gbRing.material.opacity=Math.pow(1-q,1.4)*0.8;
-  }else{
-    _gbRing.visible=false;
+    _gbRing.material.opacity=Math.pow(1-q,1.4)*0.85;
+  }else{_gbRing.visible=false;}
+  if(_gbClock<2.6){
+    const q=_gbClock/2.6;
+    const ds=1+Math.pow(q,0.75)*(_gbSpanW*1.55);
+    _gbDustRing.visible=true;
+    _gbDustRing.scale.set(ds,ds,1);
+    _gbDustRing.material.opacity=Math.min(1,q*5)*Math.pow(1-q,1.2)*0.48;
+  }else{_gbDustRing.visible=false;}
+  // 4. Lingering smoke & dust plumes
+  for(let i=0;i<_gbSmoke.length;i++){
+    const p=_gbSmoke[i];
+    const age=_gbClock-p.delay;
+    if(age<0)continue;
+    const t=age/p.life;
+    if(t>=1){p.s.visible=false;continue;}
+    p.s.visible=true;
+    p.mat.rotation+=p.rs*dt;
+    const pos=p.s.position;
+    pos.x+=p.vx*dt+Math.sin(age*1.4+p.ph)*1.8*dt;
+    pos.y+=p.vy*dt;
+    pos.z+=p.vz*dt+Math.cos(age*1.1+p.ph)*1.8*dt;
+    if(p.isDust){
+      p.vx*=Math.max(0,1-1.35*dt);p.vz*=Math.max(0,1-1.35*dt);p.vy*=Math.max(0,1-0.9*dt);
+      _bTmp.setRGB(0.46,0.34,0.22).lerp(_bSmokeCold,Math.min(1,t*1.8));
+      p.mat.opacity=Math.min(1,t*6)*Math.pow(1-t,1.2)*0.52;
+    }else{
+      p.vx*=Math.max(0,1-0.4*dt);p.vz*=Math.max(0,1-0.4*dt);p.vy*=Math.max(0,1-0.28*dt);
+      _bTmp.copy(_bSmokeHot).lerp(_bSmokeCold,Math.min(1,t*2.4));
+      p.mat.opacity=Math.min(1,t*4.5)*Math.pow(1-t,1.15)*0.68;
+    }
+    p.mat.color.copy(_bTmp);
+    const sz=p.s0+(p.s1-p.s0)*Math.sqrt(t);
+    p.s.scale.set(sz,p.isDust?sz*0.65:sz,1);
   }
-  if(!anyActive&&_gbClock>=1.25)_gbClock=99;
+  // 5. Flying sparks
+  for(let i=0;i<_gbSparks.length;i++){
+    const sp=_gbSparks[i];
+    const age=_gbClock-sp.delay;
+    if(age<0)continue;
+    const t=age/sp.life;
+    if(t>=1){sp.s.visible=false;continue;}
+    sp.s.visible=true;
+    sp.vy-=26*dt;
+    sp.s.position.x+=sp.vx*dt;sp.s.position.y+=sp.vy*dt;sp.s.position.z+=sp.vz*dt;
+    if(sp.s.position.y<_gbCy+0.25){sp.s.position.y=_gbCy+0.25;sp.vy*=-0.35;sp.vx*=0.65;sp.vz*=0.65;}
+    sp.mat.color.setRGB(1,Math.max(0.2,0.85-0.55*t),Math.max(0,0.4-0.4*t));
+    sp.mat.opacity=(1-t)*(0.75+0.25*Math.random());
+    sp.s.scale.setScalar(sp.sz*(1-t*0.4));
+  }
+  if(_gbClock>=12.0)_gbClock=99;
 }
 
 // Zero-Allocation Pre-allocated 3D Bullet & Missile Pools (0 runtime allocations, no GC/hang)
@@ -2367,6 +2534,7 @@ function push(p,r){
   for(let di=-1;di<=1;di++)for(let dj=-1;dj<=1;dj++){
     const rs=cell[(ci+di)+','+(cj+dj)];if(!rs)continue;
     for(const q of rs){
+      if(q.glbChunk&&q.glbChunk.glbHidden)continue;
       if(py>=q.y1-1.15||py+3.2<=q.y0)continue;
       const cx=Math.max(q.x0,Math.min(p.x,q.x1)),cz=Math.max(q.z0,Math.min(p.z,q.z1)),dx=p.x-cx,dz=p.z-cz,d2=dx*dx+dz*dz;
       if(d2<r*r){if(d2<1e-6)p.x=q.x0-r;else{const d=Math.sqrt(d2),k=(r-d)/d;p.x+=dx*k;p.z+=dz*k}}
@@ -2376,7 +2544,7 @@ function push(p,r){
     const pcx=Math.floor(p.x/100),pcz=Math.floor(p.z/100);
     for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){
       const ch=worldChunks[(pcx+dx)+','+(pcz+dz)];
-      if(!ch||!ch.hasGlb||!ch.glbBox||!ch.glbWallMeshes)continue;
+      if(!ch||!ch.hasGlb||ch.glbHidden||!ch.glbBox||!ch.glbWallMeshes)continue;
       if(p.x<ch.glbBox.x0||p.x>ch.glbBox.x1||p.z<ch.glbBox.z0||p.z>ch.glbBox.z1)continue;
       const wm=ch.glbWallMeshes,ry=py+1.35;
       for(let i=0;i<wm.length;i++){
@@ -2410,6 +2578,7 @@ function camLen(px,py,pz,dx,dy,dz,maxD){
   for(let di=-1;di<=1;di++)for(let dj=-1;dj<=1;dj++){
     const rs=cell[(ci+di)+','+(cj+dj)];if(!rs)continue;
     for(const b of rs){
+      if(b.glbChunk&&b.glbChunk.glbHidden)continue;
       const o=Math.max(b.x0-px,px-b.x1,b.y0-py,py-b.y1,b.z0-pz,pz-b.z1);if(o<=0.001)continue;
       const t=segBoxT(px,py,pz,sx,sy,sz,b,Math.min(0.32,o*0.6),1);
       if(t<1&&t*maxD<best)best=t*maxD;
@@ -2634,7 +2803,7 @@ function tick(now){
       }
       let gone=b.l<=0;
       if(b.isMis){
-        let hitX=b.o.position.x,hitY=b.o.position.y,hitZ=b.o.position.z,hitT=2,hitGlbBox=null;
+        let hitX=b.o.position.x,hitY=b.o.position.y,hitZ=b.o.position.z,hitT=2,hitGlbChunk=null;
         if(hitY<=0.12){
           const tg=oy>0.12&&stepY<-1e-4?(0.12-oy)/stepY:1;
           if(tg>=0&&tg<=1){hitT=tg;hitX=ox+stepX*tg;hitY=0.12;hitZ=oz+stepZ*tg;gone=true;}
@@ -2643,23 +2812,24 @@ function tick(now){
         for(let di=-1;di<=1;di++)for(let dj=-1;dj<=1;dj++){
           const rs=cell[(ci+di)+','+(cj+dj)];if(!rs)continue;
           for(let k=0;k<rs.length;k++){
+            if(rs[k].glbChunk&&rs[k].glbChunk.glbHidden)continue;
             const t=segBoxT(ox,oy,oz,stepX,stepY,stepZ,rs[k],0,1);
-            if(t<hitT){hitT=t;hitX=ox+stepX*t;hitY=oy+stepY*t;hitZ=oz+stepZ*t;hitGlbBox=null;gone=true;}
+            if(t<hitT){hitT=t;hitX=ox+stepX*t;hitY=oy+stepY*t;hitZ=oz+stepZ*t;hitGlbChunk=rs[k].glbChunk||null;gone=true;}
           }
         }
         for(let k=0;k<flyBoxes.length;k++){
           const t=segBoxT(ox,oy,oz,stepX,stepY,stepZ,flyBoxes[k],0,1);
-          if(t<hitT){hitT=t;hitX=ox+stepX*t;hitY=oy+stepY*t;hitZ=oz+stepZ*t;hitGlbBox=null;gone=true;}
+          if(t<hitT){hitT=t;hitX=ox+stepX*t;hitY=oy+stepY*t;hitZ=oz+stepZ*t;hitGlbChunk=null;gone=true;}
         }
         if(typeof worldChunks!=='undefined'){
           const pcx=Math.floor(ox/100),pcz=Math.floor(oz/100);
           for(let dcx=-1;dcx<=1;dcx++)for(let dcz=-1;dcz<=1;dcz++){
             const ch=worldChunks[(pcx+dcx)+','+(pcz+dcz)];
-            if(!ch||!ch.hasGlb||!ch.glbWallMeshes)continue;
+            if(!ch||!ch.hasGlb||ch.glbHidden||!ch.glbWallMeshes)continue;
             const wm=ch.glbWallMeshes;
             for(let k=0;k<wm.length;k++){
               const t=segBoxT(ox,oy,oz,stepX,stepY,stepZ,wm[k],0,1);
-              if(t<hitT){hitT=t;hitX=ox+stepX*t;hitY=oy+stepY*t;hitZ=oz+stepZ*t;hitGlbBox=ch.glbBox;gone=true;}
+              if(t<hitT){hitT=t;hitX=ox+stepX*t;hitY=oy+stepY*t;hitZ=oz+stepZ*t;hitGlbChunk=ch;gone=true;}
             }
           }
         }
@@ -2667,32 +2837,32 @@ function tick(now){
           const mp=mons[mIdx].o.position,rad=mons[mIdx].big?2.1:1.3,hMax=mons[mIdx].big?4.8:3.4;
           const dx=b.o.position.x-mp.x,dz=b.o.position.z-mp.z;
           if(dx*dx+dz*dz<=rad*rad&&b.o.position.y>=mp.y-0.2&&b.o.position.y<=mp.y+hMax){
-            hitX=b.o.position.x;hitY=b.o.position.y;hitZ=b.o.position.z;hitGlbBox=null;gone=true;break;
+            hitX=b.o.position.x;hitY=b.o.position.y;hitZ=b.o.position.z;hitGlbChunk=null;gone=true;break;
           }
         }
         if(boss){
           const bp=boss.o.position,dx=b.o.position.x-bp.x,dz=b.o.position.z-bp.z;
           if(dx*dx+dz*dz<=7.5&&b.o.position.y>=bp.y-0.2&&b.o.position.y<=bp.y+6.5){
-            hitX=b.o.position.x;hitY=b.o.position.y;hitZ=b.o.position.z;hitGlbBox=null;gone=true;
+            hitX=b.o.position.x;hitY=b.o.position.y;hitZ=b.o.position.z;hitGlbChunk=null;gone=true;
           }
         }
         b.traveled+=Math.hypot(stepX,stepY,stepZ);
         if(!gone&&b.hasTgt&&b.traveled>=b.tgtDist){
           hitX=b.tx;hitY=b.ty;hitZ=b.tz;gone=true;
-          if(typeof worldChunks!=='undefined'){
-            const pcx=Math.floor(hitX/100),pcz=Math.floor(hitZ/100);
-            for(let dcx=-1;dcx<=1;dcx++)for(let dcz=-1;dcz<=1;dcz++){
-              const ch=worldChunks[(pcx+dcx)+','+(pcz+dcz)];
-              if(!ch||!ch.hasGlb||!ch.glbBox)continue;
-              const gb=ch.glbBox;
-              if(hitX>=gb.x0&&hitX<=gb.x1&&hitZ>=gb.z0&&hitZ<=gb.z1&&hitY>=gb.y0&&hitY<=gb.y1+1){
-                hitGlbBox=gb;break;
-              }
+        }
+        if(gone&&!hitGlbChunk&&typeof worldChunks!=='undefined'){
+          const pcx=Math.floor(hitX/100),pcz=Math.floor(hitZ/100);
+          for(let dcx=-1;dcx<=1;dcx++)for(let dcz=-1;dcz<=1;dcz++){
+            const ch=worldChunks[(pcx+dcx)+','+(pcz+dcz)];
+            if(!ch||!ch.hasGlb||ch.glbHidden||!ch.glbBox)continue;
+            const gb=ch.glbBox;
+            if(hitX>=gb.x0-2&&hitX<=gb.x1+2&&hitZ>=gb.z0-2&&hitZ<=gb.z1+2&&hitY>=gb.y0&&hitY<=gb.y1+2){
+              hitGlbChunk=ch;break;
             }
           }
         }
         if(gone){
-          if(hitGlbBox)triggerGlbMegaBlast(hitGlbBox,hitX,Math.max(0.05,hitY),hitZ);
+          if(hitGlbChunk)triggerGlbMegaBlast(hitGlbChunk,hitX,Math.max(0.05,hitY),hitZ);
           else triggerMissileBlast(hitX,Math.max(0.05,hitY),hitZ);
         }
       }
@@ -2854,7 +3024,8 @@ function radar(){
 }
 
 let keys={},stick={x:0,y:0},fireHeld=false;
-addEventListener('keydown',e=>{
+addEventListener('pointerdown',()=>{initWeaponSfx();},{once:true});
+addEventListener('keydown',e=>{initWeaponSfx();
   const k=e.key.length>1?e.key:e.key.toLowerCase();
   keys[k]=1;
   if(k==='u')toggleUpgradeMenu();
