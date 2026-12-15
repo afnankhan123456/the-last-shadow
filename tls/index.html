@@ -76,19 +76,19 @@ button,.card{background:var(--acc);color:#111;border:0;border-radius:10px;paddin
 #upg .cards{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;max-width:96vw;gap:12px;padding:6px 4px 10px;align-items:stretch}
 #upg .card{flex:0 0 228px;width:228px;display:flex;flex-direction:column;justify-content:space-between}
 
-#compassBar{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(380px,52vw);height:28px;background:rgba(9,13,22,.82);border:1px solid rgba(56,189,248,.45);border-radius:8px;overflow:hidden;pointer-events:none;z-index:5;backdrop-filter:blur(6px)}
-#compassTrack{position:relative;width:100%;height:100%;font-size:11px;font-weight:800;color:#cbd5e1}
-#compassCenter{position:absolute;left:50%;top:0;bottom:0;width:2px;background:#facc15;transform:translateX(-50%)}
-#squadPanel{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));width:205px;background:rgba(9,13,22,.82);border:1px solid rgba(56,189,248,.42);border-radius:10px;padding:7px 9px;pointer-events:none;z-index:5;backdrop-filter:blur(6px)}
+#compassBar{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(440px,54vw);height:34px;background:linear-gradient(90deg,rgba(9,13,22,0),rgba(9,13,22,.58) 15%,rgba(9,13,22,.58) 85%,rgba(9,13,22,0));border:1px solid rgba(56,189,248,.55);border-radius:6px;overflow:hidden;pointer-events:none;z-index:5;backdrop-filter:blur(4px)}
+#compassTrack{position:relative;width:100%;height:100%;font-size:10px;font-weight:800;color:#e2e8f0;text-shadow:0 1px 2px #000}
+#compassCenter{position:absolute;left:50%;top:1px;transform:translateX(-50%);width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid #ffffff;filter:drop-shadow(0 1px 2px #000)}
+
 .sq-title{font-size:10px;font-weight:800;color:#38bdf8;letter-spacing:.6px;margin-bottom:5px;display:flex;justify-content:space-between}
 .sq-row{margin-bottom:5px}.sq-row:last-child{margin-bottom:0}
 .sq-top{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;color:#e2e8f0;margin-bottom:2px}
 .sq-bars{display:flex;gap:4px}
 .sq-bar{flex:1;height:5px;background:#0f172a;border-radius:3px;overflow:hidden}
 .sq-bar i{display:block;height:100%;transition:width .15s}
-#botCenterHud{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);min-width:250px;background:rgba(9,13,22,.84);border:1px solid rgba(255,176,32,.48);border-radius:10px;padding:7px 14px;pointer-events:none;z-index:5;backdrop-filter:blur(6px);text-align:center}
+
 #botWpRow{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:4px;font-size:13px;font-weight:800}
-#wpSlots{position:fixed;right:164px;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:5px;z-index:5}
+
 .wp-slot{background:rgba(9,13,22,.82);border:1px solid rgba(148,163,184,.38);border-radius:7px;padding:4px 9px;font-size:11px;font-weight:800;color:#cbd5e1;cursor:pointer;display:flex;align-items:center;gap:6px;min-width:96px}
 .wp-slot.active{border-color:#fbbf24;color:#fde047;background:rgba(30,41,59,.92);box-shadow:0 0 10px rgba(251,191,36,.28)}
 .wp-slot.locked{opacity:.45}
@@ -105,7 +105,11 @@ button,.card{background:var(--acc);color:#111;border:0;border-radius:10px;paddin
     <div class="stat" id="hudRight">
       <span style="display:inline-flex;align-items:center;gap:4px;color:#fbbf24"><svg class="btc-ic" viewBox="0 0 24 24" aria-hidden="true"><defs><radialGradient id="cg" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#fef9c3"/><stop offset="45%" stop-color="#fbbf24"/><stop offset="85%" stop-color="#d97706"/><stop offset="100%" stop-color="#92400e"/></radialGradient></defs><circle cx="12" cy="12" r="11" fill="url(#cg)" stroke="#fde047" stroke-width="1.2"/><circle cx="12" cy="12" r="8.4" fill="none" stroke="#b45309" stroke-width="1" opacity="0.65"/><text x="12" y="16.2" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="13" fill="#78350f">$</text><text x="11.6" y="15.8" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="13" fill="#fef9c3">$</text></svg><span id="c">0</span></span>
       <span class="hud-sep">|</span>
+      <span id="wp" style="color:#eceef4">Pistol · 12 / 12</span>
+      <span class="hud-sep">|</span>
       <span style="color:#f87171">💀 <span id="kz">0</span></span>
+      <span class="hud-sep">|</span>
+      <span style="display:inline-flex;align-items:center;gap:5px"><span style="color:#fca5a5;font-size:11px">HP</span><span class="bar" style="width:74px;margin:0"><i id="hpBar" style="width:100%;background:linear-gradient(90deg,#22c55e,#16a34a)"></i></span></span>
       <span class="hud-sep">|</span>
       <span id="evacSt" style="color:#facc15">EVAC: LOCKED</span>
     </div>
@@ -114,25 +118,6 @@ button,.card{background:var(--acc);color:#111;border:0;border-radius:10px;paddin
 </div>
 
 <div id="compassBar"><div id="compassTrack"></div><div id="compassCenter"></div></div>
-
-<div id="squadPanel">
-  <div class="sq-title"><span>4 SURVIVORS</span><span id="survCnt" style="color:#e2e8f0">0/4</span></div>
-  <div id="squadRows"></div>
-  <div style="margin-top:5px;font-size:10px;color:#38bdf8;font-weight:700;border-top:1px solid rgba(56,189,248,.2);padding-top:3px">🦺 Spare Vests: <span id="vestCnt">0</span></div>
-</div>
-
-<div id="botCenterHud">
-  <div style="display:flex;align-items:center;gap:8px">
-    <span style="color:#fca5a5;font-size:11px;font-weight:800">HP</span>
-    <span class="bar" style="flex:1;margin:0;height:10px"><i id="hpBar" style="width:100%;background:linear-gradient(90deg,#22c55e,#16a34a)"></i></span>
-  </div>
-  <div id="botWpRow">
-    <span id="wp" style="color:#eceef4">Pistol · 12 / 12</span>
-    <span style="font-size:10px;color:#94a3b8">[R] Reload</span>
-  </div>
-</div>
-
-<div id="wpSlots"></div>
 
 <div id="hint"></div>
 <div id="arr"><b>▲</b><span id="dist">EVAC</span></div>
@@ -3636,27 +3621,36 @@ function updateRescueMission(dt,pp){
       return '<div class="wp-slot '+(act?'active':'')+' '+(!own?'locked':'')+'" onclick="if(S.unlocked.includes('+w.id+')){S.wpIdx='+w.id+';setPlayerWeaponMesh('+w.id+');}"><span>['+(i+1)+'] '+w.name+'</span><span style="margin-left:auto;color:#94a3b8">'+ammoTxt+'</span></div>';
     }).join('');
   }
-  // Update Top-Center Compass Bar
+  // Update Top-Center Compass Bar (Ruler ticks + degree labels + Blue Z1-Z4 & Yellow EVAC pins)
   const ct=$('compassTrack');
   if(ct){
     const deg=((yaw*180/Math.PI)%360+360)%360;
-    const dirs=[[0,'N'],[45,'NE'],[90,'E'],[135,'SE'],[180,'S'],[225,'SW'],[270,'W'],[315,'NW']];
+    const card={0:'N',45:'NE',90:'E',135:'SE',180:'S',225:'SW',270:'W',315:'NW'};
     let ch='';
-    const put=(ang,label,col)=>{
+    for(let a=0;a<360;a+=15){
+      let d=((a-deg+540)%360)-180;
+      if(Math.abs(d)>85)continue;
+      const left=50+(d/170)*100;
+      const lbl=card[a]!==undefined?card[a]:String(a);
+      const isCard=card[a]!==undefined;
+      const col=a===0?'#facc15':(isCard?'#ffffff':'rgba(226,232,240,0.75)');
+      const tickH=isCard?8:5;
+      ch+='<span style="position:absolute;left:'+left.toFixed(1)+'%;top:4px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;line-height:1"><i style="display:block;width:1.5px;height:'+tickH+'px;background:'+col+';margin-bottom:2px"></i><b style="font-size:'+(isCard?'11px':'9px')+';color:'+col+'">'+lbl+'</b></span>';
+    }
+    const putPin=(ang,label,col)=>{
       let d=((ang-deg+540)%360)-180;
-      if(Math.abs(d)>75)return;
-      const left=50+(d/150)*100;
-      ch+='<span style="position:absolute;left:'+left.toFixed(1)+'%;top:6px;transform:translateX(-50%);color:'+col+'">'+label+'</span>';
+      const clamped=Math.max(-82,Math.min(82,d));
+      const left=50+(clamped/170)*100;
+      ch+='<span style="position:absolute;left:'+left.toFixed(1)+'%;bottom:1px;transform:translateX(-50%);background:'+col+';color:#090d16;font-size:8px;font-weight:900;padding:0 3px;border-radius:3px;line-height:11px">'+label+'</span>';
     };
-    dirs.forEach(d=>put(d[0],d[1],d[1]==='N'?'#facc15':'#cbd5e1'));
     window._rescueGirls.forEach(g=>{
       if(!g.rescued){
         const a=((Math.atan2(g.homeX-pp.x,g.homeZ-pp.z)*180/Math.PI)%360+360)%360;
-        put(a,'Z'+g.id,'#38bdf8');
+        putPin(a,'Z'+g.id,'#38bdf8');
       }
     });
     const ea=((Math.atan2(EX-pp.x,EZ-pp.z)*180/Math.PI)%360+360)%360;
-    put(ea,'⚑',window._evacUnlocked?'#22c55e':'#facc15');
+    putPin(ea,'⚑ EVAC',window._evacUnlocked?'#22c55e':'#facc15');
     ct.innerHTML=ch;
   }
   if(window._evacUnlocked){
