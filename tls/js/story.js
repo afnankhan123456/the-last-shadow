@@ -1,8 +1,8 @@
-// Mumbai Nightfall — Mission: Rescue The Survivors
+// Deadline: Last Soldier — Mission: Rescue The Survivors
 // Story & Mission Configuration (Award Room phase will be added next)
 
 const STORY = {
-  gameTitle: "MUMBAI NIGHTFALL",
+  gameTitle: "DEADLINE: LAST SOLDIER",
   missionTitle: "MISSION: RESCUE THE SURVIVORS",
   tagline: [
     "SURVIVE THE APOCALYPSE.",
