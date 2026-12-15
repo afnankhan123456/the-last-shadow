@@ -14,7 +14,7 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 .bar{height:9px;background:#0009;border-radius:5px;overflow:hidden;margin:4px 0;border:1px solid #ffffff1a}.bar i{display:block;height:100%;width:100%;transition:width .12s}
 #hp i{background:linear-gradient(90deg,#dc2626,#f43f5e)}#xp i{background:var(--acc)}#bb i{background:#c02020}
 #hint{position:fixed;top:22%;left:0;right:0;text-align:center;font-size:22px;font-weight:800;letter-spacing:1px;color:var(--acc);text-shadow:0 2px 8px #000;pointer-events:none;z-index:5;padding:0 12px}
-#rd{position:fixed;right:12px;top:calc(72px + env(safe-area-inset-top,0px));width:142px;height:142px;pointer-events:auto;cursor:pointer;z-index:4;border-radius:8px;border:2px solid rgba(56,189,248,.78);box-shadow:0 0 14px rgba(56,189,248,.32);background:#090d16}
+#rd{position:fixed;right:12px;top:calc(72px + env(safe-area-inset-top,0px));width:142px;height:142px;pointer-events:auto;cursor:pointer;z-index:4;border-radius:8px;border:2px solid rgba(56,189,248,.78);box-shadow:0 0 14px rgba(56,189,248,.32);background:#000000}
 #arr{position:fixed;right:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));text-align:center;font-size:12px;pointer-events:none;z-index:4}
 #arr b{display:block;font-size:32px;color:var(--acc);transition:transform .1s}
 #warr{position:fixed;left:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));text-align:center;font-size:12px;pointer-events:none;z-index:4;color:#38bdf8}
@@ -69,7 +69,7 @@ button,.card{background:var(--acc);color:#111;border:0;border-radius:10px;paddin
 #survHud{margin-top:6px;display:inline-flex;align-items:center;gap:8px;background:rgba(12,15,24,.82);border:1px solid rgba(56,189,248,.42);border-radius:10px;padding:4px 10px;font-size:12px;font-weight:700}
 #mapOv{position:fixed;inset:0;background:rgba(4,7,14,.92);z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px}
 #mapOv.h{display:none}
-#fullMap{border:2px solid rgba(56,189,248,.6);border-radius:12px;background:#090d16;max-width:92vw;max-height:70vh}
+#fullMap{border:2px solid rgba(56,189,248,.6);border-radius:12px;background:#000000;max-width:92vw;max-height:70vh}
 .map-legend{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:10px;font-size:12px;color:#cbd5e1;font-weight:700}
 
 
@@ -138,10 +138,10 @@ button,.card{background:var(--acc);color:#111;border:0;border-radius:10px;paddin
   <h2 style="margin:0 0 8px;color:#38bdf8">TACTICAL CITY MAP [M]</h2>
   <canvas id="fullMap" width="460" height="460"></canvas>
   <div class="map-legend">
-    <span style="color:#38bdf8">● Blue Zone (Survivor)</span>
-    <span style="color:#22c55e">● Rescued</span>
-    <span style="color:#facc15">⚑ Yellow Evacuation</span>
-    <span style="color:#ffffff">▲ You</span>
+    <span style="color:#00d4ff">◉ Blue Location</span>
+    <span style="color:#ef4444">◉ You (Red)</span>
+    <span style="color:#22c55e">● Zombie</span>
+    <span style="color:#facc15">⚑ Yellow Flag</span>
   </div>
   <button id="closeMap" style="margin-top:12px">Map Band Karein [M]</button>
 </div>
@@ -3293,90 +3293,90 @@ if($('closeMap'))$('closeMap').onclick=toggleFullMap;
 if(rdc)rdc.onclick=toggleFullMap;
 if($('reloadBtn'))$('reloadBtn').onclick=()=>{if(running)reloadCurrentWeapon();};
 
+function _drawGlowCircle(ctx,x,y,r,coreCol,glowCol,pulse){
+  ctx.save();
+  ctx.shadowColor=glowCol;
+  ctx.shadowBlur=pulse?12:8;
+  ctx.strokeStyle=glowCol;
+  ctx.lineWidth=1.8;
+  ctx.beginPath();ctx.arc(x,y,r+(pulse||0),0,6.3);ctx.stroke();
+  ctx.fillStyle=coreCol;
+  ctx.beginPath();ctx.arc(x,y,r*0.62,0,6.3);ctx.fill();
+  ctx.restore();
+}
+
+function _drawYellowFlag(ctx,x,y,col){
+  ctx.save();
+  ctx.shadowColor=col;
+  ctx.shadowBlur=10;
+  ctx.strokeStyle=col;
+  ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(x-4,y+7);ctx.lineTo(x-4,y-7);ctx.stroke();
+  ctx.fillStyle=col;
+  ctx.beginPath();
+  ctx.moveTo(x-4,y-7);ctx.lineTo(x+7,y-4);ctx.lineTo(x-4,y);ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
 function renderFullMap(){
   if(!fmx)return;
   const SIZ=460, sc=SIZ/W;
+  const pulse=Math.sin(performance.now()*0.006)*1.8;
   fmx.clearRect(0,0,SIZ,SIZ);
-  fmx.fillStyle='#090d16';fmx.fillRect(0,0,SIZ,SIZ);
-  fmx.strokeStyle='rgba(148,163,184,0.18)';fmx.lineWidth=RW*sc;
-  for(let k=1;k<N;k++){
-    const pos=k*P*sc;
-    fmx.beginPath();fmx.moveTo(pos,0);fmx.lineTo(pos,SIZ);fmx.stroke();
-    fmx.beginPath();fmx.moveTo(0,pos);fmx.lineTo(SIZ,pos);fmx.stroke();
-  }
-  if(window._rescueGirls){
-    window._rescueGirls.forEach(g=>{
-      const gx=g.homeX*sc, gz=g.homeZ*sc;
-      fmx.fillStyle=g.rescued?'#22c55e':'#38bdf8';
-      fmx.beginPath();fmx.arc(gx,gz,9,0,6.3);fmx.fill();
-      fmx.strokeStyle='#fff';fmx.lineWidth=1.5;fmx.stroke();
-      fmx.fillStyle='#e2e8f0';fmx.font='bold 10px sans-serif';fmx.textAlign='center';
-      fmx.fillText(g.rescued?(g.alive?'SAFE':'LOST'):('Z'+g.id+' ('+g.guardsAlive+'/4)'),gx,gz-13);
-      if(g.rescued&&g.alive&&g.mesh){
-        fmx.fillStyle=g.dressHex;
-        fmx.beginPath();fmx.arc(g.mesh.position.x*sc,g.mesh.position.z*sc,5,0,6.3);fmx.fill();
+  fmx.fillStyle='#000000';fmx.fillRect(0,0,SIZ,SIZ);
+  // Zombies (Neon Green dots)
+  if(typeof _pzList!=='undefined'){
+    fmx.fillStyle='#22c55e';
+    _pzList.forEach(z=>{
+      if(!z.dead){
+        fmx.beginPath();fmx.arc(z.o.position.x*sc,z.o.position.z*sc,2.2,0,6.3);fmx.fill();
       }
     });
   }
-  fmx.fillStyle=window._evacUnlocked?'#22c55e':'#facc15';
-  fmx.fillRect(EX*sc-8,EZ*sc-8,16,16);
-  fmx.fillStyle='#facc15';fmx.font='bold 11px sans-serif';fmx.textAlign='center';
-  fmx.fillText(window._evacUnlocked?'EVAC OPEN':'EVAC LOCKED',EX*sc,EZ*sc-12);
+  // 4 Glowing Blue Circles
+  if(window._rescueGirls){
+    window._rescueGirls.forEach(g=>{
+      const gx=g.homeX*sc, gz=g.homeZ*sc;
+      _drawGlowCircle(fmx,gx,gz,9,g.rescued?'#4ade80':'#00d4ff',g.rescued?'#22c55e':'#38bdf8',g.rescued?0:pulse);
+    });
+  }
+  // Yellow Flag
+  _drawYellowFlag(fmx,EX*sc,EZ*sc,window._evacUnlocked?'#22c55e':'#facc15');
+  // User Red Circle
   const pp=player.position;
-  fmx.save();fmx.translate(pp.x*sc,pp.z*sc);fmx.rotate(-yaw);
-  fmx.fillStyle='#fff';fmx.beginPath();fmx.moveTo(0,-8);fmx.lineTo(-5,6);fmx.lineTo(5,6);fmx.closePath();fmx.fill();
-  fmx.restore();
+  _drawGlowCircle(fmx,pp.x*sc,pp.z*sc,7.5,'#ff2e2e','#ef4444',pulse*0.6);
 }
 
 function radar(){
-  const pp=player.position,s=Math.sin(yaw),c=Math.cos(yaw);
-  const SIZ=142, H=71;
+  const pp=player.position, SIZ=142, sc=SIZ/W;
+  const pulse=Math.sin(performance.now()*0.006)*1.5;
   rx.clearRect(0,0,SIZ,SIZ);
-  rx.fillStyle='#090d16';rx.fillRect(0,0,SIZ,SIZ);
-  // Subtle tactical grid
-  rx.strokeStyle='rgba(56,189,248,0.12)';rx.lineWidth=1;
-  for(let g=28;g<SIZ;g+=28){
-    rx.beginPath();rx.moveTo(g,0);rx.lineTo(g,SIZ);rx.stroke();
-    rx.beginPath();rx.moveTo(0,g);rx.lineTo(SIZ,g);rx.stroke();
+  rx.fillStyle='#000000';rx.fillRect(0,0,SIZ,SIZ);
+  // Zombies (Neon Green dots)
+  rx.fillStyle='#22c55e';
+  if(typeof _pzList!=='undefined'){
+    for(let i=0;i<_pzList.length;i++){
+      const z=_pzList[i];
+      if(z.dead)continue;
+      rx.beginPath();rx.arc(z.o.position.x*sc,z.o.position.z*sc,1.8,0,6.3);rx.fill();
+    }
   }
-  const dot=(o,col,r)=>{
-    const dx=o.x-pp.x,dz=o.z-pp.z,f=dx*s+dz*c,t=-dx*c+dz*s;
-    const px=H+t*0.95, py=H-f*0.95;
-    if(px<4||px>SIZ-4||py<4||py>SIZ-4)return;
-    rx.fillStyle=col;rx.beginPath();rx.arc(px,py,r*0.65,0,6.3);rx.fill();
-  };
-  const edgeMarker=(wx,wz,col,sz,lbl)=>{
-    const dx=wx-pp.x,dz=wz-pp.z,f=dx*s+dz*c,t=-dx*c+dz*s;
-    const px=Math.max(11,Math.min(SIZ-11,H+t*0.95));
-    const py=Math.max(14,Math.min(SIZ-14,H-f*0.95));
-    rx.fillStyle=col;rx.beginPath();rx.arc(px,py,sz,0,6.3);rx.fill();
-    rx.strokeStyle='#000';rx.lineWidth=1.2;rx.stroke();
-    if(lbl){rx.fillStyle='#fff';rx.font='bold 8px sans-serif';rx.textAlign='center';rx.fillText(lbl,px,py+3);}
-  };
-  mons.forEach(m=>dot(m.o.position,m.big?'#ff00ff':'#ef4444',m.big?6:4));
-  if(typeof _pzList!=='undefined')_pzList.forEach(z=>{if(!z.dead)dot(z.o.position,z.isGateGuard?'#f97316':'#ef4444',z.isGateGuard?5:3.5);});
-  weaponCrates.forEach(w=>dot(w.o.position,'#38bdf8',4.5));
-  powerOrbs.forEach(p=>dot(p.o.position,'#22c55e',4));
+  mons.forEach(m=>{
+    rx.beginPath();rx.arc(m.o.position.x*sc,m.o.position.z*sc,2.2,0,6.3);rx.fill();
+  });
+  // 4 Glowing Blue Circles
   if(window._rescueGirls){
     window._rescueGirls.forEach(g=>{
-      edgeMarker(g.homeX,g.homeZ,g.rescued?'#22c55e':'#38bdf8',6.5,g.rescued?'✓':'Z'+g.id);
-      if(g.rescued&&g.alive&&g.mesh)dot(g.mesh.position,g.dressHex,5);
+      const gx=Math.max(10,Math.min(SIZ-10,g.homeX*sc));
+      const gz=Math.max(10,Math.min(SIZ-10,g.homeZ*sc));
+      _drawGlowCircle(rx,gx,gz,6,g.rescued?'#4ade80':'#00d4ff',g.rescued?'#22c55e':'#38bdf8',g.rescued?0:pulse);
     });
   }
-  edgeMarker(EX,EZ,window._evacUnlocked?'#22c55e':'#facc15',7,'⚑');
-  // Player vision cone + arrow
-  rx.fillStyle='rgba(255,255,255,0.14)';
-  rx.beginPath();rx.moveTo(H,H);rx.lineTo(H-14,H-26);rx.lineTo(H+14,H-26);rx.closePath();rx.fill();
-  rx.fillStyle='#ffffff';rx.beginPath();rx.moveTo(H,H-8);rx.lineTo(H-5.5,H+6);rx.lineTo(H+5.5,H+6);rx.closePath();rx.fill();
-  // Corner brackets + N & [M] tags
-  rx.strokeStyle='#38bdf8';rx.lineWidth=2;
-  [[2,14,2,2,14,2],[SIZ-14,2,SIZ-2,2,SIZ-2,14],[2,SIZ-14,2,SIZ-2,14,SIZ-2],[SIZ-14,SIZ-2,SIZ-2,SIZ-2,SIZ-2,SIZ-14]].forEach(b=>{
-    rx.beginPath();rx.moveTo(b[0],b[1]);rx.lineTo(b[2],b[3]);rx.lineTo(b[4],b[5]);rx.stroke();
-  });
-  rx.fillStyle='rgba(15,23,42,0.85)';rx.fillRect(H-9,2,18,12);
-  rx.fillStyle='#38bdf8';rx.font='bold 9px sans-serif';rx.textAlign='center';rx.fillText('N',H,11);
-  rx.fillStyle='rgba(15,23,42,0.85)';rx.fillRect(SIZ-44,SIZ-14,42,12);
-  rx.fillStyle='#cbd5e1';rx.font='bold 8px sans-serif';rx.fillText('[M] MAP',SIZ-23,SIZ-5);
+  // Yellow Flag
+  _drawYellowFlag(rx,Math.max(12,Math.min(SIZ-12,EX*sc)),Math.max(12,Math.min(SIZ-12,EZ*sc)),window._evacUnlocked?'#22c55e':'#facc15');
+  // User Glowing Red Circle
+  _drawGlowCircle(rx,Math.max(8,Math.min(SIZ-8,pp.x*sc)),Math.max(8,Math.min(SIZ-8,pp.z*sc)),5.2,'#ff2e2e','#ef4444',pulse*0.5);
   if(fullMapOpen)renderFullMap();
 }
 
