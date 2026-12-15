@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="hi"><head><meta charset="utf-8">
-<title>Mumbai Nightfall</title>
+<title>DEADLINE: LAST SOLDIER</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#07080b;--fg:#eceef4;--acc:#ffb020}
@@ -96,6 +96,21 @@ button,.card{background:var(--acc);color:#111;border:0;border-radius:10px;paddin
 @media (hover:hover) and (pointer:fine){
   #fireBtn,#scopeBtn,#reloadBtn,#js,#arr,#warr{display:none!important}
 }
+
+#start{background:linear-gradient(95deg,rgba(5,8,15,.68) 0%,rgba(5,8,15,.22) 44%,rgba(5,8,15,.92) 72%,rgba(5,8,15,.97) 100%);justify-content:space-between;align-items:stretch;flex-direction:row;padding:22px 28px;text-align:left}
+.lb-left{display:flex;flex-direction:column;justify-content:space-between;max-width:420px;pointer-events:none}
+.lb-title{font-size:clamp(28px,3.6vw,44px);font-weight:900;letter-spacing:1.5px;line-height:1.05;color:#f8fafc;text-shadow:0 4px 20px rgba(0,0,0,.85)}
+.lb-title span{color:#38bdf8;display:block;font-size:clamp(16px,2vw,24px);letter-spacing:3px;margin-top:4px}
+.lb-badge{display:inline-flex;align-items:center;gap:10px;background:rgba(15,23,42,.82);border:1px solid rgba(250,204,21,.45);border-radius:10px;padding:8px 14px;width:fit-content;margin-top:12px;backdrop-filter:blur(6px)}
+.lb-right{width:min(410px,92vw);background:rgba(10,15,28,.88);border:1px solid rgba(56,189,248,.42);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;backdrop-filter:blur(10px);box-shadow:0 18px 45px rgba(0,0,0,.7);overflow-y:auto}
+.lb-sec{background:rgba(15,23,42,.72);border:1px solid rgba(148,163,184,.18);border-radius:10px;padding:10px 12px}
+.lb-sec h3{margin:0 0 6px;font-size:12px;letter-spacing:.9px;color:#facc15;text-transform:uppercase}
+.lb-guide{display:grid;grid-template-columns:1fr 1fr;gap:5px 10px;font-size:11px;color:#cbd5e1}
+.lb-guide b{color:#38bdf8}
+#go{background:linear-gradient(180deg,#facc15,#d97706);color:#090d16;font-size:16px;font-weight:900;letter-spacing:1px;padding:13px 20px;border-radius:10px;width:100%;box-shadow:0 0 22px rgba(250,204,21,.4);text-transform:uppercase}
+#go:hover{filter:brightness(1.08)}
+#dropBanner{position:fixed;top:64px;left:50%;transform:translateX(-50%);background:rgba(9,13,22,.88);border:1.5px solid #facc15;border-radius:10px;padding:8px 18px;font-size:14px;font-weight:900;color:#facc15;z-index:12;display:none;letter-spacing:.8px}
+@media(max-width:760px){#start{flex-direction:column;padding:14px}.lb-left{margin-bottom:10px}.lb-right{width:100%}}
 </style></head><body>
 <div id="blastFlash" style="position:fixed;inset:0;background:#ffd9a0;opacity:0;pointer-events:none;z-index:5"></div>
 <div id="dmgFlash"></div>
@@ -128,12 +143,55 @@ button,.card{background:var(--acc);color:#111;border:0;border-radius:10px;paddin
 <canvas id="rd" width="142" height="142"></canvas>
 <div id="js"><i></i></div>
 
-<div class="ov" id="start"><h1>MUMBAI NIGHTFALL</h1>
-<p><b>MISSION: RESCUE THE SURVIVORS</b><br>
-4 girls alag-alag <b>Blue Locations</b> par phansi hui hain (har gate ke bahar 4 Gate Guard zombies hain). Unhe maaro, gate kholo, aur 4 survivors ko <b>Yellow Flag (Evacuation Point)</b> tak lao!<br>
-<b>Shuruat:</b> Free Pistol (24 bullets, 12/mag). Zombies maar kar coins kamao: <b>AK-47 (200c)</b>, <b>Missile Gun (400c)</b>, aur <b>Bulletproof Vest (100c)</b> khareedo!<br>
-<b>Controls:</b> WASD Move · Space/F Fire · <b>R</b> Reload · <b>U</b> Weapon House · <b>M</b> Full Map</p>
-<button id="go">Mission Shuru Karein</button></div>
+<div class="ov" id="start">
+  <div class="lb-left">
+    <div>
+      <div class="lb-title">DEADLINE<span>LAST SOLDIER</span></div>
+      <div class="lb-badge">
+        <span style="font-size:20px">💎</span>
+        <div>
+          <div style="font-size:11px;font-weight:900;color:#facc15;letter-spacing:.6px">THE BEST SOLDIER</div>
+          <div style="font-size:10px;color:#94a3b8">Ruby Record: Beat Gold Medal + Lowest Deaths</div>
+        </div>
+      </div>
+    </div>
+    <div style="font-size:11px;color:#94a3b8;background:rgba(9,13,22,.72);padding:6px 10px;border-radius:8px;width:fit-content">
+      Starting Gear: <b style="color:#fde047">Pistol (24 Bullets · 12/Mag)</b> · <b style="color:#38bdf8">0 Coins</b>
+    </div>
+  </div>
+
+  <div class="lb-right">
+    <div class="lb-sec">
+      <h3>Mission: Rescue The Survivors</h3>
+      <div style="font-size:12px;color:#e2e8f0;line-height:1.45">
+        • Map par <b style="color:#38bdf8">4 Blue Locations</b> hain — har gate ke bahar <b>4 Gate Guard Zombies</b> hain.<br>
+        • Pehle 4 guards ko maaro, phir gate khol kar <b>4 Girls</b> ko rescue karo.<br>
+        • Sabhi 4 rescue hone ke baad <b style="color:#facc15">Yellow Flag (Evacuation Gate)</b> khulega — wahan pahunch kar mission complete karo!
+      </div>
+    </div>
+    <div class="lb-sec">
+      <h3>Kaise Khein (Controls Guide)</h3>
+      <div class="lb-guide">
+        <div><b>W A S D</b> : Move</div>
+        <div><b>Mouse / Q-E</b> : Aim &amp; Look</div>
+        <div><b>Space / F / Click</b> : Fire</div>
+        <div><b>R</b> : Reload Mag</div>
+        <div><b>Z</b> : Scope Zoom</div>
+        <div><b>Shift / J</b> : Jump</div>
+        <div><b>U</b> : Weapon House</div>
+        <div><b>M</b> : Full Black Map</div>
+      </div>
+    </div>
+    <div class="lb-sec" style="padding:8px 12px">
+      <h3>Weapon House &amp; Armor</h3>
+      <div style="font-size:11px;color:#cbd5e1;line-height:1.4">
+        <b>AK-47:</b> 200c (100/load) · <b>Missile Gun:</b> 400c (12/load) · <b>Bulletproof Vest:</b> 100c (Girls ki safety ke liye)
+      </div>
+    </div>
+    <button id="go">START MISSION</button>
+  </div>
+</div>
+<div id="dropBanner"></div>
 <div id="mapOv" class="h">
   <h2 style="margin:0 0 8px;color:#38bdf8">TACTICAL CITY MAP [M]</h2>
   <canvas id="fullMap" width="460" height="460"></canvas>
@@ -3275,7 +3333,49 @@ function tick(now){
   shake*=.9;plL.position.set(pp.x,5,pp.z);
   updatePassiveZombies(dt);
   updateGlbBlastVfx(dt);
-  updateSmartCamera(dt,pp);
+  if(_dropState){
+    _dropState.t+=dt;
+    if(_dropState.phase==='heli'){
+      const p=_dropState.t/2.4;
+      _dropState.hx=145+(210-145)*Math.min(1,p);
+      _dropState.hz=145+(210-145)*Math.min(1,p);
+      _heliObj.position.set(_dropState.hx,62,_dropState.hz);
+      _heliObj.rotation.y=Math.PI/4;
+      const rot=_heliObj.getObjectByName('rotor');if(rot)rot.rotation.y+=dt*22;
+      cam.position.set(_dropState.hx-16,66,_dropState.hz-16);
+      cam.lookAt(_dropState.hx+18,12,_dropState.hz+18);
+      if(_dropState.t>=2.4||keys['f']||keys[' ']){
+        _dropState.phase='chute';_dropState.t=0;
+        _heliObj.visible=false;_chuteObj.visible=true;
+        player.position.set(_dropState.hx,56,_dropState.hz);
+        const db=$('dropBanner');if(db)db.textContent='🪂 PARACHUTE LANDING...';
+      }
+    }else if(_dropState.phase==='chute'){
+      const p=Math.min(1,_dropState.t/2.4);
+      const py=56*(1-p);
+      const px=_dropState.hx+(210-_dropState.hx)*p;
+      const pz=_dropState.hz+(210-_dropState.hz)*p;
+      player.position.set(px,py,pz);
+      _chuteObj.position.set(px,py,pz);
+      cam.position.set(px-10,py+9,pz-10);
+      cam.lookAt(px,py+2,pz);
+      if(p>=1){
+        _chuteObj.visible=false;_dropState=null;
+        player.position.set(210,0,210);
+        const db=$('dropBanner');if(db)db.style.display='none';
+        running=true;
+        hint('MISSION SHURU! 4 Blue Locations par Girls ko rescue karein!',2.8);
+      }
+    }
+  }else if(!running&&!$('start').classList.contains('h')){
+    // Live 3D Soldier framed on left-center behind Tactical Lobby
+    player.position.set(210,0,210);
+    player.rotation.y=0.35;
+    cam.position.set(213.8,4.6,217.5);
+    cam.lookAt(212.2,3.6,210);
+  }else{
+    updateSmartCamera(dt,pp);
+  }
   updateWeaponRedDot();
   ren.render(scene,cam);
 }
@@ -3701,7 +3801,35 @@ addEventListener('pointermove',e=>{
 const fin=e=>{if(e.pointerId===lid)lid=null;if(e.pointerId===jid){jid=null;org=null;stick={x:0,y:0};js.style.display='none'}};
 addEventListener('pointerup',fin);addEventListener('pointercancel',fin);
 
-function begin(){initWeaponSfx();initGlbBlastVfx();reset();$('start').classList.add('h');$('over').classList.add('h');$('upg').classList.add('h');running=true;paused=false;preloadWeaponTextures()}
+let _dropState=null,_heliObj=null,_chuteObj=null;
+function _ensureDropModels(){
+  if(!_heliObj){
+    _heliObj=new THREE.Group();
+    const body=new THREE.Mesh(new THREE.BoxGeometry(4.2,2.4,9.5),std(0x1e293b,.5,.4));
+    _heliObj.add(body);
+    const tail=new THREE.Mesh(new THREE.BoxGeometry(1.0,1.0,6.5),std(0x334155,.5,.4));
+    tail.position.set(0,0.4,7.2);_heliObj.add(tail);
+    const rotor=new THREE.Mesh(new THREE.BoxGeometry(14,0.18,0.6),std(0x94a3b8,.3,.6));
+    rotor.position.set(0,1.6,0);rotor.name='rotor';_heliObj.add(rotor);
+    _heliObj.visible=false;scene.add(_heliObj);
+  }
+  if(!_chuteObj){
+    _chuteObj=new THREE.Group();
+    const canopy=new THREE.Mesh(new THREE.SphereGeometry(3.4,14,8,0,Math.PI*2,0,Math.PI*0.5),std(0x38bdf8,.7,.1,{side:THREE.DoubleSide}));
+    canopy.position.y=7.2;_chuteObj.add(canopy);
+    _chuteObj.visible=false;scene.add(_chuteObj);
+  }
+}
+function begin(){
+  initWeaponSfx();initGlbBlastVfx();reset();
+  $('start').classList.add('h');$('over').classList.add('h');$('upg').classList.add('h');
+  preloadWeaponTextures();
+  _ensureDropModels();
+  _dropState={phase:'heli',t:0,hx:145,hz:145};
+  _heliObj.visible=true;_chuteObj.visible=false;
+  const db=$('dropBanner');if(db){db.style.display='block';db.textContent='🚁 HELICOPTER FLYOVER — PRESS [F] TO JUMP!';}
+  running=false;paused=false;
+}
 $('go').onclick=begin;$('again').onclick=begin;
 // ---- ZERO-HANG 45-CLONE ZOMBIE HORDE (3 Types: Biter / Long-Arm / Grabber + Head/Heart/Wound + Flying Coins + Missile Blast) ----
 const _PZ_BASE='https://raw.githubusercontent.com/afnankhan123456/the-last-shadow/main/tls/textures/modal/';
