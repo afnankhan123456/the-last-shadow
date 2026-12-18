@@ -335,26 +335,35 @@ let soldierWrap=null,soldierBaseY=.65;
 function _buildMixamoClipFromJson(d){
 const tr=[],ts=d.t||[0];
 const bMap={};
-if(keptSoldier)keptSoldier.traverse(n=>{if(n.isBone){bMap[n.name]=n.name;const nc=n.name.replace(":","");bMap[nc]=n.name}});
+if(keptSoldier)keptSoldier.traverse(n=>{if(n.isBone){bMap[n.name]=n.name;bMap[n.name.replace(":","")]=n.name}});
 const resolveName=nm=>bMap[nm]||bMap[nm.replace(":","")]||nm;
 if(d.q){
 for(const nm in d.q){
-const v=d.q[nm];
+const v=d.q[nm].slice();
 const rn=resolveName(nm);
+// Only align Hips.quaternion if the soldier rig expects the -90° X axis convention (matches idle clip!)
+if(rn.endsWith("Hips")){
+try{
+const idleAct=(typeof playerActions!=="undefined"&&playerActions)&&(playerActions.idle||playerActions.Idle);
+const idleTr=idleAct&&idleAct.getClip&&idleAct.getClip().tracks.find(t=>t.name.endsWith("Hips.quaternion"));
+if(idleTr&&idleTr.values.length>=4){
+const qi=new THREE.Quaternion(idleTr.values[0],idleTr.values[1],idleTr.values[2],idleTr.values[3]);
+const qRaw=new THREE.Quaternion(v[0],v[1],v[2],v[3]);
+const rxN=new THREE.Quaternion(-Math.SQRT1_2,0,0,Math.SQRT1_2);
+const qRot=qRaw.clone().premultiply(rxN);
+// Pick whichever orientation aligns closer to soldierModel's own working idle Hips quaternion!
+if(Math.abs(qRot.dot(qi))>Math.abs(qRaw.dot(qi))){
+for(let i=0;i<v.length;i+=4){const q=new THREE.Quaternion(v[i],v[i+1],v[i+2],v[i+3]).premultiply(rxN);v[i]=q.x;v[i+1]=q.y;v[i+2]=q.z;v[i+3]=q.w}
+}
+}
+}catch(e){}
+}
 if(v.length===4)tr.push(new THREE.QuaternionKeyframeTrack(rn+".quaternion",[0],v));
 else tr.push(new THREE.QuaternionKeyframeTrack(rn+".quaternion",ts,v));
 }
 }
-if(d.p){
-for(const nm in d.p){
-const v=d.p[nm];
-const rn=resolveName(nm);
-tr.push(new THREE.VectorKeyframeTrack(rn+".position",ts,v));
-}
-}
-let clip=new THREE.AnimationClip("standing_idle",d.dur||6,tr);
-if(typeof cleanMixamoClip==="function")try{clip=cleanMixamoClip(clip)}catch(e){}
-return clip;
+// NO Hips.position track -> soldier feet stay 100% locked on the wooden stage at y=0.65!
+return new THREE.AnimationClip("standing_idle",d.dur||6,tr);
 }
 if(keptSoldier){
 if(keptSoldier.parent)keptSoldier.parent.remove(keptSoldier);
