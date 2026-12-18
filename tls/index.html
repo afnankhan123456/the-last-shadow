@@ -330,41 +330,8 @@ const hr=new THREE.Mesh(geoHair,hM);hr.position.set(0,.025,-.015);hr.rotation.x=
 for(const sx of[-.16,.16]){const er=new THREE.Mesh(geoEar,skinM);er.position.set(sx,-.01,0);hG.add(er)}
 S2.add(g);aud.push([g,hG,Math.random()*6.28]);
 }
-// Real 3D Soldier on stage — loads tiny external standing_idle.json (39.7 KB, zero bloat!)
+// Real 3D Soldier on stage — uses the main game's already-cleaned idle animation (no external fetch, zero lag!)
 let soldierWrap=null,soldierBaseY=.65;
-function _buildMixamoClipFromJson(d){
-const tr=[],ts=d.t||[0];
-const bMap={};
-if(keptSoldier)keptSoldier.traverse(n=>{if(n.isBone){bMap[n.name]=n.name;bMap[n.name.replace(":","")]=n.name}});
-const resolveName=nm=>bMap[nm]||bMap[nm.replace(":","")]||nm;
-if(d.q){
-for(const nm in d.q){
-const v=d.q[nm].slice();
-const rn=resolveName(nm);
-// Only align Hips.quaternion if the soldier rig expects the -90° X axis convention (matches idle clip!)
-if(rn.endsWith("Hips")){
-try{
-const idleAct=(typeof playerActions!=="undefined"&&playerActions)&&(playerActions.idle||playerActions.Idle);
-const idleTr=idleAct&&idleAct.getClip&&idleAct.getClip().tracks.find(t=>t.name.endsWith("Hips.quaternion"));
-if(idleTr&&idleTr.values.length>=4){
-const qi=new THREE.Quaternion(idleTr.values[0],idleTr.values[1],idleTr.values[2],idleTr.values[3]);
-const qRaw=new THREE.Quaternion(v[0],v[1],v[2],v[3]);
-const rxN=new THREE.Quaternion(-Math.SQRT1_2,0,0,Math.SQRT1_2);
-const qRot=qRaw.clone().premultiply(rxN);
-// Pick whichever orientation aligns closer to soldierModel's own working idle Hips quaternion!
-if(Math.abs(qRot.dot(qi))>Math.abs(qRaw.dot(qi))){
-for(let i=0;i<v.length;i+=4){const q=new THREE.Quaternion(v[i],v[i+1],v[i+2],v[i+3]).premultiply(rxN);v[i]=q.x;v[i+1]=q.y;v[i+2]=q.z;v[i+3]=q.w}
-}
-}
-}catch(e){}
-}
-if(v.length===4)tr.push(new THREE.QuaternionKeyframeTrack(rn+".quaternion",[0],v));
-else tr.push(new THREE.QuaternionKeyframeTrack(rn+".quaternion",ts,v));
-}
-}
-// NO Hips.position track -> soldier feet stay 100% locked on the wooden stage at y=0.65!
-return new THREE.AnimationClip("standing_idle",d.dur||6,tr);
-}
 if(keptSoldier){
 if(keptSoldier.parent)keptSoldier.parent.remove(keptSoldier);
 try{
@@ -386,20 +353,7 @@ n.visible=!0;n.frustumCulled=!1;n.castShadow=!0;n.receiveShadow=!0;
 }
 });
 soldierWrap=keptSoldier;S2.add(soldierWrap);
-try{if(typeof playerActions!=="undefined"&&playerActions){const idle=playerActions.idle||playerActions.Idle||Object.values(playerActions)[0];if(idle){for(const k in playerActions)if(playerActions[k]!==idle)playerActions[k].stop();idle.reset().play();if(typeof playerMixer!=="undefined"&&playerMixer)playerMixer.update(0)}}}catch(e){}
-// Load external optimized Standing Idle animation (39.7 KB) — zero bloat inside index.html!
-if(typeof playerMixer!=="undefined"&&playerMixer){
-fetch("./standing_idle.json").then(r=>r.ok?r.json():null).then(d=>{
-if(!d||!playerMixer)return;
-const clip=_buildMixamoClipFromJson(d);
-const act=playerMixer.clipAction(clip);
-act.setLoop(THREE.LoopRepeat,1/0);
-act.reset().play();
-if(typeof playerActions!=="undefined"&&playerActions){
-for(const k in playerActions)if(playerActions[k]&&playerActions[k]!==act)try{playerActions[k].fadeOut(.25)}catch(e){}
-}
-}).catch(()=>{});
-}
+try{if(typeof playerActions!=="undefined"&&playerActions){const idle=playerActions.idle||playerActions.Idle||Object.values(playerActions)[0];if(idle){for(const k in playerActions)if(playerActions[k]&&playerActions[k]!==idle)playerActions[k].stop();idle.enabled=!0;idle.setEffectiveWeight(1);idle.setLoop(THREE.LoopRepeat,Infinity);idle.reset().play();if(typeof playerMixer!=="undefined"&&playerMixer)playerMixer.update(0)}}}catch(e){}
 }else{
 const fb=new THREE.Group();fb.position.set(0,.65,-2);
 box(.65,.95,.35,M(0x4b5d3a),0,1.25,0,fb);
