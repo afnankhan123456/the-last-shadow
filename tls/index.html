@@ -330,21 +330,31 @@ const hr=new THREE.Mesh(geoHair,hM);hr.position.set(0,.025,-.015);hr.rotation.x=
 for(const sx of[-.16,.16]){const er=new THREE.Mesh(geoEar,skinM);er.position.set(sx,-.01,0);hG.add(er)}
 S2.add(g);aud.push([g,hG,Math.random()*6.28]);
 }
-// Real 3D Soldier on stage: clean uniform + upright military attention pose
-let soldierWrap=null,soldierBaseY=.65,sB={};
-function aimBoneWorld(bone,child,targetDir){
-if(!bone||!child||!bone.parent)return;
-const p0=new THREE.Vector3(),p1=new THREE.Vector3();
-bone.getWorldPosition(p0);child.getWorldPosition(p1);
-const cur=p1.sub(p0);if(cur.lengthSq()<1e-6)return;
-cur.normalize();
-const tDir=targetDir.clone().normalize();
-const qDeltaW=new THREE.Quaternion().setFromUnitVectors(cur,tDir);
-const qParentW=new THREE.Quaternion();bone.parent.getWorldQuaternion(qParentW);
-const qBoneW=new THREE.Quaternion();bone.getWorldQuaternion(qBoneW);
-qBoneW.premultiply(qDeltaW);
-bone.quaternion.copy(qParentW.invert().multiply(qBoneW));
-bone.updateMatrixWorld(!0);
+// Real 3D Soldier on stage — loads tiny external standing_idle.json (39.7 KB, zero bloat!)
+let soldierWrap=null,soldierBaseY=.65;
+function _buildMixamoClipFromJson(d){
+const tr=[],ts=d.t||[0];
+const bMap={};
+if(keptSoldier)keptSoldier.traverse(n=>{if(n.isBone){bMap[n.name]=n.name;const nc=n.name.replace(":","");bMap[nc]=n.name}});
+const resolveName=nm=>bMap[nm]||bMap[nm.replace(":","")]||nm;
+if(d.q){
+for(const nm in d.q){
+const v=d.q[nm];
+const rn=resolveName(nm);
+if(v.length===4)tr.push(new THREE.QuaternionKeyframeTrack(rn+".quaternion",[0],v));
+else tr.push(new THREE.QuaternionKeyframeTrack(rn+".quaternion",ts,v));
+}
+}
+if(d.p){
+for(const nm in d.p){
+const v=d.p[nm];
+const rn=resolveName(nm);
+tr.push(new THREE.VectorKeyframeTrack(rn+".position",ts,v));
+}
+}
+let clip=new THREE.AnimationClip("standing_idle",d.dur||6,tr);
+if(typeof cleanMixamoClip==="function")try{clip=cleanMixamoClip(clip)}catch(e){}
+return clip;
 }
 if(keptSoldier){
 if(keptSoldier.parent)keptSoldier.parent.remove(keptSoldier);
@@ -368,22 +378,19 @@ n.visible=!0;n.frustumCulled=!1;n.castShadow=!0;n.receiveShadow=!0;
 });
 soldierWrap=keptSoldier;S2.add(soldierWrap);
 try{if(typeof playerActions!=="undefined"&&playerActions){const idle=playerActions.idle||playerActions.Idle||Object.values(playerActions)[0];if(idle){for(const k in playerActions)if(playerActions[k]!==idle)playerActions[k].stop();idle.reset().play();if(typeof playerMixer!=="undefined"&&playerMixer)playerMixer.update(0)}}}catch(e){}
-const getB=(...names)=>{let f=null;keptSoldier.traverse(n=>{if(!f&&n.isBone&&names.includes(n.name))f=n});return f};
-sB={
-lArm:getB("mixamorig:LeftArm","mixamorigLeftArm"),
-lFore:getB("mixamorig:LeftForeArm","mixamorigLeftForeArm"),
-lHand:getB("mixamorig:LeftHand","mixamorigLeftHand"),
-rArm:getB("mixamorig:RightArm","mixamorigRightArm"),
-rFore:getB("mixamorig:RightForeArm","mixamorigRightForeArm"),
-rHand:getB("mixamorig:RightHand","mixamorigRightHand"),
-lUp:getB("mixamorig:LeftUpLeg","mixamorigLeftUpLeg"),
-lLeg:getB("mixamorig:LeftLeg","mixamorigLeftLeg"),
-lFoot:getB("mixamorig:LeftFoot","mixamorigLeftFoot"),
-rUp:getB("mixamorig:RightUpLeg","mixamorigRightUpLeg"),
-rLeg:getB("mixamorig:RightLeg","mixamorigRightLeg"),
-rFoot:getB("mixamorig:RightFoot","mixamorigRightFoot"),
-head:getB("mixamorig:Head","mixamorigHead")
-};
+// Load external optimized Standing Idle animation (39.7 KB) — zero bloat inside index.html!
+if(typeof playerMixer!=="undefined"&&playerMixer){
+fetch("./standing_idle.json").then(r=>r.ok?r.json():null).then(d=>{
+if(!d||!playerMixer)return;
+const clip=_buildMixamoClipFromJson(d);
+const act=playerMixer.clipAction(clip);
+act.setLoop(THREE.LoopRepeat,1/0);
+act.reset().play();
+if(typeof playerActions!=="undefined"&&playerActions){
+for(const k in playerActions)if(playerActions[k]&&playerActions[k]!==act)try{playerActions[k].fadeOut(.25)}catch(e){}
+}
+}).catch(()=>{});
+}
 }else{
 const fb=new THREE.Group();fb.position.set(0,.65,-2);
 box(.65,.95,.35,M(0x4b5d3a),0,1.25,0,fb);
@@ -469,17 +476,9 @@ C2.position.set(Math.sin(k*.22)*1.05+(Math.random()-.5)*shake,2.55+(Math.random(
 shake*=.93;C2.lookAt(0,1.75,-2);
 try{if(typeof playerMixer!=="undefined"&&playerMixer)playerMixer.update(dt)}catch(e){}
 if(soldierWrap){
-soldierWrap.position.x=0;soldierWrap.position.z=-2;
-if(mode===1){soldierWrap.rotation.set(0,0,hit*Math.sin(k*42)*.07);soldierWrap.position.y=soldierBaseY}
-else{soldierWrap.rotation.set(0,0,0);soldierWrap.position.y=soldierBaseY+(mode>=2?Math.sin(k*2.6)*.008:0)}
-try{
-soldierWrap.updateMatrixWorld(!0);
-if(sB.lArm&&sB.lFore){aimBoneWorld(sB.lArm,sB.lFore,new THREE.Vector3(.16,-1,.02));if(sB.lHand)aimBoneWorld(sB.lFore,sB.lHand,new THREE.Vector3(.08,-1,.06))}
-if(sB.rArm&&sB.rFore){aimBoneWorld(sB.rArm,sB.rFore,new THREE.Vector3(-.16,-1,.02));if(sB.rHand)aimBoneWorld(sB.rFore,sB.rHand,new THREE.Vector3(-.08,-1,.06))}
-if(sB.lUp&&sB.lLeg){aimBoneWorld(sB.lUp,sB.lLeg,new THREE.Vector3(.04,-1,0));if(sB.lFoot)aimBoneWorld(sB.lLeg,sB.lFoot,new THREE.Vector3(.02,-1,0))}
-if(sB.rUp&&sB.rLeg){aimBoneWorld(sB.rUp,sB.rLeg,new THREE.Vector3(-.04,-1,0));if(sB.rFoot)aimBoneWorld(sB.rLeg,sB.rFoot,new THREE.Vector3(-.02,-1,0))}
-if(sB.head&&mode===1){sB.head.rotation.x=.22+Math.sin(k*1.6)*.03}
-}catch(e){}
+soldierWrap.position.x=0;soldierWrap.position.z=-2;soldierWrap.position.y=soldierBaseY;
+if(mode===1){soldierWrap.rotation.set(0,0,hit*Math.sin(k*9)*.022)}
+else{soldierWrap.rotation.set(0,0,0)}
 }
 for(const ga of girlActors){
 if(ga.mixer)try{ga.mixer.update(dt)}catch(e){}
