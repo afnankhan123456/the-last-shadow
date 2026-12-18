@@ -330,16 +330,79 @@ const hr=new THREE.Mesh(geoHair,hM);hr.position.set(0,.025,-.015);hr.rotation.x=
 for(const sx of[-.16,.16]){const er=new THREE.Mesh(geoEar,skinM);er.position.set(sx,-.01,0);hG.add(er)}
 S2.add(g);aud.push([g,hG,Math.random()*6.28]);
 }
-// Real 3D Soldier on stage (direct scale=0.50 — NO Box3.setFromObject SkinnedMesh bug!)
-let soldierWrap=null,soldierBaseY=.65;
+// Real 3D Soldier on stage — military Attention ("Saavdhan") pose + NO wound decals!
+let soldierWrap=null,soldierBaseY=.65,soldierHeadBone=null,soldierChestBone=null,soldierStandPose=!1;
+function aimBoneWorld(bone,child,targetWorldDir){
+if(!bone||!child||!bone.parent)return;
+bone.updateMatrixWorld(!0);
+const p0=new THREE.Vector3(),p1=new THREE.Vector3();
+bone.getWorldPosition(p0);child.getWorldPosition(p1);
+const cur=p1.sub(p0);if(cur.lengthSq()<1e-6)return;
+cur.normalize();
+const tDir=targetWorldDir.clone().normalize();
+const qDeltaW=new THREE.Quaternion().setFromUnitVectors(cur,tDir);
+const qParentW=new THREE.Quaternion();bone.parent.getWorldQuaternion(qParentW);
+const qBoneW=new THREE.Quaternion();bone.getWorldQuaternion(qBoneW);
+qBoneW.premultiply(qDeltaW);
+bone.quaternion.copy(qParentW.invert().multiply(qBoneW));
+bone.updateMatrixWorld(!0);
+}
 if(keptSoldier){
 if(keptSoldier.parent)keptSoldier.parent.remove(keptSoldier);
 keptSoldier.visible=!0;keptSoldier.position.set(0,.65,-2);keptSoldier.rotation.set(0,0,0);keptSoldier.scale.setScalar(.50);
+// 1. Permanently hide & remove bullet wound decals from soldier in Award Room
+try{
+if(typeof _soldierWoundF!=="undefined"&&_soldierWoundF){_soldierWoundF.visible=!1;if(_soldierWoundF.parent)_soldierWoundF.parent.remove(_soldierWoundF)}
+if(typeof _soldierWoundB!=="undefined"&&_soldierWoundB){_soldierWoundB.visible=!1;if(_soldierWoundB.parent)_soldierWoundB.parent.remove(_soldierWoundB)}
+}catch(e){}
+// 2. Stop combat animation mixer so soldier does NOT crouch/aim invisible gun
+try{if(typeof playerMixer!=="undefined"&&playerMixer){playerMixer.stopAllAction();playerMixer.uncacheRoot(keptSoldier)}}catch(e){}
 try{if(typeof soldierModel!=="undefined"&&soldierModel){soldierModel.visible=!0;soldierModel.position.set(0,0,0);soldierModel.rotation.set(0,0,0);soldierModel.scale.setScalar(4)}}catch(e){}
-keptSoldier.traverse(n=>{if(n.isMesh){n.visible=!0;n.frustumCulled=!1;n.castShadow=!0;n.receiveShadow=!0}});
-try{if(keptSoldier.userData&&keptSoldier.userData.handMount)keptSoldier.userData.handMount.visible=!1}catch(e){}
-soldierWrap=keptSoldier;S2.add(soldierWrap);
-try{if(typeof playerActions!=="undefined"&&playerActions){const idle=playerActions.idle||playerActions.Idle||Object.values(playerActions)[0];if(idle){for(const k in playerActions)if(playerActions[k]!==idle)playerActions[k].stop();idle.reset().play();if(typeof playerMixer!=="undefined"&&playerMixer)playerMixer.update(0)}}}catch(e){}
+// 3. Make meshes visible (skip any wound/blood decal or weapon handMount)
+const hm=(keptSoldier.userData&&keptSoldier.userData.handMount)||null;
+if(hm)hm.visible=!1;
+keptSoldier.traverse(n=>{
+if(n===hm)return;
+if(n.isMesh){
+const nm=(n.name||"").toLowerCase();
+const isWound=(typeof _soldierWoundF!=="undefined"&&n===_soldierWoundF)||(typeof _soldierWoundB!=="undefined"&&n===_soldierWoundB)||nm.includes("wound")||nm.includes("blood");
+if(isWound){n.visible=!1;return}
+// skip meshes inside handMount
+let pr=n.parent;while(pr){if(pr===hm){n.visible=!1;return}pr=pr.parent}
+n.visible=!0;n.frustumCulled=!1;n.castShadow=!0;n.receiveShadow=!0;
+if(n.isSkinnedMesh&&n.skeleton){try{n.skeleton.pose()}catch(e){}}
+}
+});
+// 4. Reset to straight upright military attention pose ("Saavdhan") using world-space bone aiming
+const getB=(...names)=>{let f=null;keptSoldier.traverse(n=>{if(!f&&n.isBone&&names.includes(n.name))f=n});return f};
+const lArm=getB("mixamorig:LeftArm","mixamorigLeftArm");
+const lFore=getB("mixamorig:LeftForeArm","mixamorigLeftForeArm");
+const lHand=getB("mixamorig:LeftHand","mixamorigLeftHand");
+const rArm=getB("mixamorig:RightArm","mixamorigRightArm");
+const rFore=getB("mixamorig:RightForeArm","mixamorigRightForeArm");
+const rHand=getB("mixamorig:RightHand","mixamorigRightHand");
+const lUp=getB("mixamorig:LeftUpLeg","mixamorigLeftUpLeg");
+const lLeg=getB("mixamorig:LeftLeg","mixamorigLeftLeg");
+const rUp=getB("mixamorig:RightUpLeg","mixamorigRightUpLeg");
+const rLeg=getB("mixamorig:RightLeg","mixamorigRightLeg");
+soldierHeadBone=getB("mixamorig:Head","mixamorigHead");
+soldierChestBone=getB("mixamorig:Spine1","mixamorigSpine1","mixamorig:Spine2","mixamorigSpine2");
+keptSoldier.updateMatrixWorld(!0);
+if(lArm&&lFore){
+// Bring both arms cleanly down alongside torso (proud military attention)
+aimBoneWorld(lArm,lFore,new THREE.Vector3(.16,-1,.03));
+if(lHand)aimBoneWorld(lFore,lHand,new THREE.Vector3(.08,-1,.08));
+}
+if(rArm&&rFore){
+aimBoneWorld(rArm,rFore,new THREE.Vector3(-.16,-1,.03));
+if(rHand)aimBoneWorld(rFore,rHand,new THREE.Vector3(-.08,-1,.08));
+}
+// Keep both legs straight upright parallel down onto stage
+if(lUp&&lLeg)aimBoneWorld(lUp,lLeg,new THREE.Vector3(.04,-1,0));
+if(rUp&&rLeg)aimBoneWorld(rLeg?rUp:null,rLeg,new THREE.Vector3(-.04,-1,0));
+// Make sure soldier faces camera (+Z) squarely
+keptSoldier.updateMatrixWorld(!0);
+soldierWrap=keptSoldier;soldierStandPose=!0;S2.add(soldierWrap);
 }else{
 const fb=new THREE.Group();fb.position.set(0,.65,-2);
 box(.65,.95,.35,M(0x4b5d3a),0,1.25,0,fb);
@@ -423,10 +486,11 @@ const dt=Math.min((now-last)/1000,.05);last=now;const k=now/1000;
 const dolly=mode>1?Math.min((now-t0)/1500,1)*1.15:0;
 C2.position.set(Math.sin(k*.22)*1.05+(Math.random()-.5)*shake,2.55+(Math.random()-.5)*shake-dolly*.25,7.9-dolly);
 shake*=.93;C2.lookAt(0,1.75,-2);
-try{if(typeof playerMixer!=="undefined"&&playerMixer)playerMixer.update(dt)}catch(e){}
+if(!soldierStandPose)try{if(typeof playerMixer!=="undefined"&&playerMixer)playerMixer.update(dt)}catch(e){}
 if(soldierWrap){
-if(mode===1){soldierWrap.rotation.z=hit*Math.sin(k*42)*.09;soldierWrap.position.y=soldierBaseY}
-else{soldierWrap.rotation.z=0;soldierWrap.position.y=soldierBaseY+(mode>=2?Math.abs(Math.sin(k*4.5))*.03:0)}
+if(mode===1){soldierWrap.rotation.z=hit*Math.sin(k*42)*.07;soldierWrap.position.y=soldierBaseY}
+else{soldierWrap.rotation.z=0;soldierWrap.position.y=soldierBaseY+(mode>=2?Math.sin(k*2.6)*.008:0)}
+if(soldierHeadBone&&mode===1){soldierHeadBone.rotation.x=.22+Math.sin(k*1.6)*.03}
 }
 for(const ga of girlActors){
 if(ga.mixer)try{ga.mixer.update(dt)}catch(e){}
